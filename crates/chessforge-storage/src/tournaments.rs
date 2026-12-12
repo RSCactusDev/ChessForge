@@ -430,8 +430,13 @@ impl Storage {
         Ok((result, tournament))
     }
 
-    /// Deletes a tournament with everything in it. The caller checks that it may be
-    /// deleted ([`Tournament::check_deletable`]).
+    /// Deletes a tournament with everything in it (one statement, so all or nothing).
+    /// The caller checks that it may be deleted ([`Tournament::check_deletable`]).
+    ///
+    /// The closed-round triggers don't block this: by the time the cascade reaches a
+    /// started tournament's games and corrections, the tournament row is gone, so
+    /// their "tournament isn't a draft" condition no longer holds. Deleting those rows
+    /// directly is still refused (see the rounds tests).
     pub async fn delete_tournament(&self, id: TournamentId) -> Result<(), StorageError> {
         let deleted = sqlx::query!("DELETE FROM tournaments WHERE id = ?", id.0)
             .execute(&self.pool)

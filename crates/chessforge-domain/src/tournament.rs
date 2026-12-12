@@ -305,10 +305,17 @@ impl Tournament {
             .for_time_control(self.settings.time_control())
     }
 
-    /// Whether the tournament may be deleted: only drafts. A started tournament has
-    /// an official record (pairings, results, corrections) that must not vanish.
-    pub fn check_deletable(&self) -> Result<(), TournamentError> {
-        self.check_draft()
+    /// Whether the tournament may be deleted. A draft always; a started or finished
+    /// one only when the arbiter confirmed it a second time (`confirmed_started`),
+    /// since its official record (pairings, results, corrections) goes with it.
+    pub fn check_deletable(&self, confirmed_started: bool) -> Result<(), TournamentError> {
+        match self.status {
+            TournamentStatus::Draft => Ok(()),
+            TournamentStatus::Started | TournamentStatus::Finished if confirmed_started => Ok(()),
+            TournamentStatus::Started | TournamentStatus::Finished => {
+                Err(TournamentError::DeleteNotConfirmed)
+            }
+        }
     }
 
     /// Replaces the settings. After the start, only name, place, dates and
@@ -387,6 +394,8 @@ fn numbered(order: Vec<TournamentPlayerId>) -> Vec<SeededPlayer> {
 pub enum TournamentError {
     #[error("only possible while the tournament is a draft")]
     NotDraft,
+    #[error("deleting a started or finished tournament needs a second confirmation")]
+    DeleteNotConfirmed,
     #[error(
         "time control, pairing system, round order, bye points and tiebreaks are fixed after the start"
     )]
@@ -513,9 +522,25 @@ mod tests {
     }
 
     #[test]
-    fn only_drafts_can_be_deleted() {
-        assert_eq!(draft().check_deletable(), Ok(()));
-        assert_eq!(started().check_deletable(), Err(TournamentError::NotDraft));
+    fn started_tournaments_need_a_second_confirmation_to_delete() {
+        assert_eq!(draft().check_deletable(false), Ok(()));
+        assert_eq!(draft().check_deletable(true), Ok(()));
+        assert_eq!(
+            started().check_deletable(false),
+            Err(TournamentError::DeleteNotConfirmed)
+        );
+        assert_eq!(started().check_deletable(true), Ok(()));
+        let finished = Tournament::from_parts(parts(
+            TournamentStatus::Finished,
+            vec![],
+            Some(Seeding::Manual),
+        ))
+        .unwrap();
+        assert_eq!(
+            finished.check_deletable(false),
+            Err(TournamentError::DeleteNotConfirmed)
+        );
+        assert_eq!(finished.check_deletable(true), Ok(()));
     }
 
     #[test]

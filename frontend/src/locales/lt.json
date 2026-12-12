@@ -60,7 +60,8 @@
     "endBeforeStart": "Pabaigos data ankstesnė už pradžios.",
     "duplicateTiebreak": "Kiekvienas papildomas rodiklis gali būti tik kartą.",
     "tournamentNotFound": "Šio turnyro nebėra.",
-    "invalidKFactor": "K koeficientas turi būti sveikas skaičius nuo 1 iki 40."
+    "invalidKFactor": "K koeficientas turi būti sveikas skaičius nuo 1 iki 40.",
+    "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo."
   },
   "common": {
     "save": "Išsaugoti",
@@ -203,7 +204,15 @@
     "deleteDialog": {
       "title": "Ištrinti turnyrą?",
       "description": "Turnyras „{{name}}“ ir jo žaidėjų sąrašas bus ištrinti. To atšaukti negalima.",
-      "confirm": "Ištrinti"
+      "confirm": "Ištrinti",
+      "startedDescription": "Turnyras {{name}} jau pradėtas. Jį ištrynus, bus pašalinti jo žaidėjai, ratai, rezultatai ir taisymai.",
+      "sureTitle": "Ar tikrai?",
+      "sureDescription_one": "Turnyre {{name}} suporuotas {{count}} ratas. Visi jo ratai, rezultatai ir taisymai bus ištrinti visam laikui. To atšaukti negalima.",
+      "sureDescription_few": "Turnyre {{name}} suporuoti {{count}} ratai. Visi jo ratai, rezultatai ir taisymai bus ištrinti visam laikui. To atšaukti negalima.",
+      "sureDescription_many": "Turnyre {{name}} suporuota {{count}} rato. Visi jo ratai, rezultatai ir taisymai bus ištrinti visam laikui. To atšaukti negalima.",
+      "sureDescription_other": "Turnyre {{name}} suporuota {{count}} ratų. Visi jo ratai, rezultatai ir taisymai bus ištrinti visam laikui. To atšaukti negalima.",
+      "yes": "Taip, ištrinti",
+      "no": "Ne"
     },
     "entries": {
       "title": "Žaidėjai",

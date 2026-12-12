@@ -50,13 +50,19 @@ pub async fn update_tournament_settings(
     Ok(t.details())
 }
 
-/// Deletes a tournament. Only drafts can be deleted.
+/// Deletes a tournament with all its rounds and results. A started or finished one
+/// needs `confirmed_started`: the arbiter's second confirmation.
 #[tauri::command]
 pub async fn delete_tournament(
     state: State<'_, AppState>,
     id: TournamentId,
+    confirmed_started: bool,
 ) -> Result<(), ErrorCode> {
-    state.storage.tournament(id).await?.check_deletable()?;
+    state
+        .storage
+        .tournament(id)
+        .await?
+        .check_deletable(confirmed_started)?;
     Ok(state.storage.delete_tournament(id).await?)
 }
 

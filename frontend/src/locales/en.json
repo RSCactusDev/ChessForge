@@ -60,7 +60,8 @@
     "endBeforeStart": "The end date is before the start date.",
     "duplicateTiebreak": "Each tiebreak can be used once.",
     "tournamentNotFound": "This tournament no longer exists.",
-    "invalidKFactor": "K-factor must be a whole number from 1 to 40."
+    "invalidKFactor": "K-factor must be a whole number from 1 to 40.",
+    "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation."
   },
   "common": {
     "save": "Save",
@@ -199,7 +200,13 @@
     "deleteDialog": {
       "title": "Delete tournament?",
       "description": "{{name}} and its player list will be deleted. This can't be undone.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "startedDescription": "{{name}} has started. Deleting it removes its players, rounds, results and corrections.",
+      "sureTitle": "Are you sure?",
+      "sureDescription_one": "{{name}} has {{count}} paired round. All its rounds, results and corrections will be deleted permanently. This can't be undone.",
+      "sureDescription_other": "{{name}} has {{count}} paired rounds. All its rounds, results and corrections will be deleted permanently. This can't be undone.",
+      "yes": "Yes, delete",
+      "no": "No"
     },
     "entries": {
       "title": "Players",

@@ -452,6 +452,80 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_started_tournament_with_closed_rounds_can_be_deleted_whole() {
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut t, ids) = started(&storage).await;
+        let other = started(&storage).await.0;
+        let p = pairings(&ids, 0);
+        step(&storage, &mut t, |t, _| {
+            t.add_round(p.clone())?;
+            t.publish_round(1)?;
+            t.set_result(1, 1, Some(GameResult::Draw))?;
+            t.set_result(1, 2, Some(GameResult::WhiteWin))?;
+            t.close_round(1)?;
+            let at = "2026-12-05T12:00:00Z".parse().unwrap();
+            t.correct_result(1, 1, GameResult::BlackWin, "Slip", at)?;
+            Ok(t.withdraw(ids[0], WithdrawalTreatment::ForfeitRemaining)
+                .map(|_| ())?)
+        })
+        .await;
+
+        storage.delete_tournament(t.id()).await.unwrap();
+        assert!(matches!(
+            storage.tournament(t.id()).await,
+            Err(StorageError::TournamentNotFound)
+        ));
+        let pool = &storage.pool;
+        // Nothing of the deleted tournament is left behind.
+        for sql in [
+            "SELECT COUNT(*) FROM rounds WHERE tournament_id NOT IN (SELECT id FROM tournaments)",
+            "SELECT COUNT(*) FROM games WHERE round_id NOT IN (SELECT id FROM rounds)",
+            "SELECT COUNT(*) FROM corrections WHERE round_id NOT IN (SELECT id FROM rounds)",
+            "SELECT COUNT(*) FROM withdrawals \
+             WHERE tournament_id NOT IN (SELECT id FROM tournaments)",
+            "SELECT COUNT(*) FROM tournament_players \
+             WHERE tournament_id NOT IN (SELECT id FROM tournaments)",
+        ] {
+            let left: i64 = sqlx::query_scalar(sql).fetch_one(pool).await.unwrap();
+            assert_eq!(left, 0, "{sql}");
+        }
+        // The other tournament is untouched, and the players are free again.
+        assert_eq!(storage.tournament(other.id()).await.unwrap(), other);
+        assert_eq!(
+            storage.tournament_summaries().await.unwrap().len(),
+            1,
+            "only the other tournament is left"
+        );
+    }
+
+    #[tokio::test]
+    async fn closed_rounds_stay_protected_outside_a_tournament_delete() {
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut t, ids) = started(&storage).await;
+        let p = pairings(&ids, 0);
+        step(&storage, &mut t, |t, _| {
+            t.add_round(p.clone())?;
+            t.publish_round(1)?;
+            t.set_result(1, 1, Some(GameResult::Draw))?;
+            t.set_result(1, 2, Some(GameResult::WhiteWin))?;
+            t.close_round(1)?;
+            let at = "2026-12-05T12:00:00Z".parse().unwrap();
+            Ok(t.correct_result(1, 1, GameResult::BlackWin, "Slip", at)
+                .map(|_| ())?)
+        })
+        .await;
+        // Deleting another tournament leaves this one's closed round protected.
+        let other = started(&storage).await.0;
+        storage.delete_tournament(other.id()).await.unwrap();
+        let pool = &storage.pool;
+        for sql in ["DELETE FROM games", "DELETE FROM corrections"] {
+            let err = sqlx::query(sql).execute(pool).await.unwrap_err();
+            assert!(err.to_string().contains("immutable"), "{sql}: {err}");
+        }
+        assert_eq!(storage.tournament(t.id()).await.unwrap(), t);
+    }
+
+    #[tokio::test]
     async fn the_change_context_gives_the_current_utc_time() {
         let storage = Storage::in_memory().await.unwrap();
         let (t, _) = started(&storage).await;

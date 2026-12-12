@@ -34,8 +34,11 @@ export const commands = {
 	 * time-control text).
 	 */
 	updateTournamentSettings: (id: TournamentId, input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("update_tournament_settings", { id, input }, options),
-	/** Deletes a tournament. Only drafts can be deleted. */
-	deleteTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_tournament", { id }, options),
+	/**
+	 * Deletes a tournament with all its rounds and results. A started or finished one
+	 * needs `confirmed_started`: the arbiter's second confirmation.
+	 */
+	deleteTournament: (id: TournamentId, confirmedStarted: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_tournament", { id, confirmedStarted }, options),
 	/** Enters players from the shared list (Draft only), all or none. */
 	addTournamentPlayers: (id: TournamentId, playerIds: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("add_tournament_players", { id, playerIds }, options),
 	/** Removes a player from a draft tournament. */
@@ -1160,7 +1163,7 @@ export type TournamentDetails_Serialize = {
 } & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */
-export type TournamentError = "notDraft" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
+export type TournamentError = "notDraft" | "deleteNotConfirmed" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
 /**  An internal error (storage gave two entries the same ID), not a user mistake. */
 "duplicateTournamentPlayerId" | 
 /**  An internal error (stored start numbers don't add up), not a user mistake. */

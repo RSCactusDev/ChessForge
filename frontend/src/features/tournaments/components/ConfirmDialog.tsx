@@ -17,6 +17,8 @@ type Props = {
   title: string;
   description: string;
   confirm: string;
+  /** The button that closes without doing anything; "Cancel" by default. */
+  cancel?: string;
   destructive?: boolean;
   pending: boolean;
   error: unknown;
@@ -39,7 +41,7 @@ export function ConfirmDialog(props: Props) {
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>{props.cancel ?? t("common.cancel")}</AlertDialogCancel>
           <Button
             variant={props.destructive ? "destructive" : "default"}
             disabled={props.pending}

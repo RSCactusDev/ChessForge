@@ -132,8 +132,10 @@ export const useStartTournament = (id: TournamentId) =>
 export function useDeleteTournament() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: TournamentId) => commands.deleteTournament(id),
-    onSuccess: (_, id) => {
+    /** `confirmedStarted`: the second confirmation, needed once the tournament has started. */
+    mutationFn: ({ id, confirmedStarted }: { id: TournamentId; confirmedStarted: boolean }) =>
+      commands.deleteTournament(id, confirmedStarted),
+    onSuccess: (_, { id }) => {
       queryClient.removeQueries({ queryKey: tournamentKey(id) });
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
     },

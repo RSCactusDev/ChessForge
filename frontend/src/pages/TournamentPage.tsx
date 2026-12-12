@@ -61,7 +61,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const remove = useRemovePlayer(tournament.id);
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
-  const [dialog, setDialog] = useState<"settings" | "add" | "start" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<
+    "settings" | "add" | "start" | "delete" | "deleteStarted" | null
+  >(null);
   const [withdrawing, setWithdrawing] = useState<TournamentPlayer | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
@@ -90,12 +92,16 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
             <Settings />
             {t("tournaments.page.settings")}
           </Button>
-          {draft && (
-            <Button variant="outline" onClick={() => setDialog("delete")}>
-              <Trash2 />
-              {t("tournaments.page.delete")}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            onClick={() => {
+              del.reset();
+              setDialog("delete");
+            }}
+          >
+            <Trash2 />
+            {t("tournaments.page.delete")}
+          </Button>
         </div>
       </header>
 
@@ -192,20 +198,45 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
       />
       <ConfirmDialog
         open={dialog === "delete"}
-        onOpenChange={(open) => {
-          if (open) del.reset();
-          close(open);
-        }}
+        onOpenChange={close}
         title={t("tournaments.deleteDialog.title")}
-        description={t("tournaments.deleteDialog.description", { name: settings.name })}
+        description={
+          draft
+            ? t("tournaments.deleteDialog.description", { name: settings.name })
+            : t("tournaments.deleteDialog.startedDescription", { name: settings.name })
+        }
         confirm={t("tournaments.deleteDialog.confirm")}
         destructive
         pending={del.isPending}
         error={del.error}
         onConfirm={() =>
-          del.mutate(tournament.id, {
-            onSuccess: () => navigate("/tournaments", { replace: true }),
-          })
+          draft
+            ? del.mutate(
+                { id: tournament.id, confirmedStarted: false },
+                { onSuccess: () => navigate("/tournaments", { replace: true }) },
+              )
+            : // A started or finished tournament: ask a second time.
+              setDialog("deleteStarted")
+        }
+      />
+      <ConfirmDialog
+        open={dialog === "deleteStarted"}
+        onOpenChange={close}
+        title={t("tournaments.deleteDialog.sureTitle")}
+        description={t("tournaments.deleteDialog.sureDescription", {
+          name: settings.name,
+          count: tournament.rounds.length,
+        })}
+        confirm={t("tournaments.deleteDialog.yes")}
+        cancel={t("tournaments.deleteDialog.no")}
+        destructive
+        pending={del.isPending}
+        error={del.error}
+        onConfirm={() =>
+          del.mutate(
+            { id: tournament.id, confirmedStarted: true },
+            { onSuccess: () => navigate("/tournaments", { replace: true }) },
+          )
         }
       />
     </>
