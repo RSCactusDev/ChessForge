@@ -515,3 +515,59 @@ fn errors_for_missing_or_open_rounds() {
     assert!(chessforge_reports::standings(&t, Some(5)).is_err()); // round 5 is open
     assert!(chessforge_reports::crosstable(&t, Some(9)).is_err());
 }
+
+/// A correction made after a double round-robin has finished shows in the
+/// crosstable and the standings (the same two corrections as entered by hand in
+/// the app: round 2 Giri–Caruana ½-½ → 1-0, round 8 Giri–Praggnanandhaa 1-0 → ½-½).
+#[test]
+fn corrections_after_a_finished_double_round_robin_show_in_the_crosstable() {
+    let mut t = candidates();
+    assert_eq!(t.status(), chessforge_domain::TournamentStatus::Finished);
+    let at: chessforge_domain::UtcTimestamp = "2026-12-12T15:00:00Z".parse().unwrap();
+    t.correct_result(2, 2, GameResult::WhiteWin, "Slip", at.clone())
+        .unwrap();
+    t.correct_result(8, 3, GameResult::Draw, "Slip", at)
+        .unwrap();
+
+    let sheet = chessforge_reports::crosstable(&t, None).unwrap();
+    let line = |surname: &str| {
+        sheet
+            .lines
+            .iter()
+            .position(|l| l.player.surname == surname)
+            .unwrap()
+    };
+    let (giri, caruana, pragg) = (line("Giri"), line("Caruana"), line("Praggnanandhaa"));
+    let cell = |row: usize, column: usize| -> Vec<(u16, u32)> {
+        sheet.lines[row].cells[column]
+            .iter()
+            .map(|g| g.map(|g| (g.round, g.points.half_points())).unwrap())
+            .collect()
+    };
+    // First cycle in slot 1, second cycle in slot 2, from both sides.
+    assert_eq!(cell(giri, caruana), [(2, 2), (9, 2)]);
+    assert_eq!(cell(caruana, giri), [(2, 0), (9, 0)]);
+    assert_eq!(cell(giri, pragg), [(1, 0), (8, 1)]);
+    assert_eq!(cell(pragg, giri), [(1, 2), (8, 1)]);
+    // Giri: +½ and −½. Caruana loses ½ (7½ → 7), Praggnanandhaa gains ½ (6 → 6½).
+    assert_eq!(sheet.lines[giri].points.half_points(), 17);
+    assert_eq!(sheet.lines[caruana].points.half_points(), 14);
+    assert_eq!(sheet.lines[pragg].points.half_points(), 13);
+    // An earlier view counts only the corrections in the rounds it covers.
+    let after_7 = chessforge_reports::crosstable(&t, Some(7)).unwrap();
+    let giri_7 = after_7
+        .lines
+        .iter()
+        .find(|l| l.player.surname == "Giri")
+        .unwrap();
+    let caruana_7 = after_7
+        .lines
+        .iter()
+        .position(|l| l.player.surname == "Caruana")
+        .unwrap();
+    assert_eq!(
+        giri_7.cells[caruana_7][0].map(|g| g.points.half_points()),
+        Some(2)
+    );
+    assert_eq!(giri_7.cells[caruana_7][1], None);
+}
