@@ -80,7 +80,8 @@ export function RoundBoards({ details, players, busy, ...actions }: Props) {
             <ToggleGroupItem
               key={r}
               value={r}
-              className="px-2 tabular-nums"
+              // The chosen result in green, so it's clear at a glance which one is entered.
+              className="px-2 tabular-nums data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
               aria-label={t(`rounds.result.${r}`)}
               title={t(`rounds.result.${r}`)}
             >

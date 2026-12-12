@@ -28,6 +28,9 @@
   --ring: oklch(0.708 0 0);
   /* Text that needs attention (e.g. a K-factor not yet confirmed). */
   --warning: oklch(0.555 0.163 48.998);
+  /* A chosen result, e.g. the selected 1-0 / ½-½ / 0-1 button. */
+  --success: oklch(0.527 0.154 150.069);
+  --success-foreground: oklch(0.985 0 0);
 }
 
 .dark {
@@ -52,6 +55,8 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --warning: oklch(0.828 0.189 84.429);
+  --success: oklch(0.627 0.17 149.214);
+  --success-foreground: oklch(0.145 0 0);
 }
 
 @theme inline {
@@ -78,6 +83,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
 }
 
 @layer base {
