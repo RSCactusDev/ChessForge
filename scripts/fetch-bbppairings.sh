@@ -52,7 +52,16 @@ fi
 
 mkdir "$work/x"
 case "$file" in
-  *.zip) unzip -q "$work/$file" -d "$work/x" ;;
+  *.zip)
+    # Git Bash on Windows has no unzip; GitHub's Windows machines have 7-Zip and PowerShell.
+    if command -v unzip >/dev/null; then
+      unzip -q "$work/$file" -d "$work/x"
+    elif command -v 7z >/dev/null; then
+      7z x -y -o"$work/x" "$work/$file" >/dev/null
+    else
+      powershell -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$work/$file")' -DestinationPath '$(cygpath -w "$work/x")'"
+    fi
+    ;;
   *.tar.gz) tar -xzf "$work/$file" -C "$work/x" ;;
 esac
 
