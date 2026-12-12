@@ -6,17 +6,21 @@
 mod collation;
 mod date;
 mod language;
+mod lifecycle;
 mod pairing;
 mod player;
 mod result;
+mod round;
 mod score;
 mod seeding;
 mod settings;
+mod timestamp;
 mod tournament;
 
 pub use collation::compare_lt;
 pub use date::{Date, InvalidDate};
 pub use language::{Language, UnknownLanguage};
+pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use pairing::{
     BoardPairing, RoundPairings, SeededPlayer, StartNumber, is_start_number_permutation,
 };
@@ -24,13 +28,15 @@ pub use player::{
     FideId, Player, PlayerDetails, PlayerError, PlayerId, PlayerInput, Rating, Ratings, Sex, Title,
 };
 pub use result::{ByePoints, Color, GameResult, Outcome};
+pub use round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment};
 pub use score::Points;
 pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{
     PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder, TimeControl,
     TournamentSettings,
 };
+pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{
-    Tournament, TournamentError, TournamentId, TournamentPlayer, TournamentPlayerId,
-    TournamentStatus,
+    Tournament, TournamentError, TournamentId, TournamentParts, TournamentPlayer,
+    TournamentPlayerId, TournamentStatus,
 };

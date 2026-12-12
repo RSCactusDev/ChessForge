@@ -37,6 +37,26 @@ pub enum PairingSystem {
     DoubleRoundRobin,
 }
 
+impl PairingSystem {
+    /// How many times each pair of players meets.
+    pub fn cycles(self) -> u16 {
+        match self {
+            PairingSystem::SingleRoundRobin => 1,
+            PairingSystem::DoubleRoundRobin => 2,
+        }
+    }
+
+    /// Total rounds for `players` players. With an odd count, one player sits out
+    /// each round, so the count is the same as for one player more.
+    pub fn round_count(self, players: usize) -> u16 {
+        let players = u16::try_from(players).unwrap_or(u16::MAX - 1);
+        if players < 2 {
+            return 0;
+        }
+        (players + players % 2 - 1) * self.cycles()
+    }
+}
+
 /// A tiebreak (FIDE Tiebreak Regulations, Handbook C.07). Calculations come in a later stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -321,6 +341,18 @@ pub(crate) mod tests {
         })
         .unwrap();
         assert!(base.changes_fixed_settings(&reordered));
+    }
+
+    #[test]
+    fn round_counts() {
+        let single = PairingSystem::SingleRoundRobin;
+        let double = PairingSystem::DoubleRoundRobin;
+        assert_eq!(single.round_count(1), 0);
+        assert_eq!(single.round_count(2), 1);
+        assert_eq!(single.round_count(5), 5);
+        assert_eq!(single.round_count(6), 5);
+        assert_eq!(double.round_count(5), 10);
+        assert_eq!(double.round_count(10), 18);
     }
 
     #[test]

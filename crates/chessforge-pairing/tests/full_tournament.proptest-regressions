@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 7bd5e3d2b92ce44e69ce93173533c1170ac5081137a8783c5a8985f725a0810d # shrinks to count = 13, is_double = false, seed = 0, results = [WhiteWin], withdrawals = [(1, 0, Annul), (1, 1, ForfeitRemaining)]

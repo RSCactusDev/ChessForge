@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
+use crate::round::{Round, Withdrawal};
 use crate::seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 use crate::settings::TournamentSettings;
 
@@ -81,12 +82,27 @@ impl TournamentPlayer {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Tournament {
-    id: TournamentId,
-    settings: TournamentSettings,
-    status: TournamentStatus,
-    players: Vec<TournamentPlayer>,
+    pub(crate) id: TournamentId,
+    pub(crate) settings: TournamentSettings,
+    pub(crate) status: TournamentStatus,
+    pub(crate) players: Vec<TournamentPlayer>,
     /// How the current start numbers were assigned; `None` if they aren't assigned.
-    seeding: Option<Seeding>,
+    pub(crate) seeding: Option<Seeding>,
+    /// Rounds paired so far, in order (round 1 first).
+    pub(crate) rounds: Vec<Round>,
+    pub(crate) withdrawals: Vec<Withdrawal>,
+}
+
+/// Everything storage keeps about a tournament, for [`Tournament::from_parts`].
+#[derive(Debug, Clone)]
+pub struct TournamentParts {
+    pub id: TournamentId,
+    pub settings: TournamentSettings,
+    pub status: TournamentStatus,
+    pub players: Vec<TournamentPlayer>,
+    pub seeding: Option<Seeding>,
+    pub rounds: Vec<Round>,
+    pub withdrawals: Vec<Withdrawal>,
 }
 
 impl Tournament {
@@ -98,24 +114,35 @@ impl Tournament {
             status: TournamentStatus::Draft,
             players: Vec::new(),
             seeding: None,
+            rounds: Vec::new(),
+            withdrawals: Vec::new(),
         }
     }
 
-    /// Rebuilds a tournament loaded from storage, checking the player list and
-    /// start numbers.
-    pub fn from_parts(
-        id: TournamentId,
-        settings: TournamentSettings,
-        status: TournamentStatus,
-        players: Vec<TournamentPlayer>,
-        seeding: Option<Seeding>,
-    ) -> Result<Self, TournamentError> {
+    /// Rebuilds a tournament loaded from storage, checking the player list,
+    /// start numbers and round numbering.
+    pub fn from_parts(parts: TournamentParts) -> Result<Self, TournamentError> {
+        let TournamentParts {
+            id,
+            settings,
+            status,
+            players,
+            seeding,
+            rounds,
+            withdrawals,
+        } = parts;
+        let rounds_in_order = rounds.iter().zip(1u16..).all(|(r, n)| r.number == n);
+        if !rounds_in_order || (status == TournamentStatus::Draft && !rounds.is_empty()) {
+            return Err(TournamentError::InconsistentRounds);
+        }
         let mut tournament = Tournament {
             id,
             settings,
             status,
             players: Vec::with_capacity(players.len()),
             seeding,
+            rounds,
+            withdrawals,
         };
         for player in players {
             tournament.check_not_entered(&player)?;
@@ -156,6 +183,26 @@ impl Tournament {
     }
     pub fn seeding(&self) -> Option<Seeding> {
         self.seeding
+    }
+    pub fn rounds(&self) -> &[Round] {
+        &self.rounds
+    }
+    pub fn round(&self, number: u16) -> Option<&Round> {
+        number
+            .checked_sub(1)
+            .and_then(|i| self.rounds.get(usize::from(i)))
+    }
+    pub fn withdrawals(&self) -> &[Withdrawal] {
+        &self.withdrawals
+    }
+    pub fn withdrawal_of(&self, player: TournamentPlayerId) -> Option<&Withdrawal> {
+        self.withdrawals.iter().find(|w| w.player == player)
+    }
+    /// Total rounds for this tournament's player count and pairing system.
+    pub fn round_count(&self) -> u16 {
+        self.settings
+            .pairing_system()
+            .round_count(self.players.len())
     }
 
     /// Players with their start numbers, ordered by start number.
@@ -271,7 +318,7 @@ impl Tournament {
         Ok(())
     }
 
-    fn check_draft(&self) -> Result<(), TournamentError> {
+    pub(crate) fn check_draft(&self) -> Result<(), TournamentError> {
         match self.status {
             TournamentStatus::Draft => Ok(()),
             TournamentStatus::Started | TournamentStatus::Finished => {
@@ -325,6 +372,55 @@ pub enum TournamentError {
     /// An internal error (stored start numbers don't add up), not a user mistake.
     #[error("stored start numbers are inconsistent")]
     InconsistentStartNumbers,
+    /// An internal error (stored rounds aren't numbered 1, 2, 3…), not a user mistake.
+    #[error("stored rounds are inconsistent")]
+    InconsistentRounds,
+
+    // Starting and pairing
+    #[error("start numbers haven't been assigned")]
+    NotSeeded,
+    #[error("at least 2 players are needed")]
+    TooFewPlayers,
+    #[error("only possible while the tournament is running")]
+    NotStarted,
+    #[error("the previous round isn't closed yet")]
+    PreviousRoundNotClosed,
+    #[error("all rounds have already been paired")]
+    AllRoundsPaired,
+    #[error("the pairings break a tournament rule")]
+    InvalidPairings,
+
+    // Rounds and results
+    #[error("round not found")]
+    RoundNotFound,
+    #[error("board not found")]
+    BoardNotFound,
+    #[error("the round has already been published")]
+    RoundAlreadyPublished,
+    #[error("the round isn't open for results")]
+    RoundNotOpenForResults,
+    #[error("the round is closed; use a correction")]
+    RoundClosed,
+    #[error("the round isn't closed")]
+    RoundNotClosed,
+    #[error("some games have no result")]
+    MissingResults,
+    #[error("this game's result is set by a withdrawal")]
+    ResultSetByWithdrawal,
+
+    // Corrections
+    #[error("a correction needs a reason")]
+    CorrectionReasonEmpty,
+    #[error("the reason is too long")]
+    CorrectionReasonTooLong,
+    #[error("the corrected result is the same as the current one")]
+    CorrectionUnchanged,
+    #[error("this game has no result to correct")]
+    NoResultToCorrect,
+
+    // Withdrawals
+    #[error("the player has already withdrawn")]
+    AlreadyWithdrawn,
 }
 
 #[cfg(test)]
@@ -358,14 +454,28 @@ mod tests {
         Tournament::new(TournamentId(1), settings(settings_input()))
     }
 
+    fn parts(
+        status: TournamentStatus,
+        players: Vec<TournamentPlayer>,
+        seeding: Option<Seeding>,
+    ) -> TournamentParts {
+        TournamentParts {
+            id: TournamentId(1),
+            settings: settings(settings_input()),
+            status,
+            players,
+            seeding,
+            rounds: vec![],
+            withdrawals: vec![],
+        }
+    }
+
     fn started() -> Tournament {
-        Tournament::from_parts(
-            TournamentId(1),
-            settings(settings_input()),
+        Tournament::from_parts(parts(
             TournamentStatus::Started,
             vec![],
             Some(Seeding::Manual),
-        )
+        ))
         .unwrap()
     }
 
@@ -487,15 +597,7 @@ mod tests {
         let a = TournamentPlayer::snapshot(TournamentPlayerId(1), &player(10, "A"));
         let same_player = TournamentPlayer::snapshot(TournamentPlayerId(2), &player(10, "A"));
         let same_id = TournamentPlayer::snapshot(TournamentPlayerId(1), &player(11, "B"));
-        let build = |players| {
-            Tournament::from_parts(
-                TournamentId(1),
-                settings(settings_input()),
-                TournamentStatus::Draft,
-                players,
-                None,
-            )
-        };
+        let build = |players| Tournament::from_parts(parts(TournamentStatus::Draft, players, None));
         assert_eq!(
             build(vec![a.clone(), same_player]).unwrap_err(),
             TournamentError::PlayerAlreadyEntered
@@ -628,15 +730,8 @@ mod tests {
     fn from_parts_checks_start_numbers() {
         let mut a = TournamentPlayer::snapshot(TournamentPlayerId(1), &player(10, "A"));
         let mut b = TournamentPlayer::snapshot(TournamentPlayerId(2), &player(11, "B"));
-        let build = |status, players, seeding| {
-            Tournament::from_parts(
-                TournamentId(1),
-                settings(settings_input()),
-                status,
-                players,
-                seeding,
-            )
-        };
+        let build =
+            |status, players, seeding| Tournament::from_parts(parts(status, players, seeding));
 
         // Draft without numbers: fine.
         assert!(build(TournamentStatus::Draft, vec![a.clone(), b.clone()], None).is_ok());

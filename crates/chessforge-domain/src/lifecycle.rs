@@ -1,0 +1,971 @@
+//! Running a tournament: starting it, adding rounds, entering results,
+//! closing rounds, corrections and withdrawals.
+
+use std::collections::HashMap;
+
+use crate::round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment};
+use crate::{
+    GameResult, RoundPairings, Tournament, TournamentError, TournamentPlayerId, TournamentStatus,
+    UtcTimestamp,
+};
+
+/// Longest accepted correction reason, in characters.
+pub const MAX_CORRECTION_REASON_LEN: usize = 500;
+
+impl Tournament {
+    /// Starts the tournament: the player list and fixed settings are locked.
+    /// Needs at least 2 players with start numbers.
+    pub fn start(&mut self) -> Result<(), TournamentError> {
+        self.check_draft()?;
+        if self.players.len() < 2 {
+            return Err(TournamentError::TooFewPlayers);
+        }
+        if self.seeded_players().is_none() {
+            return Err(TournamentError::NotSeeded);
+        }
+        self.status = TournamentStatus::Started;
+        Ok(())
+    }
+
+    /// The number of the next round to pair, or `None` if a round is still open
+    /// or all rounds are paired.
+    pub fn next_round_number(&self) -> Option<u16> {
+        if self.status != TournamentStatus::Started {
+            return None;
+        }
+        if self
+            .rounds
+            .last()
+            .is_some_and(|r| r.status != RoundStatus::Closed)
+        {
+            return None;
+        }
+        let next = u16::try_from(self.rounds.len()).ok()? + 1;
+        (next <= self.round_count()).then_some(next)
+    }
+
+    /// Adds the next round from a pairer's output. The round starts as Pending.
+    ///
+    /// The pairings are checked against the tournament rules: every player exactly once,
+    /// a bye only with an odd count, no pair meeting more often than the system allows
+    /// (in double round-robin, never twice with the same colors), and at most one bye
+    /// per cycle. Games of withdrawn players get their result straight away.
+    pub fn add_round(&mut self, pairings: RoundPairings) -> Result<&Round, TournamentError> {
+        self.check_started()?;
+        if self
+            .rounds
+            .last()
+            .is_some_and(|r| r.status != RoundStatus::Closed)
+        {
+            return Err(TournamentError::PreviousRoundNotClosed);
+        }
+        let number =
+            u16::try_from(self.rounds.len()).map_err(|_| TournamentError::AllRoundsPaired)? + 1;
+        if number > self.round_count() {
+            return Err(TournamentError::AllRoundsPaired);
+        }
+        self.check_pairings(&pairings)?;
+
+        let games = pairings
+            .games
+            .iter()
+            .map(|p| Game {
+                white: p.white,
+                black: p.black,
+                result: self.result_from_withdrawals(number, p.white, p.black),
+            })
+            .collect();
+        self.rounds.push(Round {
+            number,
+            status: RoundStatus::Pending,
+            games,
+            bye: pairings.bye,
+            corrections: Vec::new(),
+        });
+        Ok(&self.rounds[self.rounds.len() - 1])
+    }
+
+    /// Moves a game to another board (Pending rounds only). Other games shift up or down.
+    pub fn move_board(&mut self, round: u16, from: u16, to: u16) -> Result<(), TournamentError> {
+        let round = self.pending_round_mut(round)?;
+        let len = round.games.len();
+        let index = |board: u16| {
+            board
+                .checked_sub(1)
+                .map(usize::from)
+                .filter(|&i| i < len)
+                .ok_or(TournamentError::BoardNotFound)
+        };
+        let (from, to) = (index(from)?, index(to)?);
+        let game = round.games.remove(from);
+        round.games.insert(to, game);
+        Ok(())
+    }
+
+    /// Swaps colors in a game (Pending rounds only). This upsets the Berger color
+    /// balance, so the UI should warn before doing it.
+    pub fn swap_colors(&mut self, round: u16, board: u16) -> Result<(), TournamentError> {
+        let round = self.pending_round_mut(round)?;
+        let game = round
+            .game_mut(board)
+            .ok_or(TournamentError::BoardNotFound)?;
+        std::mem::swap(&mut game.white, &mut game.black);
+        game.result = game.result.map(GameResult::swapped);
+        Ok(())
+    }
+
+    /// Publishes a round: pairings are final and results can be entered.
+    pub fn publish_round(&mut self, round: u16) -> Result<(), TournamentError> {
+        self.pending_round_mut(round)?.status = RoundStatus::Published;
+        Ok(())
+    }
+
+    /// Enters (`Some`) or clears (`None`) a result in a published round.
+    pub fn set_result(
+        &mut self,
+        round: u16,
+        board: u16,
+        result: Option<GameResult>,
+    ) -> Result<(), TournamentError> {
+        self.check_started()?;
+        let r = self.round(round).ok_or(TournamentError::RoundNotFound)?;
+        match r.status {
+            RoundStatus::Published => {}
+            RoundStatus::Pending => return Err(TournamentError::RoundNotOpenForResults),
+            RoundStatus::Closed => return Err(TournamentError::RoundClosed),
+        }
+        let game = r.game(board).ok_or(TournamentError::BoardNotFound)?;
+        if self.set_by_withdrawal(round, game) {
+            return Err(TournamentError::ResultSetByWithdrawal);
+        }
+        if let Some(game) = self.round_mut(round)?.game_mut(board) {
+            game.result = result;
+        }
+        Ok(())
+    }
+
+    /// Closes a published round. Every game needs a result, except games
+    /// that aren't played because a player withdrew with their games annulled.
+    /// Closing the last round finishes the tournament.
+    pub fn close_round(&mut self, round: u16) -> Result<(), TournamentError> {
+        self.check_started()?;
+        let r = self.round(round).ok_or(TournamentError::RoundNotFound)?;
+        match r.status {
+            RoundStatus::Published => {}
+            RoundStatus::Pending => return Err(TournamentError::RoundNotOpenForResults),
+            RoundStatus::Closed => return Err(TournamentError::RoundClosed),
+        }
+        let complete = r
+            .games
+            .iter()
+            .all(|g| g.result.is_some() || self.annulled_unplayed(round, g));
+        if !complete {
+            return Err(TournamentError::MissingResults);
+        }
+        self.round_mut(round)?.status = RoundStatus::Closed;
+        if round == self.round_count() {
+            self.status = TournamentStatus::Finished;
+        }
+        Ok(())
+    }
+
+    /// Corrects a result in a closed round. The original result is kept; the
+    /// correction is recorded with its reason and time (UTC, passed in by the caller).
+    pub fn correct_result(
+        &mut self,
+        round: u16,
+        board: u16,
+        corrected: GameResult,
+        reason: &str,
+        at: UtcTimestamp,
+    ) -> Result<&Correction, TournamentError> {
+        if self.status == TournamentStatus::Draft {
+            return Err(TournamentError::NotStarted);
+        }
+        let r = self.round(round).ok_or(TournamentError::RoundNotFound)?;
+        if r.status != RoundStatus::Closed {
+            return Err(TournamentError::RoundNotClosed);
+        }
+        r.game(board).ok_or(TournamentError::BoardNotFound)?;
+        let previous = r.result(board).ok_or(TournamentError::NoResultToCorrect)?;
+        if previous == corrected {
+            return Err(TournamentError::CorrectionUnchanged);
+        }
+        let reason = reason.trim();
+        if reason.is_empty() {
+            return Err(TournamentError::CorrectionReasonEmpty);
+        }
+        if reason.chars().count() > MAX_CORRECTION_REASON_LEN {
+            return Err(TournamentError::CorrectionReasonTooLong);
+        }
+
+        let r = self.round_mut(round)?;
+        r.corrections.push(Correction {
+            board,
+            previous,
+            corrected,
+            reason: reason.to_owned(),
+            at,
+        });
+        Ok(&r.corrections[r.corrections.len() - 1])
+    }
+
+    /// Records a withdrawal. The player stops playing from the first round in which
+    /// their game has no result yet. With [`WithdrawalTreatment::ForfeitRemaining`],
+    /// their open and future games are lost by forfeit; with
+    /// [`WithdrawalTreatment::Annul`], those games aren't played and all of the
+    /// player's games are left out of standings.
+    pub fn withdraw(
+        &mut self,
+        player: TournamentPlayerId,
+        treatment: WithdrawalTreatment,
+    ) -> Result<&Withdrawal, TournamentError> {
+        self.check_started()?;
+        if self.player(player).is_none() {
+            return Err(TournamentError::PlayerNotInTournament);
+        }
+        if self.withdrawal_of(player).is_some() {
+            return Err(TournamentError::AlreadyWithdrawn);
+        }
+
+        let from_round = self
+            .rounds
+            .iter()
+            .filter(|r| r.status != RoundStatus::Closed)
+            .find(|r| {
+                r.games
+                    .iter()
+                    .any(|g| g.involves(player) && g.result.is_none())
+            })
+            .map(|r| r.number)
+            .unwrap_or_else(|| u16::try_from(self.rounds.len()).unwrap_or(u16::MAX - 1) + 1);
+        self.withdrawals.push(Withdrawal {
+            player,
+            treatment,
+            from_round,
+        });
+
+        // Apply to games already paired but not played.
+        let updates: Vec<(u16, u16, Option<GameResult>)> = self
+            .rounds
+            .iter()
+            .filter(|r| r.status != RoundStatus::Closed && r.number >= from_round)
+            .flat_map(|r| {
+                r.games
+                    .iter()
+                    .zip(1u16..)
+                    .filter(|(g, _)| g.involves(player) && g.result.is_none())
+                    .map(|(g, board)| {
+                        (
+                            r.number,
+                            board,
+                            self.result_from_withdrawals(r.number, g.white, g.black),
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        for (round, board, result) in updates {
+            if let Some(game) = self.round_mut(round)?.game_mut(board) {
+                game.result = result;
+            }
+        }
+        Ok(&self.withdrawals[self.withdrawals.len() - 1])
+    }
+
+    /// The FIDE guideline as a hint for the arbiter: annul the player's games if
+    /// they completed fewer than 50% of their games, otherwise forfeit the rest.
+    /// "Completed" counts every game of theirs with a result so far (forfeits included).
+    /// The arbiter decides; this is not enforced.
+    pub fn suggested_withdrawal_treatment(
+        &self,
+        player: TournamentPlayerId,
+    ) -> Result<WithdrawalTreatment, TournamentError> {
+        if self.player(player).is_none() {
+            return Err(TournamentError::PlayerNotInTournament);
+        }
+        let completed = self
+            .rounds
+            .iter()
+            .filter(|r| {
+                r.board_of(player)
+                    .is_some_and(|board| r.result(board).is_some())
+            })
+            .count();
+        let opponents = self.players.len().saturating_sub(1);
+        let scheduled = opponents * usize::from(self.settings.pairing_system().cycles());
+        Ok(if completed * 2 < scheduled {
+            WithdrawalTreatment::Annul
+        } else {
+            WithdrawalTreatment::ForfeitRemaining
+        })
+    }
+
+    /// Whether a game's result comes from a withdrawal (so it can't be entered by hand).
+    pub fn set_by_withdrawal(&self, round: u16, game: &Game) -> bool {
+        [game.white, game.black]
+            .into_iter()
+            .any(|p| self.withdrawal_of(p).is_some_and(|w| w.from_round <= round))
+    }
+
+    /// Whether a game isn't played because a player withdrew with games annulled.
+    pub fn annulled_unplayed(&self, round: u16, game: &Game) -> bool {
+        [game.white, game.black].into_iter().any(|p| {
+            self.withdrawal_of(p)
+                .is_some_and(|w| w.treatment == WithdrawalTreatment::Annul && w.from_round <= round)
+        })
+    }
+
+    /// The result a withdrawal forces on a game, if any.
+    fn result_from_withdrawals(
+        &self,
+        round: u16,
+        white: TournamentPlayerId,
+        black: TournamentPlayerId,
+    ) -> Option<GameResult> {
+        let treatment = |p| {
+            self.withdrawal_of(p)
+                .filter(|w| w.from_round <= round)
+                .map(|w| w.treatment)
+        };
+        match (treatment(white), treatment(black)) {
+            // An annulled player's game isn't played at all.
+            (Some(WithdrawalTreatment::Annul), _) | (_, Some(WithdrawalTreatment::Annul)) => None,
+            (Some(_), Some(_)) => Some(GameResult::DoubleForfeit),
+            (Some(_), None) => Some(GameResult::BlackForfeitWin),
+            (None, Some(_)) => Some(GameResult::WhiteForfeitWin),
+            (None, None) => None,
+        }
+    }
+
+    fn check_pairings(&self, pairings: &RoundPairings) -> Result<(), TournamentError> {
+        let invalid = Err(TournamentError::InvalidPairings);
+
+        // Every player exactly once, nobody else.
+        let mut seen: Vec<TournamentPlayerId> = pairings
+            .games
+            .iter()
+            .flat_map(|g| [g.white, g.black])
+            .chain(pairings.bye)
+            .collect();
+        seen.sort_unstable();
+        let mut everyone: Vec<TournamentPlayerId> = self.players.iter().map(|p| p.id).collect();
+        everyone.sort_unstable();
+        if seen != everyone {
+            return invalid;
+        }
+        if pairings.bye.is_some() != (self.players.len() % 2 == 1) {
+            return invalid;
+        }
+
+        let cycles = self.settings.pairing_system().cycles();
+        let mut meetings: HashMap<(TournamentPlayerId, TournamentPlayerId), u16> = HashMap::new();
+        let mut byes: HashMap<TournamentPlayerId, u16> = HashMap::new();
+        for round in &self.rounds {
+            for g in &round.games {
+                *meetings.entry((g.white, g.black)).or_default() += 1;
+            }
+            if let Some(bye) = round.bye {
+                *byes.entry(bye).or_default() += 1;
+            }
+        }
+        for g in &pairings.games {
+            let same_colors = meetings.get(&(g.white, g.black)).copied().unwrap_or(0);
+            let reversed = meetings.get(&(g.black, g.white)).copied().unwrap_or(0);
+            if same_colors + reversed >= cycles {
+                return invalid;
+            }
+            // In double round-robin each pair plays once with each color.
+            if cycles == 2 && same_colors > 0 {
+                return invalid;
+            }
+        }
+        if let Some(bye) = pairings.bye
+            && byes.get(&bye).copied().unwrap_or(0) >= cycles
+        {
+            return invalid;
+        }
+        Ok(())
+    }
+
+    fn check_started(&self) -> Result<(), TournamentError> {
+        if self.status == TournamentStatus::Started {
+            Ok(())
+        } else {
+            Err(TournamentError::NotStarted)
+        }
+    }
+
+    fn round_mut(&mut self, number: u16) -> Result<&mut Round, TournamentError> {
+        number
+            .checked_sub(1)
+            .and_then(|i| self.rounds.get_mut(usize::from(i)))
+            .ok_or(TournamentError::RoundNotFound)
+    }
+
+    fn pending_round_mut(&mut self, number: u16) -> Result<&mut Round, TournamentError> {
+        self.check_started()?;
+        let round = self.round_mut(number)?;
+        if round.status != RoundStatus::Pending {
+            return Err(TournamentError::RoundAlreadyPublished);
+        }
+        Ok(round)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::player::{PlayerDetails, PlayerInput};
+    use crate::settings::tests::input as settings_input;
+    use crate::{
+        BoardPairing, PairingSystem, Player, PlayerId, SeededPlayer, SeedingRequest, SettingsInput,
+        StartNumber, TournamentId, TournamentParts, TournamentSettings,
+    };
+
+    use GameResult::*;
+
+    /// Player with start number `n` has entry ID `10 * n`.
+    fn id(n: u16) -> TournamentPlayerId {
+        TournamentPlayerId(i64::from(n) * 10)
+    }
+
+    fn ts() -> UtcTimestamp {
+        "2026-12-12T10:00:00.000Z".parse().unwrap()
+    }
+
+    /// A started tournament with `count` players, start numbers 1..=count.
+    fn started(count: u16, system: PairingSystem) -> Tournament {
+        let settings = TournamentSettings::new(SettingsInput {
+            pairing_system: system,
+            ..settings_input()
+        })
+        .unwrap();
+        let mut t = Tournament::new(TournamentId(1), settings);
+        for n in 1..=count {
+            let player = Player {
+                id: PlayerId(i64::from(n)),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("Žaidėjas {n}"),
+                    first_name: "Jonas".into(),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(id(n), &player).unwrap();
+        }
+        let numbers = (1..=count)
+            .map(|n| SeededPlayer {
+                id: id(n),
+                start_number: StartNumber::new(n).unwrap(),
+            })
+            .collect();
+        t.assign_start_numbers(SeedingRequest::Manual { numbers })
+            .unwrap();
+        t.start().unwrap();
+        t
+    }
+
+    /// Pairings from `(white, black)` start numbers; `bye` is a start number.
+    fn pairings(games: &[(u16, u16)], bye: Option<u16>) -> RoundPairings {
+        RoundPairings {
+            games: games
+                .iter()
+                .map(|&(w, b)| BoardPairing {
+                    white: id(w),
+                    black: id(b),
+                })
+                .collect(),
+            bye: bye.map(id),
+        }
+    }
+
+    /// FIDE Berger table for 3–4 players.
+    const BERGER_4: [[(u16, u16); 2]; 3] = [[(1, 4), (2, 3)], [(4, 3), (1, 2)], [(2, 4), (3, 1)]];
+
+    fn add_berger_4(t: &mut Tournament, round: usize) {
+        t.add_round(pairings(&BERGER_4[round - 1], None)).unwrap();
+    }
+
+    /// Adds, publishes, fills with `results` and closes the next round of a 4-player event.
+    fn play_round(t: &mut Tournament, round: u16, results: [GameResult; 2]) {
+        add_berger_4(t, usize::from(round));
+        t.publish_round(round).unwrap();
+        for (board, result) in (1..).zip(results) {
+            t.set_result(round, board, Some(result)).unwrap();
+        }
+        t.close_round(round).unwrap();
+    }
+
+    fn results(t: &Tournament, round: u16) -> Vec<Option<GameResult>> {
+        let r = t.round(round).unwrap();
+        (1..=r.games().len() as u16).map(|b| r.result(b)).collect()
+    }
+
+    // ---- Starting ----
+
+    #[test]
+    fn start_needs_seeded_players() {
+        let settings = TournamentSettings::new(settings_input()).unwrap();
+        let mut t = Tournament::new(TournamentId(1), settings);
+        assert_eq!(t.start().unwrap_err(), TournamentError::TooFewPlayers);
+
+        for n in 1..=2 {
+            let player = Player {
+                id: PlayerId(n),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: "X".into(),
+                    first_name: "Y".into(),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(TournamentPlayerId(n), &player).unwrap();
+        }
+        assert_eq!(t.start().unwrap_err(), TournamentError::NotSeeded);
+
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        t.start().unwrap();
+        assert_eq!(t.status(), TournamentStatus::Started);
+        assert_eq!(t.start().unwrap_err(), TournamentError::NotDraft);
+    }
+
+    // ---- Adding rounds ----
+
+    #[test]
+    fn rounds_are_added_one_at_a_time() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        assert_eq!(t.next_round_number(), Some(1));
+        add_berger_4(&mut t, 1);
+        assert_eq!(t.round(1).unwrap().status(), RoundStatus::Pending);
+        assert_eq!(t.next_round_number(), None);
+        assert_eq!(
+            t.add_round(pairings(&BERGER_4[1], None)).unwrap_err(),
+            TournamentError::PreviousRoundNotClosed
+        );
+    }
+
+    #[test]
+    fn cannot_add_more_rounds_than_the_system_has() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [Draw, Draw]);
+        play_round(&mut t, 2, [Draw, Draw]);
+        play_round(&mut t, 3, [Draw, Draw]);
+        assert_eq!(t.status(), TournamentStatus::Finished);
+        assert_eq!(t.next_round_number(), None);
+        assert_eq!(
+            t.add_round(pairings(&BERGER_4[0], None)).unwrap_err(),
+            TournamentError::NotStarted
+        );
+    }
+
+    #[test]
+    fn rejects_pairings_that_break_the_rules() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        let bad = [
+            pairings(&[(1, 4)], None),                 // players 2 and 3 missing
+            pairings(&[(1, 4), (2, 2)], None),         // player 2 twice, 3 missing
+            pairings(&[(1, 4), (2, 9)], None),         // stranger
+            pairings(&[(1, 4)], Some(2)),              // bye with an even count
+            pairings(&[(1, 4), (2, 3), (1, 2)], None), // player 1 twice
+        ];
+        for p in bad {
+            assert_eq!(
+                t.add_round(p).unwrap_err(),
+                TournamentError::InvalidPairings
+            );
+        }
+        assert!(t.rounds().is_empty());
+    }
+
+    #[test]
+    fn a_pair_cannot_meet_twice_in_single_round_robin() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [Draw, Draw]);
+        // 4-1 repeats round 1's 1-4 with colors reversed.
+        assert_eq!(
+            t.add_round(pairings(&[(4, 1), (3, 2)], None)).unwrap_err(),
+            TournamentError::InvalidPairings
+        );
+    }
+
+    #[test]
+    fn double_round_robin_pairs_meet_once_with_each_color() {
+        let mut t = started(4, PairingSystem::DoubleRoundRobin);
+        assert_eq!(t.round_count(), 6);
+        play_round(&mut t, 1, [Draw, Draw]);
+        // Same colors again: refused.
+        assert_eq!(
+            t.add_round(pairings(&[(1, 4), (2, 3)], None)).unwrap_err(),
+            TournamentError::InvalidPairings
+        );
+        // Colors reversed: fine.
+        t.add_round(pairings(&[(4, 1), (3, 2)], None)).unwrap();
+    }
+
+    #[test]
+    fn odd_count_needs_a_bye_once_per_cycle() {
+        let mut t = started(3, PairingSystem::SingleRoundRobin);
+        assert_eq!(t.round_count(), 3);
+        assert_eq!(
+            t.add_round(pairings(&[(2, 3)], None)).unwrap_err(),
+            TournamentError::InvalidPairings
+        );
+        t.add_round(pairings(&[(2, 3)], Some(1))).unwrap();
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.close_round(1).unwrap();
+        // Player 1 already had the bye.
+        assert_eq!(
+            t.add_round(pairings(&[(3, 2)], Some(1))).unwrap_err(),
+            TournamentError::InvalidPairings
+        );
+        t.add_round(pairings(&[(1, 2)], Some(3))).unwrap();
+        assert_eq!(t.round(2).unwrap().bye(), Some(id(3)));
+    }
+
+    // ---- Editing before publishing ----
+
+    #[test]
+    fn boards_and_colors_can_change_before_publishing() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut t, 1); // 1-4, 2-3
+
+        t.move_board(1, 2, 1).unwrap(); // 2-3, 1-4
+        t.swap_colors(1, 2).unwrap(); // 2-3, 4-1
+        let games: Vec<_> = t
+            .round(1)
+            .unwrap()
+            .games()
+            .iter()
+            .map(|g| (g.white, g.black))
+            .collect();
+        assert_eq!(games, [(id(2), id(3)), (id(4), id(1))]);
+
+        assert_eq!(
+            t.move_board(1, 1, 3).unwrap_err(),
+            TournamentError::BoardNotFound
+        );
+        assert_eq!(
+            t.swap_colors(1, 0).unwrap_err(),
+            TournamentError::BoardNotFound
+        );
+
+        t.publish_round(1).unwrap();
+        assert_eq!(
+            t.move_board(1, 1, 2).unwrap_err(),
+            TournamentError::RoundAlreadyPublished
+        );
+        assert_eq!(
+            t.swap_colors(1, 1).unwrap_err(),
+            TournamentError::RoundAlreadyPublished
+        );
+        assert_eq!(
+            t.publish_round(1).unwrap_err(),
+            TournamentError::RoundAlreadyPublished
+        );
+    }
+
+    // ---- Results and closing ----
+
+    #[test]
+    fn results_only_in_published_rounds() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut t, 1);
+        assert_eq!(
+            t.set_result(1, 1, Some(WhiteWin)).unwrap_err(),
+            TournamentError::RoundNotOpenForResults
+        );
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.set_result(1, 1, None).unwrap();
+        assert_eq!(results(&t, 1), [None, None]);
+        assert_eq!(
+            t.set_result(1, 3, Some(Draw)).unwrap_err(),
+            TournamentError::BoardNotFound
+        );
+        assert_eq!(
+            t.set_result(2, 1, Some(Draw)).unwrap_err(),
+            TournamentError::RoundNotFound
+        );
+    }
+
+    #[test]
+    fn closing_needs_every_result_and_locks_the_round() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut t, 1);
+        assert_eq!(
+            t.close_round(1).unwrap_err(),
+            TournamentError::RoundNotOpenForResults
+        );
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteForfeitWin)).unwrap();
+        assert_eq!(
+            t.close_round(1).unwrap_err(),
+            TournamentError::MissingResults
+        );
+        t.set_result(1, 2, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+
+        assert_eq!(
+            t.set_result(1, 1, Some(BlackWin)).unwrap_err(),
+            TournamentError::RoundClosed
+        );
+        assert_eq!(t.close_round(1).unwrap_err(), TournamentError::RoundClosed);
+        assert_eq!(t.next_round_number(), Some(2));
+    }
+
+    #[test]
+    fn closing_the_last_round_finishes_the_tournament() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        play_round(&mut t, 2, [BlackWin, Draw]);
+        assert_eq!(t.status(), TournamentStatus::Started);
+        play_round(&mut t, 3, [Draw, DoubleForfeit]);
+        assert_eq!(t.status(), TournamentStatus::Finished);
+    }
+
+    // ---- Corrections ----
+
+    #[test]
+    fn corrections_keep_the_original_and_record_why() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+
+        let c = t
+            .correct_result(1, 1, Draw, "  Scoresheet showed a draw ", ts())
+            .unwrap();
+        assert_eq!(c.previous, WhiteWin);
+        assert_eq!(c.reason, "Scoresheet showed a draw");
+        assert_eq!(c.at, ts());
+
+        assert_eq!(results(&t, 1), [Some(Draw), Some(Draw)]);
+        assert_eq!(t.round(1).unwrap().games()[0].result, Some(WhiteWin));
+
+        // A second correction starts from the corrected result.
+        let c = t
+            .correct_result(1, 1, BlackWin, "Arbiter decision", ts())
+            .unwrap();
+        assert_eq!(c.previous, Draw);
+        assert_eq!(t.round(1).unwrap().corrections().len(), 2);
+    }
+
+    #[test]
+    fn corrections_are_validated() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut t, 1);
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        assert_eq!(
+            t.correct_result(1, 1, Draw, "x", ts()).unwrap_err(),
+            TournamentError::RoundNotClosed
+        );
+        t.set_result(1, 2, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+
+        let err = |t: &mut Tournament, board, result, reason: &str| {
+            t.correct_result(1, board, result, reason, ts())
+                .unwrap_err()
+        };
+        assert_eq!(
+            err(&mut t, 1, WhiteWin, "x"),
+            TournamentError::CorrectionUnchanged
+        );
+        assert_eq!(
+            err(&mut t, 1, Draw, "   "),
+            TournamentError::CorrectionReasonEmpty
+        );
+        assert_eq!(
+            err(&mut t, 1, Draw, &"x".repeat(501)),
+            TournamentError::CorrectionReasonTooLong
+        );
+        assert_eq!(err(&mut t, 3, Draw, "x"), TournamentError::BoardNotFound);
+        assert!(t.round(1).unwrap().corrections().is_empty());
+    }
+
+    #[test]
+    fn corrections_are_allowed_after_the_tournament_finishes() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [Draw, Draw]);
+        play_round(&mut t, 2, [Draw, Draw]);
+        play_round(&mut t, 3, [Draw, Draw]);
+        assert_eq!(t.status(), TournamentStatus::Finished);
+        t.correct_result(2, 1, WhiteWin, "Late appeal upheld", ts())
+            .unwrap();
+        assert_eq!(results(&t, 2), [Some(WhiteWin), Some(Draw)]);
+    }
+
+    // ---- Withdrawals ----
+
+    #[test]
+    fn forfeit_remaining_fills_open_and_future_games() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        add_berger_4(&mut t, 2); // 4-3, 1-2
+        t.publish_round(2).unwrap();
+
+        let w = t
+            .withdraw(id(3), WithdrawalTreatment::ForfeitRemaining)
+            .unwrap();
+        assert_eq!(w.from_round, 2);
+        // 4-3: player 3 (Black) forfeits.
+        assert_eq!(results(&t, 2), [Some(WhiteForfeitWin), None]);
+        assert_eq!(
+            t.set_result(2, 1, Some(Draw)).unwrap_err(),
+            TournamentError::ResultSetByWithdrawal
+        );
+        t.set_result(2, 2, Some(Draw)).unwrap();
+        t.close_round(2).unwrap();
+
+        // Round 3 (2-4, 3-1): player 3 (White) forfeits as soon as it's paired.
+        add_berger_4(&mut t, 3);
+        assert_eq!(results(&t, 3), [None, Some(BlackForfeitWin)]);
+        // Round 1, played before the withdrawal, is untouched.
+        assert_eq!(results(&t, 1), [Some(WhiteWin), Some(Draw)]);
+    }
+
+    #[test]
+    fn annul_leaves_remaining_games_unplayed() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        add_berger_4(&mut t, 2); // 4-3, 1-2
+        t.publish_round(2).unwrap();
+
+        t.withdraw(id(4), WithdrawalTreatment::Annul).unwrap();
+        assert_eq!(results(&t, 2), [None, None]);
+        assert_eq!(
+            t.set_result(2, 1, Some(Draw)).unwrap_err(),
+            TournamentError::ResultSetByWithdrawal
+        );
+        // The annulled game doesn't block closing; the other game does.
+        assert_eq!(
+            t.close_round(2).unwrap_err(),
+            TournamentError::MissingResults
+        );
+        t.set_result(2, 2, Some(BlackWin)).unwrap();
+        t.close_round(2).unwrap();
+
+        add_berger_4(&mut t, 3); // 2-4, 3-1
+        assert_eq!(results(&t, 3), [None, None]);
+        let round3 = t.round(3).unwrap();
+        assert!(t.annulled_unplayed(3, &round3.games()[0]));
+        assert!(!t.annulled_unplayed(3, &round3.games()[1]));
+    }
+
+    #[test]
+    fn withdrawing_after_finishing_this_rounds_game_starts_next_round() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut t, 1); // 1-4, 2-3
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(BlackWin)).unwrap();
+
+        let w = t
+            .withdraw(id(1), WithdrawalTreatment::ForfeitRemaining)
+            .unwrap();
+        assert_eq!(w.from_round, 2);
+        // The game already played keeps its result and can still be changed
+        // while the round is open.
+        t.set_result(1, 1, Some(Draw)).unwrap();
+    }
+
+    #[test]
+    fn both_players_withdrawn_is_a_double_forfeit() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [Draw, Draw]);
+        t.withdraw(id(1), WithdrawalTreatment::ForfeitRemaining)
+            .unwrap();
+        t.withdraw(id(2), WithdrawalTreatment::ForfeitRemaining)
+            .unwrap();
+        add_berger_4(&mut t, 2); // 4-3, 1-2
+        assert_eq!(results(&t, 2), [None, Some(DoubleForfeit)]);
+    }
+
+    #[test]
+    fn withdrawal_rules() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        t.withdraw(id(1), WithdrawalTreatment::Annul).unwrap();
+        assert_eq!(
+            t.withdraw(id(1), WithdrawalTreatment::Annul).unwrap_err(),
+            TournamentError::AlreadyWithdrawn
+        );
+        assert_eq!(
+            t.withdraw(TournamentPlayerId(999), WithdrawalTreatment::Annul)
+                .unwrap_err(),
+            TournamentError::PlayerNotInTournament
+        );
+    }
+
+    #[test]
+    fn suggestion_follows_the_fifty_percent_guideline() {
+        // 5 players: 4 games each (single round-robin).
+        let mut t = started(5, PairingSystem::SingleRoundRobin);
+        let berger_6 = [
+            [(1, 6), (2, 5), (3, 4)],
+            [(6, 4), (5, 3), (1, 2)],
+            [(2, 6), (3, 1), (4, 5)],
+        ];
+        let suggest = |t: &Tournament| t.suggested_withdrawal_treatment(id(2)).unwrap();
+        assert_eq!(suggest(&t), WithdrawalTreatment::Annul);
+
+        for (number, round) in (1u16..).zip(berger_6) {
+            let (games, bye): (Vec<_>, Vec<_>) =
+                round.iter().partition(|(w, b)| *w != 6 && *b != 6);
+            let bye = bye.first().map(|&(w, b)| if w == 6 { b } else { w });
+            t.add_round(pairings(&games, bye)).unwrap();
+            t.publish_round(number).unwrap();
+            for board in 1..=2 {
+                t.set_result(number, board, Some(Draw)).unwrap();
+            }
+            t.close_round(number).unwrap();
+            // Player 2 plays in rounds 1 and 2, sits out round 3 (bye).
+            let expected = if number == 1 {
+                WithdrawalTreatment::Annul // 1 of 4
+            } else {
+                WithdrawalTreatment::ForfeitRemaining // 2 of 4 = 50%
+            };
+            assert_eq!(suggest(&t), expected, "after round {number}");
+        }
+    }
+
+    // ---- Loading ----
+
+    #[test]
+    fn from_parts_checks_round_numbering() {
+        let t = started(4, PairingSystem::SingleRoundRobin);
+        let base = TournamentParts {
+            id: t.id(),
+            settings: t.settings().clone(),
+            status: TournamentStatus::Started,
+            players: t.players().to_vec(),
+            seeding: t.seeding(),
+            rounds: vec![],
+            withdrawals: vec![],
+        };
+        let round = |n| Round::from_parts(n, RoundStatus::Closed, vec![], None, vec![]);
+
+        let ok = TournamentParts {
+            rounds: vec![round(1), round(2)],
+            ..base.clone()
+        };
+        assert!(Tournament::from_parts(ok).is_ok());
+
+        let gap = TournamentParts {
+            rounds: vec![round(1), round(3)],
+            ..base.clone()
+        };
+        assert_eq!(
+            Tournament::from_parts(gap).unwrap_err(),
+            TournamentError::InconsistentRounds
+        );
+
+        let draft_with_rounds = TournamentParts {
+            status: TournamentStatus::Draft,
+            rounds: vec![round(1)],
+            ..base
+        };
+        assert_eq!(
+            Tournament::from_parts(draft_with_rounds).unwrap_err(),
+            TournamentError::InconsistentRounds
+        );
+    }
+}

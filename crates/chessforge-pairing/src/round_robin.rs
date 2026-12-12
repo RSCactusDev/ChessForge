@@ -7,14 +7,12 @@ use crate::{Pairer, PairingError, PairingRequest, berger_table};
 /// Round-robin pairing from FIDE Berger tables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RoundRobinPairer {
-    double: bool,
+    system: PairingSystem,
 }
 
 impl RoundRobinPairer {
     pub fn new(system: PairingSystem) -> Self {
-        RoundRobinPairer {
-            double: system == PairingSystem::DoubleRoundRobin,
-        }
+        RoundRobinPairer { system }
     }
 
     /// All rounds as `(white, black)` start numbers. Numbers above `players`
@@ -27,7 +25,7 @@ impl RoundRobinPairer {
     /// confirmed by the club's arbiter, see docs/spec.md §5.2.)
     pub fn schedule(&self, players: u16) -> Vec<Vec<(u16, u16)>> {
         let mut first = berger_table(players);
-        if !self.double {
+        if self.system != PairingSystem::DoubleRoundRobin {
             return first;
         }
         let rounds = first.len();
@@ -45,17 +43,7 @@ impl RoundRobinPairer {
 
 impl Pairer for RoundRobinPairer {
     fn round_count(&self, player_count: usize) -> u16 {
-        let players = u16::try_from(player_count).unwrap_or(u16::MAX);
-        let schedule_size = if players < 2 {
-            0
-        } else {
-            players + players % 2 - 1
-        };
-        if self.double {
-            schedule_size * 2
-        } else {
-            schedule_size
-        }
+        self.system.round_count(player_count)
     }
 
     fn pair_round(&self, request: &PairingRequest<'_>) -> Result<RoundPairings, PairingError> {
