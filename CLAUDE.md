@@ -127,7 +127,7 @@ The app is fully bilingual: **Lithuanian (default)** and **English**.
 - **Every key must exist in both files.** A Vitest test checks that both files have exactly the same keys. Never leave a translation missing or as a placeholder.
 - **Key naming:** nested by feature, e.g. `players.addButton`, `rounds.closeConfirm`, `standings.columns.buchholz`.
 - **Language switcher:** in the app header/settings. The choice is saved in the SQLite `settings` table and restored on startup. On first launch, use the system language if it's `lt` or `en`, otherwise Lithuanian.
-- **Plurals:** use i18next plural forms. Lithuanian has three forms (`_one`, `_few`, `_many`; e.g. 1 žaidėjas, 2 žaidėjai, 10 žaidėjų). Always provide all three in `lt.json`.
+- **Plurals:** use i18next plural forms. Lithuanian needs four keys in `lt.json`: `_one` (1, 21: žaidėjas), `_few` (2–9, 22: žaidėjai), `_other` (0, 10–20, 30: žaidėjų) and `_many` (fractions: žaidėjo). `Intl.PluralRules('lt')` picks `_other` for 0 and 10–20, so a missing `_other` shows the bare key. Always provide all four.
 - **Dates and numbers:** format with `Intl` using the current language (`lt-LT` / `en-GB`). Never format dates by hand.
 - **Scores:** display half-points as `½` in both languages (e.g. `3½`), not `3.5`.
 - **Errors from Rust:** Rust returns error **codes** (enum variants), never user-facing text. The frontend translates them via `errors.<code>` keys.
