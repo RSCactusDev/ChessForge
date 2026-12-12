@@ -1,0 +1,16 @@
+# Rust
+/target/
+
+# Frontend
+node_modules/
+/frontend/dist/
+
+# Local dev database used by `cargo sqlx prepare`
+*.db
+*.db-shm
+*.db-wal
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

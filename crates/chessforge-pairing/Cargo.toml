@@ -1,0 +1,10 @@
+[package]
+name = "chessforge-pairing"
+description = "Pairing: the Pairer trait and its implementations (round-robin, later bbpPairings for Swiss)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

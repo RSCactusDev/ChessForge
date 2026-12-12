@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/desktop",
+    "crates/chessforge-domain",
+    "crates/chessforge-pairing",
+    "crates/chessforge-trf",
+    "crates/chessforge-storage",
+    "crates/chessforge-reports",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+# Workspace crates (add the others here when something depends on them)
+chessforge-domain = { path = "crates/chessforge-domain" }
+chessforge-storage = { path = "crates/chessforge-storage" }
+
+# External
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate"] }
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta-typescript = "=0.0.16"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

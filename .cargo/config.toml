@@ -1,0 +1,4 @@
+[env]
+# Build against the saved query data in .sqlx/, so no live database is needed.
+# `cargo sqlx prepare` overrides this while it refreshes that data.
+SQLX_OFFLINE = "true"

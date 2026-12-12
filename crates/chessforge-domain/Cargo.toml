@@ -1,0 +1,22 @@
+[package]
+name = "chessforge-domain"
+description = "Pure domain model: players, tournaments, rounds, results, standings, tiebreaks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Derives `specta::Type` so the desktop app can expose domain types to the frontend.
+specta = ["dep:specta"]
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+specta = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
