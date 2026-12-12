@@ -9,6 +9,7 @@
     "core:default",
     "core:webview:allow-print",
     "dialog:allow-save",
+    "dialog:allow-open",
     {
       "identifier": "opener:allow-open-url",
       "allow": [

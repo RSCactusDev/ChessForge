@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Player_Serialize as Player } from "@/lib/bindings";
+import type {
+  FideListPlayer_Serialize as FideListPlayer,
+  Player_Serialize as Player,
+} from "@/lib/bindings";
 import { compareNames, displayName, matchesSearch } from "./lib";
 import {
   emptyPlayerForm,
   fieldOfError,
+  formValuesFromFide,
   formValuesOf,
   type PlayerFormValues,
   playerFormSchema,
@@ -167,5 +171,44 @@ describe("player search", () => {
     expect(matchesSearch(p, "bokst")).toBe(true);
     expect(matchesSearch(p, "  ")).toBe(true);
     expect(matchesSearch(p, "Petraitis")).toBe(false);
+  });
+});
+
+describe("filling the form from the FIDE list", () => {
+  const fide: FideListPlayer = {
+    fideId: 12801259,
+    surname: "Cmilyte",
+    firstName: "Viktorija",
+    federation: "LTU",
+    sex: "female",
+    title: "GM",
+    standardRating: 2538,
+    rapidRating: null,
+    blitzRating: 2438,
+    birthYear: 1983,
+    inactive: true,
+  };
+
+  it("fills every field the list has, and the result passes the form's checks", () => {
+    const values = formValuesFromFide(fide);
+    expect(values).toEqual({
+      surname: "Cmilyte",
+      firstName: "Viktorija",
+      fideId: "12801259",
+      standardRating: "2538",
+      rapidRating: "",
+      blitzRating: "2438",
+      title: "GM",
+      club: "",
+      birthYear: "1983",
+      sex: "female",
+    });
+    expect(playerFormSchema.safeParse(values).success).toBe(true);
+  });
+
+  it("leaves the first name empty when the list has none, so the form asks for it", () => {
+    const values = formValuesFromFide({ ...fide, firstName: "", title: null, sex: null });
+    expect(values.title).toBe("none");
+    expect(playerFormSchema.safeParse(values).success).toBe(false);
   });
 });

@@ -75,7 +75,10 @@
     "halfByeNotAllowed": "½-point byes aren't allowed in this round.",
     "playerWithdrawn": "A withdrawn player can't be paired or given a bye.",
     "annulOnlyInRoundRobin": "In a Swiss tournament the games played stand; they can't be annulled.",
-    "buchholzOnlyInSwiss": "Buchholz tiebreaks are for Swiss tournaments only."
+    "buchholzOnlyInSwiss": "Buchholz tiebreaks are for Swiss tournaments only.",
+    "notFideListFile": "Only .zip or .txt files can be imported.",
+    "fileNotRead": "The file couldn't be read.",
+    "notFideList": "This file isn't a FIDE rating list. Use the TXT list from ratings.fide.com/download."
   },
   "common": {
     "save": "Save",
@@ -135,6 +138,26 @@
       "title": "Delete player?",
       "description": "{{name}} will be removed from the player list. This can't be undone.",
       "confirm": "Delete"
+    },
+    "fide": {
+      "title": "FIDE rating list",
+      "status_one": "{{players}} player, imported {{date}} from {{file}}",
+      "status_other": "{{players}} players, imported {{date}} from {{file}}",
+      "none": "not imported. Download the TXT list from {{site}} and import the zip here to search it when adding players.",
+      "import": "Import FIDE list",
+      "update": "Import newer list",
+      "chooseFile": "Choose the FIDE rating list",
+      "fileType": "FIDE rating list",
+      "importing": "Importing… {{percent}}%",
+      "skipped_one": "{{count}} line couldn't be read and was skipped.",
+      "skipped_other": "{{count}} lines couldn't be read and were skipped.",
+      "noListYet": "Import the FIDE rating list on the Players page to look players up here.",
+      "searchPlaceholder": "Search the FIDE list: surname or FIDE ID",
+      "results": "FIDE list matches",
+      "noMatches": "No one in the FIDE list matches.",
+      "ratings": "Std {{standard}} · Rpd {{rapid}} · Blz {{blitz}}",
+      "inactive": "inactive",
+      "alreadyInList": "already in your list"
     }
   },
   "tournaments": {

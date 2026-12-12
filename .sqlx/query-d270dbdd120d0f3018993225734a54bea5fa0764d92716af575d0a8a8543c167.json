@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT file_name, imported_at, players AS \"players: u32\", skipped AS \"skipped: u32\"\n               FROM fide_list_info WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "file_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "file_name"
+          }
+        }
+      },
+      {
+        "name": "imported_at",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "imported_at"
+          }
+        }
+      },
+      {
+        "name": "players: u32",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "players"
+          }
+        }
+      },
+      {
+        "name": "skipped: u32",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "skipped"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d270dbdd120d0f3018993225734a54bea5fa0764d92716af575d0a8a8543c167"
+}

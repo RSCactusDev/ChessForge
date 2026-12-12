@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DeletePlayerDialog } from "@/features/players/components/DeletePlayerDialog";
+import { FideListPanel } from "@/features/players/components/FideListPanel";
 import { PlayerFormDialog } from "@/features/players/components/PlayerFormDialog";
 import { PlayersTable } from "@/features/players/components/PlayersTable";
 import { matchesSearch } from "@/features/players/lib";
@@ -40,6 +41,8 @@ export function PlayersPage() {
           {t("players.add")}
         </Button>
       </div>
+
+      <FideListPanel locale={INTL_LOCALE[language]} />
 
       {players.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {players.isError && (

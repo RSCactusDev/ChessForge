@@ -33,6 +33,7 @@ tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.16"

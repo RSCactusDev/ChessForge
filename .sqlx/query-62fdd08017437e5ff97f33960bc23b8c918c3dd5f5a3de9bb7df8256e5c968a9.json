@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM fide_players",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "62fdd08017437e5ff97f33960bc23b8c918c3dd5f5a3de9bb7df8256e5c968a9"
+}

@@ -75,7 +75,10 @@
     "halfByeNotAllowed": "Šiame rate ½ taško laisvi ratai neleidžiami.",
     "playerWithdrawn": "Pasitraukusio žaidėjo negalima poruoti ar skirti jam laisvo rato.",
     "annulOnlyInRoundRobin": "Šveicariškos sistemos turnyre sužaistos partijos lieka; jų anuliuoti negalima.",
-    "buchholzOnlyInSwiss": "Buchholzo koeficientai skirti tik šveicariškos sistemos turnyrams."
+    "buchholzOnlyInSwiss": "Buchholzo koeficientai skirti tik šveicariškos sistemos turnyrams.",
+    "notFideListFile": "Importuoti galima tik .zip arba .txt failus.",
+    "fileNotRead": "Failo nepavyko perskaityti.",
+    "notFideList": "Šis failas nėra FIDE reitingų sąrašas. Naudokite TXT sąrašą iš ratings.fide.com/download."
   },
   "common": {
     "save": "Išsaugoti",
@@ -137,6 +140,30 @@
       "title": "Ištrinti žaidėją?",
       "description": "{{name}} bus pašalintas iš žaidėjų sąrašo. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti"
+    },
+    "fide": {
+      "title": "FIDE reitingų sąrašas",
+      "status_one": "{{players}} žaidėjas, importuota {{date}} iš {{file}}",
+      "status_few": "{{players}} žaidėjai, importuota {{date}} iš {{file}}",
+      "status_many": "{{players}} žaidėjo, importuota {{date}} iš {{file}}",
+      "status_other": "{{players}} žaidėjų, importuota {{date}} iš {{file}}",
+      "none": "neimportuotas. Atsisiųskite TXT sąrašą iš {{site}} ir importuokite zip failą čia, kad galėtumėte jame ieškoti pridėdami žaidėjus.",
+      "import": "Importuoti FIDE sąrašą",
+      "update": "Importuoti naujesnį sąrašą",
+      "chooseFile": "Pasirinkite FIDE reitingų sąrašą",
+      "fileType": "FIDE reitingų sąrašas",
+      "importing": "Importuojama… {{percent}} %",
+      "skipped_one": "{{count}} eilutės nepavyko perskaityti, ji praleista.",
+      "skipped_few": "{{count}} eilučių nepavyko perskaityti, jos praleistos.",
+      "skipped_many": "{{count}} eilutės nepavyko perskaityti, jos praleistos.",
+      "skipped_other": "{{count}} eilučių nepavyko perskaityti, jos praleistos.",
+      "noListYet": "Importuokite FIDE reitingų sąrašą puslapyje „Žaidėjai“, kad galėtumėte čia ieškoti žaidėjų.",
+      "searchPlaceholder": "Ieškoti FIDE sąraše: pavardė arba FIDE ID",
+      "results": "Rasta FIDE sąraše",
+      "noMatches": "FIDE sąraše nieko nerasta.",
+      "ratings": "Kl. {{standard}} · Greit. {{rapid}} · Žaib. {{blitz}}",
+      "inactive": "neaktyvus",
+      "alreadyInList": "jau yra jūsų sąraše"
     }
   },
   "tournaments": {

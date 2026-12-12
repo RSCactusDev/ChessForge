@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Channel } from "@tauri-apps/api/core";
 import {
   commands,
+  type FideImportProgress,
   type PlayerId,
   type PlayerInput_Deserialize as PlayerInput,
 } from "@/lib/bindings";
@@ -26,5 +28,39 @@ export function useDeletePlayer() {
   return useMutation({
     mutationFn: (id: PlayerId) => commands.deletePlayer(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: playersKey }),
+  });
+}
+
+const fideInfoKey = ["fideList", "info"] as const;
+
+/** The imported FIDE rating list, or `null` if none yet. */
+export function useFideListInfo() {
+  return useQuery({ queryKey: fideInfoKey, queryFn: () => commands.getFideListInfo() });
+}
+
+/** Searches start from this many characters (a FIDE ID or a name). */
+export const FIDE_SEARCH_MIN = 2;
+
+/** FIDE list players matching `query` (already debounced by the caller). */
+export function useFideSearch(query: string) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: ["fideList", "search", q],
+    queryFn: () => commands.searchFideList(q),
+    enabled: q.length >= FIDE_SEARCH_MIN,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Imports a FIDE list file, reporting progress (0 to 1) as it reads. */
+export function useImportFideList(onProgress: (fraction: number) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) => {
+      const channel = new Channel<FideImportProgress>();
+      channel.onmessage = ({ read, total }) => onProgress(total > 0 ? read / total : 1);
+      return commands.importFideList(path, channel);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["fideList"] }),
   });
 }

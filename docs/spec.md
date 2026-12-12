@@ -45,6 +45,14 @@ Players are stored once and selected when building a tournament's player list.
 their rating (for the tournament's time control), title and club at that moment. Later edits to the
 shared player don't change an existing tournament.
 
+**FIDE rating list (decided 2026-12-12):** the arbiter downloads FIDE's monthly list (the TXT zip
+from ratings.fide.com/download) and imports it on the Players page; all federations are kept, in
+their own table, replaced as a whole by each import. When adding a player, a search over it (by
+surname, "first name surname" or FIDE ID; case and accents ignored) fills in the form: name, FIDE ID,
+the three ratings, title (open title before the women's title), birth year and sex. Names without
+a comma in the list go into the surname, and the first name is typed by hand. A FIDE ID already in
+the player list can't be picked again. Editing the shared player afterwards works as before.
+
 ## 4. Tournaments
 
 ### Tournament details

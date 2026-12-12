@@ -4,6 +4,7 @@
 
 mod codes;
 mod error;
+mod fide_list;
 mod players;
 mod rounds;
 mod settings;
@@ -14,6 +15,7 @@ use std::path::Path;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
 pub use error::StorageError;
+pub use fide_list::FideListImport;
 pub use tournaments::ChangeContext;
 
 /// Migrations from the workspace's `migrations/` folder, embedded at compile time.

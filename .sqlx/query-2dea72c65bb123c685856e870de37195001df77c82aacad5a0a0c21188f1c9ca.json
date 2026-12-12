@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT imported_at, players AS \"players: u32\" FROM fide_list_info WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "imported_at",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "imported_at"
+          }
+        }
+      },
+      {
+        "name": "players: u32",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_list_info",
+            "name": "players"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2dea72c65bb123c685856e870de37195001df77c82aacad5a0a0c21188f1c9ca"
+}

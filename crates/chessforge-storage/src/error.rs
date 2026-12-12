@@ -30,4 +30,8 @@ pub enum StorageError {
 
     #[error("tournament not found")]
     TournamentNotFound,
+
+    /// The stored FIDE list has a value that can't be read back.
+    #[error("stored FIDE list is invalid")]
+    InvalidFideList,
 }

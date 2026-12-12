@@ -26,6 +26,7 @@ import { useSavePlayer } from "../queries";
 import {
   emptyPlayerForm,
   fieldOfError,
+  formValuesFromFide,
   formValuesOf,
   NONE,
   type PlayerFormField,
@@ -35,6 +36,7 @@ import {
   TITLES,
   toPlayerInput,
 } from "../schemas";
+import { FideSearch } from "./FideSearch";
 
 type Props = {
   /** Open the dialog: `null` adds a new player, a player edits that one. */
@@ -112,6 +114,17 @@ export function PlayerFormDialog({ open, player, onOpenChange }: Props) {
             </DialogTitle>
             <DialogDescription>{t("players.form.description")}</DialogDescription>
           </DialogHeader>
+
+          {player === null && (
+            <FideSearch
+              onPick={(p) => {
+                form.reset(formValuesFromFide(p));
+                save.reset();
+                // Names without a comma in the FIDE list have no first name.
+                if (p.firstName === "") form.setFocus("firstName");
+              }}
+            />
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             {field("surname", t("players.form.surname"), { autoFocus: true, autoComplete: "off" })}

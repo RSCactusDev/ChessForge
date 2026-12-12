@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO fide_list_info (id, file_name, imported_at, players, skipped)\n               VALUES (1, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                       (SELECT count(*) FROM fide_players), ?)\n               ON CONFLICT (id) DO UPDATE SET file_name = excluded.file_name,\n                   imported_at = excluded.imported_at, players = excluded.players,\n                   skipped = excluded.skipped",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "21db96f090778dbc3c463247e88a2dc529541120e76faa67cc3df767255d4c37"
+}

@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT fide_id AS \"fide_id: u32\", surname, first_name, federation, sex, title,\n                          standard_rating AS \"standard_rating: u16\",\n                          rapid_rating AS \"rapid_rating: u16\",\n                          blitz_rating AS \"blitz_rating: u16\",\n                          birth_year AS \"birth_year: u16\", inactive AS \"inactive: bool\"\n                   FROM fide_players WHERE fide_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "fide_id: u32",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "fide_id"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "first_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "first_name"
+          }
+        }
+      },
+      {
+        "name": "federation",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "federation"
+          }
+        }
+      },
+      {
+        "name": "sex",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "sex"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "standard_rating: u16",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "standard_rating"
+          }
+        }
+      },
+      {
+        "name": "rapid_rating: u16",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "rapid_rating"
+          }
+        }
+      },
+      {
+        "name": "blitz_rating: u16",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "blitz_rating"
+          }
+        }
+      },
+      {
+        "name": "birth_year: u16",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "birth_year"
+          }
+        }
+      },
+      {
+        "name": "inactive: bool",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "fide_players",
+            "name": "inactive"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "d3644891322b45ddc312a932fa31b187f5b61431c97245ee1a68a29dfcf186aa"
+}

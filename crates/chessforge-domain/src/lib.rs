@@ -7,6 +7,7 @@ mod collation;
 mod colors;
 mod crosstable;
 mod date;
+mod fide_list;
 mod language;
 mod lifecycle;
 mod pairing;
@@ -29,6 +30,7 @@ pub use crosstable::{
     CrossGame, Crosstable, CrosstableRow, RoundAbsence, RoundCell, RoundCellKind,
 };
 pub use date::{Date, InvalidDate};
+pub use fide_list::{FideListInfo, FideListPlayer, search_key};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use pairing::{

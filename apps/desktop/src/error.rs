@@ -48,6 +48,12 @@ pub enum AppError {
     PairingProgramFailed,
     #[error("no valid pairing exists for this round")]
     NoValidPairing,
+    #[error("only .zip or .txt files can be imported")]
+    NotFideListFile,
+    #[error("the file could not be read")]
+    FileNotRead,
+    #[error("the file is not a FIDE rating list")]
+    NotFideList,
 }
 
 impl From<InvalidKFactor> for ErrorCode {
@@ -70,7 +76,8 @@ impl From<StorageError> for ErrorCode {
             }
             StorageError::InvalidSetting { .. }
             | StorageError::InvalidPlayer { .. }
-            | StorageError::InvalidTournament { .. } => {
+            | StorageError::InvalidTournament { .. }
+            | StorageError::InvalidFideList => {
                 eprintln!("storage error: {err}");
                 AppError::InvalidStoredData
             }

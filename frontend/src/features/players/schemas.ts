@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   ErrorCode,
+  FideListPlayer_Serialize as FideListPlayer,
   Player_Serialize as Player,
   PlayerInput_Deserialize as PlayerInput,
   Sex,
@@ -85,6 +86,22 @@ export const emptyPlayerForm: PlayerFormValues = {
 
 const text = (n: number | null) => (n === null ? "" : String(n));
 const number = (v: string) => (v.trim() === "" ? null : Number(v.trim()));
+
+/** Form values filled in from a FIDE rating list entry. The club stays empty. */
+export function formValuesFromFide(p: FideListPlayer): PlayerFormValues {
+  return {
+    surname: p.surname,
+    firstName: p.firstName,
+    fideId: String(p.fideId),
+    standardRating: text(p.standardRating),
+    rapidRating: text(p.rapidRating),
+    blitzRating: text(p.blitzRating),
+    title: p.title ?? NONE,
+    club: "",
+    birthYear: text(p.birthYear),
+    sex: p.sex ?? NONE,
+  };
+}
 
 /** Form values for editing an existing player. */
 export function formValuesOf(player: Player): PlayerFormValues {
