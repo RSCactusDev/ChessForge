@@ -1,0 +1,48 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { createHashRouter, RouterProvider } from "react-router";
+import { useLanguage } from "@/features/settings/queries";
+import { MainLayout } from "@/layouts/MainLayout";
+import { errorMessage } from "@/lib/errors";
+import { HomePage } from "@/pages/HomePage";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // Local Tauri commands: no network, so no retries or refetch-on-focus.
+    queries: { retry: false, refetchOnWindowFocus: false },
+  },
+});
+
+// Hash routing: the app is served from Tauri's custom protocol, not a web server.
+const router = createHashRouter([
+  {
+    element: <MainLayout />,
+    children: [{ index: true, element: <HomePage /> }],
+  },
+]);
+
+/** Waits for the saved language before showing the app, so it never flashes in the wrong language. */
+function LanguageGate() {
+  const { t } = useTranslation();
+  const language = useLanguage();
+
+  if (language.isPending) {
+    return <p className="p-6 text-muted-foreground">{t("app.loading")}</p>;
+  }
+  if (language.isError) {
+    return (
+      <p role="alert" className="p-6 text-destructive">
+        {errorMessage(t, language.error)}
+      </p>
+    );
+  }
+  return <RouterProvider router={router} />;
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LanguageGate />
+    </QueryClientProvider>
+  );
+}

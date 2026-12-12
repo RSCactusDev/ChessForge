@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "ChessForge",
+    "loading": "Loading…"
+  },
+  "header": {
+    "language": "Language"
+  },
+  "languages": {
+    "lt": "LT",
+    "en": "EN",
+    "ltFull": "Lietuvių",
+    "enFull": "English"
+  },
+  "home": {
+    "title": "Tournaments",
+    "empty": "No tournaments yet."
+  },
+  "errors": {
+    "database": "Could not access the database.",
+    "invalidStoredData": "Saved data is corrupted.",
+    "unknown": "An unexpected error occurred."
+  }
+}

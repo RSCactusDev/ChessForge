@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "ChessForge",
+    "loading": "Įkeliama…"
+  },
+  "header": {
+    "language": "Kalba"
+  },
+  "languages": {
+    "lt": "LT",
+    "en": "EN",
+    "ltFull": "Lietuvių",
+    "enFull": "English"
+  },
+  "home": {
+    "title": "Turnyrai",
+    "empty": "Turnyrų dar nėra."
+  },
+  "errors": {
+    "database": "Nepavyko pasiekti duomenų bazės.",
+    "invalidStoredData": "Išsaugoti duomenys sugadinti.",
+    "unknown": "Įvyko nenumatyta klaida."
+  }
+}

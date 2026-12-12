@@ -4,6 +4,7 @@
 # Frontend
 node_modules/
 /frontend/dist/
+*.tsbuildinfo
 
 # Local dev database used by `cargo sqlx prepare`
 *.db
