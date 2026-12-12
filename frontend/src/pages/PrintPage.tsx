@@ -1,6 +1,8 @@
 import { useParams, useSearchParams } from "react-router";
 import { PrintFrame as Frame } from "@/components/print/PrintFrame";
 import { type PrintT, usePrintT } from "@/components/print/usePrintT";
+import { localStandings } from "@/features/local-ratings/lib";
+import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { CrosstableSheet } from "@/features/tournaments/print/CrosstableSheet";
 import {
@@ -102,13 +104,26 @@ function Slips({ id, options, p }: Props) {
 }
 
 function Standings({ id, options, p }: Props) {
-  const q = usePrintStandings(id, options.round);
-  const pdf = q.data
+  const sheetQuery = usePrintStandings(id, options.round);
+  const local = useLocalRatingReports(id, options.localRating);
+  const localRatings = options.localRating && local.data ? localStandings(local.data) : undefined;
+  const q = {
+    isPending: sheetQuery.isPending || (options.localRating && local.isPending),
+    error: sheetQuery.error ?? local.error,
+    data: options.localRating && !local.data ? undefined : sheetQuery.data,
+  };
+  const ready = q.data;
+  const pdf = ready
     ? async () => {
         const m = await import("@/features/tournaments/print/pdf");
-        const sheet = q.data;
+        const sheet = ready;
         return m.saveAsPdf(
-          <m.StandingsPdf sheet={sheet} withRatingChange={options.ratingChange} p={p} />,
+          <m.StandingsPdf
+            sheet={sheet}
+            withRatingChange={options.ratingChange}
+            localRatings={localRatings}
+            p={p}
+          />,
           pdfFileName([
             sheet.header.name,
             afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p),
@@ -119,7 +134,14 @@ function Standings({ id, options, p }: Props) {
     : undefined;
   return (
     <Frame query={q} p={p} language={options.language} savePdf={pdf}>
-      {q.data && <StandingsSheet sheet={q.data} withRatingChange={options.ratingChange} p={p} />}
+      {q.data && (
+        <StandingsSheet
+          sheet={q.data}
+          withRatingChange={options.ratingChange}
+          localRatings={localRatings}
+          p={p}
+        />
+      )}
     </Frame>
   );
 }

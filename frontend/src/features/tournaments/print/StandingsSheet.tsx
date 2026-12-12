@@ -1,12 +1,19 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { StandingsSheet_Serialize as Sheet } from "@/lib/bindings";
+import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../ratings";
 import { formatTiebreak } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 
-type Props = { sheet: Sheet; withRatingChange: boolean; p: PrintT };
+type Props = {
+  sheet: Sheet;
+  withRatingChange: boolean;
+  /** Local rating after the tournament and its change, when printed. */
+  localRatings?: LocalStandings;
+  p: PrintT;
+};
 
 /** Title for standings and crosstable printouts. */
 export function afterRoundTitle(
@@ -24,7 +31,7 @@ export function afterRoundTitle(
   });
 }
 
-export function StandingsSheet({ sheet, withRatingChange, p }: Props) {
+export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Props) {
   const { t, locale } = p;
   return (
     <>
@@ -49,6 +56,12 @@ export function StandingsSheet({ sheet, withRatingChange, p }: Props) {
             {withRatingChange && (
               <th className={`${th} ${num}`}>{t("print.columns.ratingChange")}</th>
             )}
+            {localRatings && (
+              <>
+                <th className={`${th} ${num}`}>{t("localRatings.ratingColumn")}</th>
+                <th className={`${th} ${num}`}>{t("localRatings.changeColumn")}</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -72,11 +85,22 @@ export function StandingsSheet({ sheet, withRatingChange, p }: Props) {
                   {l.ratingChange === null ? "—" : formatChange(l.ratingChange, locale)}
                 </td>
               )}
+              {localRatings && <LocalCells local={localRatings.get(l.player.id)} locale={locale} />}
             </tr>
           ))}
         </tbody>
       </table>
       <AnnulledList players={sheet.annulled} p={p} />
+      {localRatings && <p className="mt-4 text-[9pt]">{t("localRatings.standingsHint")}</p>}
+    </>
+  );
+}
+
+function LocalCells({ local, locale }: { local: LocalStanding | undefined; locale: string }) {
+  return (
+    <>
+      <td className={`${td} ${num}`}>{local?.after ?? "—"}</td>
+      <td className={`${td} ${num}`}>{local ? formatChange(local.change, locale) : "—"}</td>
     </>
   );
 }

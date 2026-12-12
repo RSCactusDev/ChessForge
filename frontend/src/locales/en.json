@@ -653,7 +653,8 @@
     "savePdf": "Save as PDF",
     "saving": "Saving…",
     "saved": "Saved: {{file}}",
-    "saveDialogTitle": "Save PDF"
+    "saveDialogTitle": "Save PDF",
+    "withLocalRating": "Include local rating"
   },
   "about": {
     "open": "About ChessForge",
@@ -801,6 +802,10 @@
       "title": "Local ratings – {{timeControl}}",
       "asOf": "As of {{date}}",
       "clubStartNote": "* Started from the club's starting rating ({{rating}}); others started from their FIDE rating. Recalculated from every finished tournament rated locally."
-    }
+    },
+    "ratingColumn": "Local",
+    "changeColumn": "±Local",
+    "showInStandings": "Show local rating",
+    "standingsHint": "Local: the club's local rating after this tournament; ±Local: its change."
   }
 }

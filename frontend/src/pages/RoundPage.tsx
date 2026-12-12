@@ -123,7 +123,12 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
           <PrintButton
             tournament={tournament.id}
             kinds={["pairings", "slips"]}
-            defaults={{ round: number, results: status === "closed", ratingChange: false }}
+            defaults={{
+              round: number,
+              results: status === "closed",
+              ratingChange: false,
+              localRating: false,
+            }}
           />
           <Button variant="ghost" size="sm" asChild>
             {number > 1 ? (

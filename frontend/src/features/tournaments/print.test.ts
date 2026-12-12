@@ -13,7 +13,13 @@ import { afterRoundTitle } from "./print/StandingsSheet";
 
 describe("print routes", () => {
   it("carries the options in the URL and reads them back", () => {
-    const options = { language: "en" as const, round: 3, results: true, ratingChange: false };
+    const options = {
+      language: "en" as const,
+      round: 3,
+      results: true,
+      ratingChange: false,
+      localRating: false,
+    };
     const path = printPath(7, "pairings", options);
     expect(path).toBe("/print/tournaments/7/pairings?lang=en&round=3&results=1");
     const search = new URLSearchParams(path.split("?")[1]);
@@ -21,10 +27,17 @@ describe("print routes", () => {
   });
 
   it("only adds the options that apply to the printout", () => {
-    const options = { language: "lt" as const, round: null, results: true, ratingChange: true };
+    const options = {
+      language: "lt" as const,
+      round: null,
+      results: true,
+      ratingChange: true,
+      localRating: true,
+    };
     expect(printPath(1, "standings", options)).toBe(
-      "/print/tournaments/1/standings?lang=lt&rating=1",
+      "/print/tournaments/1/standings?lang=lt&rating=1&local=1",
     );
+    expect(parsePrintOptions(new URLSearchParams("local=1"), "lt").localRating).toBe(true);
     expect(printPath(1, "crosstable", options)).toBe("/print/tournaments/1/crosstable?lang=lt");
   });
 
@@ -35,6 +48,7 @@ describe("print routes", () => {
       round: null,
       results: false,
       ratingChange: false,
+      localRating: false,
     });
     expect(parsePrintOptions(new URLSearchParams("round=0"), "en").round).toBeNull();
   });

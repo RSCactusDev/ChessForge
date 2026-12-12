@@ -9,6 +9,7 @@ import type {
   ResultSlips_Serialize as ResultSlips,
   StandingsSheet_Serialize as StandingsSheet,
 } from "@/lib/bindings";
+import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
@@ -186,13 +187,19 @@ function Slip({ slip, sheet, p: { t } }: { slip: ResultSlip; sheet: ResultSlips;
   );
 }
 
+function localValues(local: LocalStanding | undefined, locale: string): string[] {
+  return local ? [String(local.after), formatChange(local.change, locale)] : ["—", "—"];
+}
+
 export function StandingsPdf({
   sheet,
   withRatingChange,
+  localRatings,
   p,
 }: {
   sheet: StandingsSheet;
   withRatingChange: boolean;
+  localRatings?: LocalStandings;
   p: PrintT;
 }) {
   const { t, locale } = p;
@@ -207,6 +214,12 @@ export function StandingsPdf({
     ),
     ...(withRatingChange
       ? [[t("print.columns.ratingChange"), { width: 36, align: "right" }] as [string, Col]]
+      : []),
+    ...(localRatings
+      ? ([
+          [t("localRatings.ratingColumn"), { width: 40, align: "right" }],
+          [t("localRatings.changeColumn"), { width: 52, align: "right" }],
+        ] as [string, Col][])
       : []),
   ];
   const title = afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p);
@@ -233,6 +246,7 @@ export function StandingsPdf({
             ...(withRatingChange
               ? [l.ratingChange === null ? "—" : formatChange(l.ratingChange, locale)]
               : []),
+            ...(localRatings ? localValues(localRatings.get(l.player.id), locale) : []),
           ];
           return (
             <View key={l.player.id} style={s.row} wrap={false}>
@@ -246,6 +260,7 @@ export function StandingsPdf({
           );
         })}
         <Annulled players={sheet.annulled} p={p} />
+        {localRatings && <Text style={s.note}>{t("localRatings.standingsHint")}</Text>}
         <PdfPageNumbers />
       </Page>
     </Document>

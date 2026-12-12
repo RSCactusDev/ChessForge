@@ -9,7 +9,14 @@ import type {
 } from "@/lib/bindings";
 import i18n from "@/lib/i18n";
 import { INTL_LOCALE } from "@/lib/language";
-import { formatDay, lastChange, localRatingByPlayer, parseRating } from "./lib";
+import {
+  formatDay,
+  lastChange,
+  localRatingByPlayer,
+  localRatingShown,
+  localStandings,
+  parseRating,
+} from "./lib";
 import { LocalRatingsPdf } from "./print/LocalRatingsPdf";
 import { localPrintPath, parseLocalPrintOptions } from "./print/lib";
 
@@ -78,6 +85,21 @@ describe("local ratings", () => {
     expect(standard.get(2)).toBe(1190);
     expect(localRatingByPlayer(ratings, "rapid").size).toBe(0);
     expect(localRatingByPlayer(ratings, "blitz").get(2)).toBe(1300);
+  });
+
+  it("offers local ratings only in the final standings of a finished, locally rated event", () => {
+    const base = { finished: true, ratedLocally: true, afterRound: null, roundCount: 7 };
+    expect(localRatingShown(base)).toBe(true);
+    expect(localRatingShown({ ...base, afterRound: 7 })).toBe(true);
+    expect(localRatingShown({ ...base, afterRound: 5 })).toBe(false);
+    expect(localRatingShown({ ...base, finished: false })).toBe(false);
+    expect(localRatingShown({ ...base, ratedLocally: false })).toBe(false);
+  });
+
+  it("maps each entry to its local rating after the event and its change", () => {
+    const map = localStandings([report(1500, -12)]);
+    expect(map.get(1)).toEqual({ after: 1488, change: -12 });
+    expect(map.get(2)).toBeUndefined();
   });
 
   it("formats an end date in the language, without a time zone shift", () => {

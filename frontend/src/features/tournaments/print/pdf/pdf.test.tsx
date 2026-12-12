@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
@@ -157,6 +158,18 @@ describe("PDF printouts", () => {
     const pdf = await renderToBuffer(<StandingsPdf sheet={sheet} withRatingChange p={lt} />);
     expectPdf(pdf);
     expect(pages(pdf)).toEqual({ count: 1, landscape: false });
+    // With the local rating columns too (one player without local games).
+    const local = new Map(
+      sheet.lines
+        .slice(1)
+        .map((l, i) => [l.player.id, { after: 1500 - i * 20, change: 8 - i * 3 }]),
+    );
+    const withLocal = await renderToBuffer(
+      <StandingsPdf sheet={sheet} withRatingChange localRatings={local} p={lt} />,
+    );
+    expectPdf(withLocal);
+    expect(pages(withLocal)).toEqual({ count: 1, landscape: false });
+    if (process.env.STANDINGS_PDF_OUT) writeFileSync(process.env.STANDINGS_PDF_OUT, withLocal);
   });
 
   it("turns a wide crosstable landscape", async () => {

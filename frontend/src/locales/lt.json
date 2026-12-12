@@ -683,7 +683,8 @@
     "savePdf": "Išsaugoti PDF",
     "saving": "Saugoma…",
     "saved": "Išsaugota: {{file}}",
-    "saveDialogTitle": "Išsaugoti PDF"
+    "saveDialogTitle": "Išsaugoti PDF",
+    "withLocalRating": "Įtraukti vietinį reitingą"
   },
   "about": {
     "open": "Apie ChessForge",
@@ -833,6 +834,10 @@
       "title": "Vietiniai reitingai – {{timeControl}}",
       "asOf": "{{date}} duomenimis",
       "clubStartNote": "* Pradėta nuo klubo pradinio reitingo ({{rating}}); kiti pradėjo nuo FIDE reitingo. Perskaičiuota iš visų pasibaigusių turnyrų, skaičiuojamų vietiniam reitingui."
-    }
+    },
+    "ratingColumn": "Vietinis",
+    "changeColumn": "±Vietinis",
+    "showInStandings": "Rodyti vietinį reitingą",
+    "standingsHint": "Vietinis: klubo vietinis reitingas po šio turnyro; ±Vietinis: jo pokytis."
   }
 }

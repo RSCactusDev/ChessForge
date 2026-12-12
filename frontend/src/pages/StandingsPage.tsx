@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { localRatingShown, localStandings } from "@/features/local-ratings/lib";
+import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
@@ -55,6 +57,24 @@ function Standings({ tournament }: { tournament: Tournament }) {
     return closed ? round : null;
   });
   const [showChange, setShowChange] = useState(false);
+  const [showLocal, setShowLocal] = useState(false);
+  const localAvailable = localRatingShown({
+    finished: tournament.status === "finished",
+    ratedLocally: tournament.settings.ratedLocally,
+    afterRound,
+    roundCount: tournament.roundCount,
+  });
+  const localReports = useLocalRatingReports(
+    tournament.id,
+    showLocal && localAvailable && view === "table",
+  );
+  const locals = useMemo(
+    () =>
+      showLocal && localAvailable && localReports.data
+        ? localStandings(localReports.data)
+        : undefined,
+    [showLocal, localAvailable, localReports.data],
+  );
   const crosstable = useCrosstable(tournament.id, afterRound, view !== "colors");
   const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");
   const changes = useMemo(
@@ -94,7 +114,13 @@ function Standings({ tournament }: { tournament: Tournament }) {
               key={view}
               tournament={tournament.id}
               kinds={view === "table" ? ["standings", "crosstable"] : ["crosstable", "standings"]}
-              defaults={{ round: afterRound, results: false, ratingChange: showChange }}
+              defaults={{
+                round: afterRound,
+                results: false,
+                ratingChange: showChange,
+                localRating: showLocal,
+              }}
+              localAvailable={localAvailable}
             />
           )}
           <ToggleGroup
@@ -144,6 +170,17 @@ function Standings({ tournament }: { tournament: Tournament }) {
                 {t("ratings.showInStandings")}
               </label>
             )}
+            {view === "table" && localAvailable && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={showLocal}
+                  onChange={(e) => setShowLocal(e.target.checked)}
+                />
+                {t("localRatings.showInStandings")}
+              </label>
+            )}
           </div>
           {view === "table" ? (
             <StandingsTable
@@ -153,6 +190,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               timeControl={tournament.settings.timeControl}
               withdrawn={forfeitWithdrawn}
               ratingChanges={changes}
+              localRatings={locals}
               locale={INTL_LOCALE[language]}
             />
           ) : crosstable.data.swiss ? (

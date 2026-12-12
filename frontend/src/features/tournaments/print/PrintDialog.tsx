@@ -22,10 +22,12 @@ type Props = {
   /** The printouts offered here, the first preselected. */
   kinds: readonly PrintKind[];
   defaults: Omit<PrintOptions, "language">;
+  /** Offer the local rating columns (final standings of a tournament rated locally). */
+  localAvailable?: boolean;
 };
 
 /** "Print…" button: choose the printout and its language, then open the print view. */
-export function PrintButton({ tournament, kinds, defaults }: Props) {
+export function PrintButton({ tournament, kinds, defaults, localAvailable }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -36,14 +38,21 @@ export function PrintButton({ tournament, kinds, defaults }: Props) {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
-          {open && <PrintForm tournament={tournament} kinds={kinds} defaults={defaults} />}
+          {open && (
+            <PrintForm
+              tournament={tournament}
+              kinds={kinds}
+              defaults={defaults}
+              localAvailable={localAvailable}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function PrintForm({ tournament, kinds, defaults }: Props) {
+function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: appLanguage = "lt" } = useLanguage();
@@ -51,13 +60,22 @@ function PrintForm({ tournament, kinds, defaults }: Props) {
   const [language, setLanguage] = useState<Language>(appLanguage);
   const [results, setResults] = useState(defaults.results);
   const [ratingChange, setRatingChange] = useState(defaults.ratingChange);
+  const [localRating, setLocalRating] = useState(defaults.localRating && !!localAvailable);
 
   return (
     <form
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        navigate(printPath(tournament, kind, { ...defaults, language, results, ratingChange }));
+        navigate(
+          printPath(tournament, kind, {
+            ...defaults,
+            language,
+            results,
+            ratingChange,
+            localRating: localRating && !!localAvailable,
+          }),
+        );
       }}
     >
       <DialogHeader>
@@ -99,6 +117,17 @@ function PrintForm({ tournament, kinds, defaults }: Props) {
             onChange={(e) => setRatingChange(e.target.checked)}
           />
           {t("print.withRatingChange")}
+        </label>
+      )}
+      {kind === "standings" && localAvailable && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={localRating}
+            onChange={(e) => setLocalRating(e.target.checked)}
+          />
+          {t("print.withLocalRating")}
         </label>
       )}
       <div className="grid gap-2">

@@ -14,6 +14,7 @@ import type {
   TournamentPlayer_Serialize as TournamentPlayer,
   TournamentPlayerId,
 } from "@/lib/bindings";
+import type { LocalStandings } from "@/lib/localStanding";
 import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { ratingFor } from "../lib";
@@ -29,6 +30,8 @@ type Props = {
   withdrawn: ReadonlySet<TournamentPlayerId>;
   /** Rating change per player (`null` = unrated); the column shows only when given. */
   ratingChanges?: ReadonlyMap<TournamentPlayerId, number | null>;
+  /** Local rating after the tournament and its change; the columns show only when given. */
+  localRatings?: LocalStandings;
   locale: string;
 };
 
@@ -40,6 +43,7 @@ export function StandingsTable({
   timeControl,
   withdrawn,
   ratingChanges,
+  localRatings,
   locale,
 }: Props) {
   const { t } = useTranslation();
@@ -63,12 +67,23 @@ export function StandingsTable({
           {ratingChanges && (
             <TableHead className="text-right">{t("ratings.changeColumn")}</TableHead>
           )}
+          {localRatings && (
+            <>
+              <TableHead className="text-right">
+                <abbr title={t("localRatings.standingsHint")} className="no-underline">
+                  {t("localRatings.ratingColumn")}
+                </abbr>
+              </TableHead>
+              <TableHead className="text-right">{t("localRatings.changeColumn")}</TableHead>
+            </>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {crosstable.rows.map(({ standing }) => {
           const p = players.get(standing.player);
           const change = ratingChanges?.get(standing.player);
+          const local = localRatings?.get(standing.player);
           return (
             <TableRow key={standing.player}>
               <TableCell className="text-right tabular-nums">
@@ -99,6 +114,14 @@ export function StandingsTable({
                 <TableCell className="text-right tabular-nums">
                   {change == null ? "—" : formatChange(change, locale)}
                 </TableCell>
+              )}
+              {localRatings && (
+                <>
+                  <TableCell className="text-right tabular-nums">{local?.after ?? "—"}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {local ? formatChange(local.change, locale) : "—"}
+                  </TableCell>
+                </>
               )}
             </TableRow>
           );

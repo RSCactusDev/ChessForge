@@ -1,8 +1,10 @@
 import type {
   LocalRating_Serialize as LocalRating,
+  LocalRatingReport_Serialize as LocalRatingReport,
   LocalRatings_Serialize as LocalRatings,
   TimeControl,
 } from "@/lib/bindings";
+import type { LocalStandings } from "@/lib/localStanding";
 
 export const TIME_CONTROLS = [
   "standard",
@@ -36,4 +38,22 @@ export function formatDay(isoDate: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
     new Date(`${isoDate}T00:00:00Z`),
   );
+}
+
+/** Each rated player's local rating after the tournament and its change. */
+export function localStandings(reports: readonly LocalRatingReport[]): LocalStandings {
+  return new Map(reports.map((r) => [r.player, { after: r.after, change: r.change }]));
+}
+
+/**
+ * Local ratings fit only the final standings of a finished tournament that is
+ * rated locally (`afterRound` null = the latest closed round).
+ */
+export function localRatingShown(t: {
+  finished: boolean;
+  ratedLocally: boolean;
+  afterRound: number | null;
+  roundCount: number;
+}): boolean {
+  return t.finished && t.ratedLocally && (t.afterRound === null || t.afterRound === t.roundCount);
 }

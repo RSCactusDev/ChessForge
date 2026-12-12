@@ -12,6 +12,8 @@ export type PrintOptions = {
   results: boolean;
   /** Standings: add the rating change column. */
   ratingChange: boolean;
+  /** Final standings: add the local rating columns. */
+  localRating: boolean;
 };
 
 /** The route of a printout. */
@@ -20,6 +22,7 @@ export function printPath(tournament: number, kind: PrintKind, o: PrintOptions):
   if (o.round !== null) search.set("round", String(o.round));
   if (kind === "pairings" && o.results) search.set("results", "1");
   if (kind === "standings" && o.ratingChange) search.set("rating", "1");
+  if (kind === "standings" && o.localRating) search.set("local", "1");
   return `/print/tournaments/${tournament}/${kind}?${search}`;
 }
 
@@ -32,6 +35,7 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
     round: Number.isInteger(round) && round > 0 ? round : null,
     results: search.get("results") === "1",
     ratingChange: search.get("rating") === "1",
+    localRating: search.get("local") === "1",
   };
 }
 
