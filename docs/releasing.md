@@ -1,0 +1,59 @@
+# Releasing ChessForge
+
+GitHub builds every platform from a version tag (`.github/workflows/release.yml`)
+and puts the files on a **draft** release. Nothing is public until you publish it.
+
+## Steps
+
+1. Set the new version in all three places (a test checks they agree):
+   - `Cargo.toml` → `[workspace.package] version`
+   - `apps/desktop/tauri.conf.json` → `version`
+   - `frontend/package.json` → `version`
+2. Run the checks (see `CLAUDE.md`), commit, and push `main`.
+3. Tag and push the tag:
+
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+4. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
+5. On GitHub → Releases, open the draft **ChessForge v1.0.0**, check the files,
+   edit the notes, and click **Publish release**.
+
+If a build fails, fix it, delete the draft release and the tag
+(`git push --delete origin v1.0.0`, `git tag -d v1.0.0`), and tag again.
+
+## What the release contains
+
+| Platform | Install | Portable |
+|---|---|---|
+| macOS (Apple Silicon, Intel) | `.dmg` | `…_macos_…_portable.zip` |
+| Windows (x64) | `…_x64-setup.exe`, `.msi` | `…_windows_x64_portable.zip` |
+| Linux (x64) | `.deb`, `.rpm` | `.AppImage` |
+
+## Portable mode
+
+When a file named `portable` (or a folder named `data`) is next to the app, the
+database is kept in that `data` folder instead of the system's app-data folder.
+"Next to the app" means beside `ChessForge.exe` (Windows), beside `ChessForge.app`
+(macOS), or beside the `.AppImage` file (Linux). The portable zips include the
+`portable` file; for the AppImage, create an empty `portable` file beside it.
+
+## Unsigned builds
+
+The builds are not code-signed, so the first start shows a warning:
+
+- **macOS:** "cannot be checked for malicious software" → right-click the app,
+  **Open**, then **Open**. Signing and notarization need an Apple Developer
+  account (99 USD a year).
+- **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
+  Removing it needs a code-signing certificate.
+
+## bbpPairings
+
+The Swiss pairing program is bundled with the app. The macOS builds are committed
+in `apps/desktop/binaries/` (`scripts/build-bbppairings.sh`). The Windows and
+Linux builds are bbpPairings' official 6.0.0 releases, downloaded during the
+release and checked by SHA-256 (`scripts/fetch-bbppairings.sh`). The Linux one
+needs the system's C++ library (`libstdc++`), present on usual desktop distributions.

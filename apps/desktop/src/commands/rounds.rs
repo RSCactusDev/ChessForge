@@ -67,12 +67,13 @@ pub async fn pair_next_round(
 }
 
 /// Where the bundled bbpPairings is: next to the app's executable (Tauri puts
-/// `externalBin` programs there, in development too).
+/// `externalBin` programs there, in development too), `.exe` on Windows.
 fn bbp_program() -> std::path::PathBuf {
+    let name = format!("bbpPairings{}", std::env::consts::EXE_SUFFIX);
     std::env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("bbpPairings")))
-        .unwrap_or_else(|| "bbpPairings".into())
+        .and_then(|exe| exe.parent().map(|dir| dir.join(&name)))
+        .unwrap_or_else(|| name.into())
 }
 
 /// Moves a game to another board (pending rounds only).

@@ -15,3 +15,7 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# bbpPairings for Windows/Linux, fetched by scripts/fetch-bbppairings.sh at release
+/apps/desktop/binaries/bbpPairings-x86_64-pc-windows-msvc.exe
+/apps/desktop/binaries/bbpPairings-x86_64-unknown-linux-gnu

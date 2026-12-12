@@ -1,0 +1,19 @@
+ChessForge – portable version
+=============================
+
+Unzip this folder anywhere, for example onto a USB stick, and run ChessForge.
+Nothing is installed.
+
+Your tournaments and players are saved in the "data" folder next to the app,
+created on first start. Keep the "portable" file next to the app: without it,
+ChessForge saves to the computer's usual app-data folder instead.
+
+To move to another computer, copy the whole folder, including "data".
+Make a copy of the "data" folder from time to time as a backup.
+
+First start
+- Windows: if "Windows protected your PC" appears, click "More info" then
+  "Run anyway". Needs WebView2, which Windows 10 and 11 already have.
+- macOS: right-click ChessForge.app, choose Open, then Open again.
+
+ChessForge is free and open-source (MIT): https://github.com/RSCactusDev/ChessForge

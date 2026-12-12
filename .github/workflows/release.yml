@@ -1,0 +1,120 @@
+# Builds ChessForge for macOS, Windows and Linux when a version tag (v1.2.3) is
+# pushed, and attaches everything to a DRAFT GitHub release. Check it, then click
+# Publish on GitHub. Steps: docs/releasing.md
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  # Queries are checked against the committed .sqlx data; no database needed.
+  SQLX_OFFLINE: "true"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            target: aarch64-apple-darwin
+          - name: macOS (Intel)
+            os: macos-latest
+            target: x86_64-apple-darwin
+          - name: Windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: Linux
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend packages
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: bbpPairings for this platform
+        shell: bash
+        run: scripts/fetch-bbppairings.sh ${{ matrix.target }}
+
+      - name: Build and upload to the draft release
+        id: tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm dlx @tauri-apps/cli@2
+          args: --target ${{ matrix.target }}
+          tagName: ${{ github.ref_name }}
+          releaseName: ChessForge ${{ github.ref_name }}
+          releaseBody: |
+            Downloads below. See the install notes in docs/releasing.md
+            (unsigned builds: macOS and Windows show a warning the first time).
+          releaseDraft: true
+          prerelease: false
+
+      # Portable: unzip and run; the `portable` file keeps the database in a
+      # `data` folder next to the app.
+      - name: Portable zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = "ChessForge-portable"
+          $release = "target/${{ matrix.target }}/release"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item "$release/chessforge.exe" "$dir/ChessForge.exe"
+          Copy-Item "$release/bbpPairings.exe" "$dir/bbpPairings.exe"
+          New-Item -ItemType File "$dir/portable" | Out-Null
+          Copy-Item "docs/portable.txt" "$dir/README.txt"
+          Compress-Archive -Path $dir -DestinationPath "ChessForge_${{ github.ref_name }}_windows_x64_portable.zip"
+
+      - name: Portable zip (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app="$(find target/${{ matrix.target }}/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)"
+          arch="${{ matrix.target == 'aarch64-apple-darwin' && 'apple-silicon' || 'intel' }}"
+          mkdir ChessForge-portable
+          cp -R "$app" ChessForge-portable/
+          touch ChessForge-portable/portable
+          cp docs/portable.txt ChessForge-portable/README.txt
+          ditto -c -k --keepParent ChessForge-portable "ChessForge_${{ github.ref_name }}_macos_${arch}_portable.zip"
+
+      - name: Upload the portable zip
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" ChessForge_*_portable.zip --clobber
