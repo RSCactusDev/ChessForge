@@ -77,7 +77,10 @@ Start numbers must be a permutation of 1..n.
 ### 5.2 Pairing tables
 - Use **FIDE Berger tables** (FIDE Handbook C.05, Annex 1) for the given player count.
 - Odd n: add a dummy player n+1; whoever meets the dummy has a bye that round.
-- Double round-robin: second cycle repeats the first with colors reversed.
+- Double round-robin (decided 2026-12-12): following FIDE's recommendation, the last two rounds
+  of the first cycle are swapped, to avoid three consecutive games with the same color. The second
+  cycle repeats the first cycle's rounds in the same order with colors reversed.
+  From 5 players up nobody gets three same colors in a row; with 3–4 players it can't be avoided.
 
 ### 5.3 Manual edits
 Before a round is published, the arbiter may swap pairings or colors.

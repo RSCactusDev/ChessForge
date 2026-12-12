@@ -23,9 +23,8 @@ impl RoundRobinPairer {
     /// Double round-robin: following FIDE's recommendation, the last two rounds of the
     /// first cycle are swapped "to avoid three consecutive games with the same colour".
     /// The second cycle then repeats the first cycle's rounds in the same order with
-    /// colors reversed.
-    /// PROVISIONAL: FIDE doesn't specify the second cycle's order; awaiting the arbiter's
-    /// confirmation.
+    /// colors reversed. (FIDE doesn't specify the second cycle's order; this one was
+    /// confirmed by the club's arbiter, see docs/spec.md §5.2.)
     pub fn schedule(&self, players: u16) -> Vec<Vec<(u16, u16)>> {
         let mut first = berger_table(players);
         if !self.double {
