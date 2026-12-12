@@ -67,7 +67,14 @@
     "pairingProgramMissing": "The pairing program (bbpPairings) is missing from the app. Reinstall ChessForge.",
     "pairingProgramFailed": "The pairing program couldn't pair this round. Nothing was saved.",
     "noValidPairing": "No valid pairing exists for this round under the FIDE rules. Check the byes and withdrawals.",
-    "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again."
+    "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again.",
+    "invalidRoundCount": "A Swiss tournament has 1 to 99 rounds.",
+    "tooManyRounds": "There are more rounds than opponents for each player. Lower the number of rounds or add players.",
+    "absencesOnlyInSwiss": "Players can only be left out of the pairing in a Swiss tournament.",
+    "tooManyHalfByes": "This player has already had the most ½-point byes allowed.",
+    "halfByeNotAllowed": "½-point byes aren't allowed in this round.",
+    "playerWithdrawn": "A withdrawn player can't be paired or given a bye.",
+    "annulOnlyInRoundRobin": "In a Swiss tournament the games played stand; they can't be annulled."
   },
   "common": {
     "save": "Save",
@@ -154,7 +161,8 @@
     },
     "pairingSystem": {
       "singleRoundRobin": "Round-robin",
-      "doubleRoundRobin": "Double round-robin"
+      "doubleRoundRobin": "Double round-robin",
+      "swissDutch": "Swiss (Dutch system)"
     },
     "roundOrder": {
       "fideRecommended": "FIDE recommended (last two rounds of the first cycle swapped)",
@@ -195,7 +203,14 @@
       "moveDown": "Move {{name}} down",
       "remove": "Remove {{name}}",
       "dateRequired": "Choose a date.",
-      "create": "Create"
+      "create": "Create",
+      "swiss": "Swiss settings",
+      "swissRounds": "Number of rounds",
+      "firstColor": "Top seed's color in round 1",
+      "maxHalfByes": "½-point byes per player",
+      "noHalfByesLast": "No ½-point byes in the last … rounds",
+      "swissHint": "Pairings are made by bbpPairings under the FIDE Dutch rules. A pairing bye is worth the points set above.",
+      "wholeNumber": "Enter a whole number from 0 to 99."
     },
     "page": {
       "back": "All tournaments",
@@ -266,6 +281,11 @@
       "dialogTitle": "Start the tournament?",
       "dialogDescription": "The player list, start numbers, time control, system, round order, bye points and tiebreaks will be fixed. This can't be undone.",
       "confirm": "Start"
+    },
+    "firstColor": {
+      "lot": "Drawn by lot",
+      "white": "White",
+      "black": "Black"
     }
   },
   "rounds": {
@@ -355,7 +375,34 @@
       "confirm": "Withdraw player",
       "withdrawn": "Withdrawn",
       "withdrawnAnnul": "Withdrawn, games annulled",
-      "withdrawnForfeit": "Withdrawn, remaining games forfeited"
+      "withdrawnForfeit": "Withdrawn, remaining games forfeited",
+      "descriptionSwiss": "The games already played stand. The player isn't paired from the next round on, and an unfinished game this round is lost by forfeit."
+    },
+    "byes": {
+      "title": "Byes for round {{number}}",
+      "description": "Mark the players who asked for a ½-point bye or won't play this round. Everyone else is paired. Withdrawn players are left out on their own.",
+      "players": "Players",
+      "pairingBye": "One of them gets the pairing bye.",
+      "choice": {
+        "plays": "Plays",
+        "halfPointBye": "½ bye",
+        "zeroPointBye": "Absent"
+      },
+      "blocked": {
+        "lastRounds": "No ½-point byes in the last rounds.",
+        "limit": "This player has used all their ½-point byes."
+      },
+      "firstColor": {
+        "lot": "The top seed's color in round 1 will be drawn by lot when you pair.",
+        "white": "The top seed has White in round 1.",
+        "black": "The top seed has Black in round 1."
+      },
+      "summary_one": "{{count}} player to pair.",
+      "summary_other": "{{count}} players to pair."
+    },
+    "firstColorDecided": {
+      "white": "Round 1: the top seed had White.",
+      "black": "Round 1: the top seed had Black."
     }
   },
   "standings": {

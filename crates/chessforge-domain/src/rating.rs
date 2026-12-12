@@ -568,6 +568,7 @@ mod tests {
             seeding: Some(Seeding::Manual),
             rounds,
             withdrawals,
+            first_color: None,
         })
         .unwrap()
     }
@@ -727,6 +728,7 @@ mod tests {
             seeding: Some(Seeding::Manual),
             rounds,
             withdrawals: vec![],
+            first_color: None,
         })
         .unwrap();
         let report = &t.rating_reports().unwrap()[0];

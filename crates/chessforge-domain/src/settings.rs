@@ -35,25 +35,75 @@ pub enum PairingSystem {
     SingleRoundRobin,
     /// Everyone plays everyone twice, once with each color.
     DoubleRoundRobin,
+    /// FIDE Dutch Swiss system (C.04.3), paired by bbpPairings.
+    SwissDutch,
 }
 
 impl PairingSystem {
     /// How many times each pair of players meets.
     pub fn cycles(self) -> u16 {
         match self {
-            PairingSystem::SingleRoundRobin => 1,
+            PairingSystem::SingleRoundRobin | PairingSystem::SwissDutch => 1,
             PairingSystem::DoubleRoundRobin => 2,
         }
     }
 
-    /// Total rounds for `players` players. With an odd count, one player sits out
-    /// each round, so the count is the same as for one player more.
+    pub fn is_swiss(self) -> bool {
+        self == PairingSystem::SwissDutch
+    }
+
+    /// Total round-robin rounds for `players` players. With an odd count, one player
+    /// sits out each round, so the count is the same as for one player more. (A Swiss
+    /// tournament's rounds are a setting: [`TournamentSettings::round_count`].)
     pub fn round_count(self, players: usize) -> u16 {
         let players = u16::try_from(players).unwrap_or(u16::MAX - 1);
         if players < 2 {
             return 0;
         }
         (players + players % 2 - 1) * self.cycles()
+    }
+}
+
+/// Who has White on board 1 in round 1 of a Swiss tournament (the top seed's
+/// color; FIDE C.04.3 decides it by lot).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum FirstColor {
+    /// Drawn by lot when round 1 is paired.
+    #[default]
+    Lot,
+    White,
+    Black,
+}
+
+/// Swiss settings. Ignored for round-robin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct SwissSettings {
+    /// Number of rounds, 1 to [`SwissSettings::MAX_ROUNDS`].
+    pub rounds: u16,
+    pub first_color: FirstColor,
+    /// Most ½-point byes a player may ask for.
+    pub max_half_byes: u16,
+    /// No ½-point byes in the last this many rounds.
+    pub no_half_byes_last: u16,
+}
+
+impl SwissSettings {
+    /// The TRF format has room for 99 rounds.
+    pub const MAX_ROUNDS: u16 = 99;
+}
+
+impl Default for SwissSettings {
+    fn default() -> Self {
+        SwissSettings {
+            rounds: 7,
+            first_color: FirstColor::Lot,
+            max_half_byes: 1,
+            no_half_byes_last: 2,
+        }
     }
 }
 
@@ -139,6 +189,9 @@ pub struct SettingsInput {
     pub double_round_robin_order: DoubleRoundRobinOrder,
     pub bye_points: ByePoints,
     pub tiebreaks: Vec<Tiebreak>,
+    /// Missing in older input: the defaults.
+    #[serde(default)]
+    pub swiss: SwissSettings,
 }
 
 /// Validated tournament settings. Only constructed through [`TournamentSettings::new`].
@@ -156,6 +209,7 @@ pub struct TournamentSettings {
     double_round_robin_order: DoubleRoundRobinOrder,
     bye_points: ByePoints,
     tiebreaks: TiebreakOrder,
+    swiss: SwissSettings,
 }
 
 impl TournamentSettings {
@@ -170,6 +224,11 @@ impl TournamentSettings {
         if input.end_date < input.start_date {
             return Err(SettingsError::EndBeforeStart);
         }
+        if input.pairing_system.is_swiss()
+            && !(1..=SwissSettings::MAX_ROUNDS).contains(&input.swiss.rounds)
+        {
+            return Err(SettingsError::InvalidRoundCount);
+        }
         Ok(TournamentSettings {
             name: bounded(name)?,
             place: optional_text(input.place)?,
@@ -181,6 +240,7 @@ impl TournamentSettings {
             double_round_robin_order: input.double_round_robin_order,
             bye_points: input.bye_points,
             tiebreaks: TiebreakOrder::new(input.tiebreaks)?,
+            swiss: input.swiss,
         })
     }
 
@@ -214,9 +274,22 @@ impl TournamentSettings {
     pub fn tiebreaks(&self) -> &TiebreakOrder {
         &self.tiebreaks
     }
+    pub fn swiss(&self) -> SwissSettings {
+        self.swiss
+    }
+
+    /// Total rounds: the Swiss setting, or the round-robin count for `players`.
+    pub fn round_count(&self, players: usize) -> u16 {
+        if self.pairing_system.is_swiss() {
+            self.swiss.rounds
+        } else {
+            self.pairing_system.round_count(players)
+        }
+    }
 
     /// Whether `other` changes a setting that's fixed once the tournament starts:
-    /// time control, pairing system (and double round-robin order), bye points or tiebreaks. (Tiebreaks must be
+    /// time control, pairing system (and double round-robin order), bye points,
+    /// tiebreaks or the Swiss settings. (Tiebreaks must be
     /// announced before the start.) Name, place, dates and time-control text stay editable.
     pub fn changes_fixed_settings(&self, other: &TournamentSettings) -> bool {
         self.time_control != other.time_control
@@ -224,6 +297,7 @@ impl TournamentSettings {
             || self.double_round_robin_order != other.double_round_robin_order
             || self.bye_points != other.bye_points
             || self.tiebreaks != other.tiebreaks
+            || (self.pairing_system.is_swiss() && self.swiss != other.swiss)
     }
 }
 
@@ -240,6 +314,8 @@ pub enum SettingsError {
     EndBeforeStart,
     #[error("a tiebreak is listed twice")]
     DuplicateTiebreak,
+    #[error("a Swiss tournament has 1 to 99 rounds")]
+    InvalidRoundCount,
 }
 
 fn bounded(text: &str) -> Result<String, SettingsError> {
@@ -272,6 +348,7 @@ pub(crate) mod tests {
             double_round_robin_order: DoubleRoundRobinOrder::default(),
             bye_points: ByePoints::Zero,
             tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
+            swiss: SwissSettings::default(),
         }
     }
 

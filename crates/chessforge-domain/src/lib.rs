@@ -47,8 +47,8 @@ pub use round_view::{BoardState, PlayerScore, RoundDetails, TournamentDetails};
 pub use score::Points;
 pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{
-    DoubleRoundRobinOrder, PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder,
-    TimeControl, TournamentSettings,
+    DoubleRoundRobinOrder, FirstColor, PairingSystem, SettingsError, SettingsInput, SwissSettings,
+    Tiebreak, TiebreakOrder, TimeControl, TournamentSettings,
 };
 pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
 pub use theme::{Theme, UnknownTheme};

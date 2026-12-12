@@ -67,7 +67,14 @@
     "pairingProgramMissing": "Programoje trūksta poravimo programos (bbpPairings). Įdiekite ChessForge iš naujo.",
     "pairingProgramFailed": "Poravimo programai nepavyko suporuoti šio rato. Niekas neišsaugota.",
     "noValidPairing": "Pagal FIDE taisykles šio rato suporuoti neįmanoma. Patikrinkite laisvus ratus ir pasitraukusius žaidėjus.",
-    "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą."
+    "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą.",
+    "invalidRoundCount": "Šveicariškos sistemos turnyre gali būti nuo 1 iki 99 ratų.",
+    "tooManyRounds": "Ratų daugiau nei kiekvienas žaidėjas turi varžovų. Sumažinkite ratų skaičių arba pridėkite žaidėjų.",
+    "absencesOnlyInSwiss": "Žaidėjus iš poravimo galima praleisti tik šveicariškos sistemos turnyre.",
+    "tooManyHalfByes": "Šis žaidėjas jau gavo leistiną daugiausią ½ taško laisvų ratų skaičių.",
+    "halfByeNotAllowed": "Šiame rate ½ taško laisvi ratai neleidžiami.",
+    "playerWithdrawn": "Pasitraukusio žaidėjo negalima poruoti ar skirti jam laisvo rato.",
+    "annulOnlyInRoundRobin": "Šveicariškos sistemos turnyre sužaistos partijos lieka; jų anuliuoti negalima."
   },
   "common": {
     "save": "Išsaugoti",
@@ -158,7 +165,8 @@
     },
     "pairingSystem": {
       "singleRoundRobin": "Ratų sistema",
-      "doubleRoundRobin": "Dviguba ratų sistema"
+      "doubleRoundRobin": "Dviguba ratų sistema",
+      "swissDutch": "Šveicariška (olandiška sistema)"
     },
     "roundOrder": {
       "fideRecommended": "FIDE rekomenduojama (sukeisti du paskutiniai pirmojo ciklo ratai)",
@@ -199,7 +207,14 @@
       "moveDown": "Perkelti „{{name}}“ žemiau",
       "remove": "Pašalinti „{{name}}“",
       "dateRequired": "Pasirinkite datą.",
-      "create": "Sukurti"
+      "create": "Sukurti",
+      "swiss": "Šveicariškos sistemos nustatymai",
+      "swissRounds": "Ratų skaičius",
+      "firstColor": "Pirmojo numerio spalva 1 rate",
+      "maxHalfByes": "½ taško laisvų ratų vienam žaidėjui",
+      "noHalfByesLast": "Be ½ taško laisvų ratų paskutiniuose … ratuose",
+      "swissHint": "Poravimą atlieka bbpPairings pagal FIDE olandiškos sistemos taisykles. Laisvas ratas dėl poravimo vertas aukščiau nurodytų taškų.",
+      "wholeNumber": "Įveskite sveikąjį skaičių nuo 0 iki 99."
     },
     "page": {
       "back": "Visi turnyrai",
@@ -274,6 +289,11 @@
       "dialogTitle": "Pradėti turnyrą?",
       "dialogDescription": "Žaidėjų sąrašas, starto numeriai, laiko kontrolė, sistema, ratų tvarka, taškai už laisvą ratą ir papildomi rodikliai bus užfiksuoti. To atšaukti negalima.",
       "confirm": "Pradėti"
+    },
+    "firstColor": {
+      "lot": "Burtų keliu",
+      "white": "Baltosios",
+      "black": "Juodosios"
     }
   },
   "rounds": {
@@ -365,7 +385,36 @@
       "confirm": "Patvirtinti pasitraukimą",
       "withdrawn": "Pasitraukė",
       "withdrawnAnnul": "Pasitraukė, partijos anuliuotos",
-      "withdrawnForfeit": "Pasitraukė, likusios partijos pralaimėtos be žaidimo"
+      "withdrawnForfeit": "Pasitraukė, likusios partijos pralaimėtos be žaidimo",
+      "descriptionSwiss": "Jau sužaistos partijos lieka. Nuo kito rato žaidėjas nebeporuojamas, o nebaigta šio rato partija pralaimima be žaidimo."
+    },
+    "byes": {
+      "title": "Laisvi ratai {{number}} rate",
+      "description": "Pažymėkite žaidėjus, kurie paprašė ½ taško laisvo rato arba šiame rate nežais. Visi kiti bus suporuoti. Pasitraukę žaidėjai praleidžiami automatiškai.",
+      "players": "Žaidėjai",
+      "pairingBye": "Vienas iš jų gaus laisvą ratą dėl poravimo.",
+      "choice": {
+        "plays": "Žaidžia",
+        "halfPointBye": "½ laisvas",
+        "zeroPointBye": "Nedalyvauja"
+      },
+      "blocked": {
+        "lastRounds": "Paskutiniuose ratuose ½ taško laisvi ratai neleidžiami.",
+        "limit": "Šis žaidėjas jau išnaudojo visus ½ taško laisvus ratus."
+      },
+      "firstColor": {
+        "lot": "Pirmojo numerio spalva 1 rate bus nustatyta burtų keliu poruojant.",
+        "white": "Pirmasis numeris 1 rate žais baltosiomis.",
+        "black": "Pirmasis numeris 1 rate žais juodosiomis."
+      },
+      "summary_one": "Poruojamas {{count}} žaidėjas.",
+      "summary_few": "Poruojami {{count}} žaidėjai.",
+      "summary_other": "Poruojama {{count}} žaidėjų.",
+      "summary_many": "Poruojama {{count}} žaidėjo."
+    },
+    "firstColorDecided": {
+      "white": "1 ratas: pirmasis numeris žaidė baltosiomis.",
+      "black": "1 ratas: pirmasis numeris žaidė juodosiomis."
     }
   },
   "standings": {

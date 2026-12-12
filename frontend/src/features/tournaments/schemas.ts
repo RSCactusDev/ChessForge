@@ -18,6 +18,10 @@ const optionalText = z
   .trim()
   .refine((v) => charCount(v) <= MAX_TEXT_LEN, errorKey("textTooLong"));
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "tournaments.form.dateRequired");
+/** Mirrors `SwissSettings::MAX_ROUNDS`. */
+export const MAX_SWISS_ROUNDS = 99;
+const wholeNumber = (max: number, message: string) =>
+  z.number({ error: message }).int(message).min(0, message).max(max, message);
 
 export const settingsFormSchema = z
   .object({
@@ -31,13 +35,24 @@ export const settingsFormSchema = z
     endDate: isoDate,
     timeControl: z.enum(TIME_CONTROLS),
     timeControlText: optionalText,
-    pairingSystem: z.enum(["singleRoundRobin", "doubleRoundRobin"]),
+    pairingSystem: z.enum(["singleRoundRobin", "doubleRoundRobin", "swissDutch"]),
     doubleRoundRobinOrder: z.enum(["fideRecommended", "plainBerger"]),
     byePoints: z.enum(["zero", "half", "one"]),
     tiebreaks: z
       .array(z.enum(TIEBREAKS))
       .refine((list) => new Set(list).size === list.length, errorKey("duplicateTiebreak")),
+    // Swiss only; kept (and sent) for round-robin too, where Rust ignores them.
+    swissRounds: z.number({ error: errorKey("invalidRoundCount") }),
+    swissFirstColor: z.enum(["lot", "white", "black"]),
+    swissMaxHalfByes: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
+    swissNoHalfByesLast: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
   })
+  .refine(
+    (v) =>
+      v.pairingSystem !== "swissDutch" ||
+      (Number.isInteger(v.swissRounds) && v.swissRounds >= 1 && v.swissRounds <= MAX_SWISS_ROUNDS),
+    { message: errorKey("invalidRoundCount"), path: ["swissRounds"] },
+  )
   // ISO dates compare correctly as text.
   .refine((v) => v.endDate >= v.startDate, {
     message: errorKey("endBeforeStart"),
@@ -60,8 +75,17 @@ export function defaultSettingsForm(): SettingsFormValues {
     doubleRoundRobinOrder: "fideRecommended",
     byePoints: "zero",
     tiebreaks: [...DEFAULT_TIEBREAKS],
+    ...swissFormDefaults,
   };
 }
+
+/** Mirrors `SwissSettings::default()`. */
+const swissFormDefaults = {
+  swissRounds: 7,
+  swissFirstColor: "lot",
+  swissMaxHalfByes: 1,
+  swissNoHalfByesLast: 2,
+} as const satisfies Partial<SettingsFormValues>;
 
 export function settingsFormValuesOf(s: TournamentSettings): SettingsFormValues {
   return {
@@ -75,6 +99,10 @@ export function settingsFormValuesOf(s: TournamentSettings): SettingsFormValues 
     doubleRoundRobinOrder: s.doubleRoundRobinOrder,
     byePoints: s.byePoints,
     tiebreaks: [...s.tiebreaks],
+    swissRounds: s.swiss.rounds,
+    swissFirstColor: s.swiss.firstColor,
+    swissMaxHalfByes: s.swiss.maxHalfByes,
+    swissNoHalfByesLast: s.swiss.noHalfByesLast,
   };
 }
 
@@ -92,6 +120,12 @@ export function toSettingsInput(v: SettingsFormValues): SettingsInput {
     doubleRoundRobinOrder: v.doubleRoundRobinOrder,
     byePoints: v.byePoints,
     tiebreaks: v.tiebreaks,
+    swiss: {
+      rounds: v.swissRounds,
+      firstColor: v.swissFirstColor,
+      maxHalfByes: v.swissMaxHalfByes,
+      noHalfByesLast: v.swissNoHalfByesLast,
+    },
   };
 }
 
@@ -104,6 +138,8 @@ export function settingsFieldOfError(code: ErrorCode): SettingsFormField | null 
       return "endDate";
     case "duplicateTiebreak":
       return "tiebreaks";
+    case "invalidRoundCount":
+      return "swissRounds";
     default:
       return null;
   }

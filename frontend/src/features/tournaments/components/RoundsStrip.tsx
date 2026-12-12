@@ -1,11 +1,10 @@
 import { cn } from "cn";
-import { Swords, TrendingUp, Trophy } from "lucide-react";
+import { TrendingUp, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
-import { errorMessage } from "@/lib/errors";
-import { usePairNextRound } from "../queries";
+import { PairRoundButton } from "./PairRoundButton";
 
 const STATUS_STYLE = {
   pending: "border-dashed",
@@ -16,8 +15,6 @@ const STATUS_STYLE = {
 /** Rounds 1…n with their status, and the button that pairs the next one. */
 export function RoundsStrip({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const pair = usePairNextRound(tournament.id);
   const numbers = Array.from({ length: tournament.roundCount }, (_, i) => i + 1);
   const next = tournament.nextRound;
 
@@ -73,28 +70,18 @@ export function RoundsStrip({ tournament }: { tournament: Tournament }) {
       {tournament.rounds.length === 0 && (
         <p className="text-muted-foreground text-sm">{t("rounds.none")}</p>
       )}
+      {tournament.firstColor && (
+        // Swiss: the round 1 color (drawn by lot or set), for the record.
+        <p className="text-muted-foreground text-sm">
+          {t(`rounds.firstColorDecided.${tournament.firstColor}`)}
+        </p>
+      )}
       {next !== null ? (
-        <Button
-          className="w-fit"
-          disabled={pair.isPending}
-          onClick={() =>
-            pair.mutate(undefined, {
-              onSuccess: (saved) => navigate(`/tournaments/${saved.id}/rounds/${next}`),
-            })
-          }
-        >
-          <Swords />
-          {t("rounds.pair", { number: next })}
-        </Button>
+        <PairRoundButton tournament={tournament} round={next} />
       ) : tournament.status === "finished" ? (
         <p className="text-muted-foreground text-sm">{t("rounds.finished")}</p>
       ) : (
         <p className="text-muted-foreground text-sm">{t("rounds.waitForClose")}</p>
-      )}
-      {pair.isError && (
-        <p role="alert" className="text-destructive text-sm">
-          {errorMessage(t, pair.error)}
-        </p>
       )}
     </section>
   );

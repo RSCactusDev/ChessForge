@@ -21,6 +21,8 @@ import { useWithdrawalSuggestion, useWithdrawPlayer } from "../queries";
 
 type Props = {
   tournament: TournamentId;
+  /** A Swiss keeps the games played: no annulling. */
+  swiss: boolean;
   /** The player withdrawing; `null` closes the dialog. */
   player: TournamentPlayer | null;
   onClose: () => void;
@@ -29,11 +31,13 @@ type Props = {
 const TREATMENTS = ["annul", "forfeitRemaining"] as const satisfies readonly WithdrawalTreatment[];
 
 /** Records a withdrawal. The arbiter chooses the treatment; FIDE's guideline is a hint. */
-export function WithdrawDialog({ tournament, player, onClose }: Props) {
+export function WithdrawDialog({ tournament, swiss, player, onClose }: Props) {
   return (
     <Dialog open={player !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        {player && <WithdrawForm tournament={tournament} player={player} onDone={onClose} />}
+        {player && (
+          <WithdrawForm tournament={tournament} swiss={swiss} player={player} onDone={onClose} />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -41,10 +45,12 @@ export function WithdrawDialog({ tournament, player, onClose }: Props) {
 
 function WithdrawForm({
   tournament,
+  swiss,
   player,
   onDone,
 }: {
   tournament: TournamentId;
+  swiss: boolean;
   player: TournamentPlayer;
   onDone: () => void;
 }) {
@@ -64,10 +70,12 @@ function WithdrawForm({
     <>
       <DialogHeader>
         <DialogTitle>{t("rounds.withdraw.title", { name })}</DialogTitle>
-        <DialogDescription>{t("rounds.withdraw.description")}</DialogDescription>
+        <DialogDescription>
+          {swiss ? t("rounds.withdraw.descriptionSwiss") : t("rounds.withdraw.description")}
+        </DialogDescription>
       </DialogHeader>
       <fieldset className="grid gap-2">
-        {TREATMENTS.map((option) => (
+        {(swiss ? (["forfeitRemaining"] as const) : TREATMENTS).map((option) => (
           <label
             key={option}
             className={cn(

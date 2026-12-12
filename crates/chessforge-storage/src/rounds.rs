@@ -267,8 +267,8 @@ pub(crate) async fn now(conn: &mut SqliteConnection) -> Result<UtcTimestamp, Sto
 mod tests {
     use chessforge_domain::{
         BoardPairing, ByePoints, DoubleRoundRobinOrder, GameResult, PairingSystem, PlayerDetails,
-        PlayerInput, RoundPairings, SeedingRequest, SettingsInput, TimeControl, TournamentError,
-        TournamentSettings, TournamentStatus, WithdrawalTreatment,
+        PlayerInput, RoundPairings, SeedingRequest, SettingsInput, SwissSettings, TimeControl,
+        TournamentError, TournamentSettings, TournamentStatus, WithdrawalTreatment,
     };
 
     use crate::{ChangeContext, Storage};
@@ -294,6 +294,14 @@ mod tests {
 
     /// A started 5-player round-robin, plus its start-numbered entry IDs.
     async fn started(storage: &Storage) -> (Tournament, Vec<TournamentPlayerId>) {
+        started_with(storage, PairingSystem::SingleRoundRobin).await
+    }
+
+    /// A started 5-player tournament (5 rounds if Swiss), plus its entry IDs.
+    async fn started_with(
+        storage: &Storage,
+        system: PairingSystem,
+    ) -> (Tournament, Vec<TournamentPlayerId>) {
         let settings = TournamentSettings::new(SettingsInput {
             name: "Rudens turnyras".into(),
             place: None,
@@ -301,10 +309,14 @@ mod tests {
             end_date: "2026-12-06".parse().unwrap(),
             time_control: TimeControl::Rapid,
             time_control_text: None,
-            pairing_system: PairingSystem::SingleRoundRobin,
+            pairing_system: system,
             double_round_robin_order: DoubleRoundRobinOrder::FideRecommended,
             bye_points: ByePoints::One,
             tiebreaks: vec![],
+            swiss: SwissSettings {
+                rounds: 5,
+                ..Default::default()
+            },
         })
         .unwrap();
         let t = storage.create_tournament(&settings).await.unwrap();
@@ -561,7 +573,7 @@ mod tests {
     async fn absences_round_trip_and_are_protected_once_closed() {
         use chessforge_domain::{Absence, AbsenceKind};
         let storage = Storage::in_memory().await.unwrap();
-        let (mut t, ids) = started(&storage).await;
+        let (mut t, ids) = started_with(&storage, PairingSystem::SwissDutch).await;
         let pairings = RoundPairings {
             games: vec![
                 BoardPairing {

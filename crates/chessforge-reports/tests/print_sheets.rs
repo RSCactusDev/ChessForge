@@ -116,6 +116,7 @@ fn settings(name: &str, system: PairingSystem) -> SettingsInput {
             Tiebreak::Wins,
             Tiebreak::Koya,
         ],
+        swiss: Default::default(),
     }
 }
 

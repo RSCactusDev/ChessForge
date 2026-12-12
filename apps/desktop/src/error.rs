@@ -88,6 +88,9 @@ impl From<chessforge_trf::ExportError> for ErrorCode {
             chessforge_trf::ExportError::MissingStartNumber => {
                 ErrorCode::App(AppError::InvalidStoredData)
             }
+            chessforge_trf::ExportError::NotNextRound => {
+                ErrorCode::Tournament(TournamentError::PreviousRoundNotClosed)
+            }
         }
     }
 }

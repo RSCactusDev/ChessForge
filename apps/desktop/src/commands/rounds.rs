@@ -1,8 +1,8 @@
 use chessforge_domain::{
-    Crosstable, GameResult, KFactor, RatingReport, RoundDetails, Standings, TournamentDetails,
-    TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
+    Absence, Color, Crosstable, GameResult, KFactor, RatingReport, RoundDetails, Standings,
+    TournamentDetails, TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
 };
-use chessforge_pairing::{Pairer, PairingRequest, RoundRobinPairer};
+use chessforge_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -22,26 +22,57 @@ macro_rules! change {
     }};
 }
 
-/// Pairs the next round from the start numbers (Berger tables). It starts as pending.
+/// Pairs the next round. It starts as pending.
+///
+/// - Round-robin: from the start numbers (Berger tables); `absences` must be empty.
+/// - Swiss (Dutch): by bbpPairings, leaving out `absences` (½-point byes and known
+///   absences) and withdrawn players. `lot` is a color drawn by lot in the
+///   frontend; it decides the top seed's color in round 1 when the settings say
+///   to draw, and is ignored otherwise and in later rounds.
 #[tauri::command]
 pub async fn pair_next_round(
     state: State<'_, AppState>,
     id: TournamentId,
+    absences: Vec<Absence>,
+    lot: Color,
 ) -> Result<TournamentDetails, ErrorCode> {
+    let program = bbp_program();
     change!(state, id, |t, _ctx| {
         let players = t.seeded_players().ok_or(TournamentError::NotSeeded)?;
-        let round = u16::try_from(t.rounds().len())
-            .map_err(|_| TournamentError::AllRoundsPaired)?
-            .saturating_add(1);
-        let pairings = RoundRobinPairer::for_settings(t.settings())
-            .pair_round(&PairingRequest {
-                round,
-                players: &players,
-                trf: None,
-            })
-            .map_err(ErrorCode::from)?;
-        t.add_round(pairings)?
+        let round = t.round_to_pair()?;
+        if !t.settings().pairing_system().is_swiss() {
+            let pairings = RoundRobinPairer::for_settings(t.settings())
+                .pair_round(&PairingRequest {
+                    round,
+                    players: &players,
+                    trf: None,
+                })
+                .map_err(ErrorCode::from)?;
+            t.add_round_with_absences(pairings, absences)?
+        } else {
+            let first_color = t.decide_first_color(lot)?;
+            let trf = chessforge_trf::pairing_input(t, round, &absences, first_color)?;
+            let pairings = BbpPairer::new(&program, t.round_count())
+                .pair_round(&PairingRequest {
+                    round,
+                    players: &players,
+                    trf: Some(&trf.to_string()),
+                })
+                .map_err(ErrorCode::from)?;
+            // The domain checks bbpPairings' result: everyone once, no rematch, at
+            // most one pairing bye each, the ½-point bye limits.
+            t.add_round_with_absences(pairings, absences)?
+        }
     })
+}
+
+/// Where the bundled bbpPairings is: next to the app's executable (Tauri puts
+/// `externalBin` programs there, in development too).
+fn bbp_program() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("bbpPairings")))
+        .unwrap_or_else(|| "bbpPairings".into())
 }
 
 /// Moves a game to another board (pending rounds only).

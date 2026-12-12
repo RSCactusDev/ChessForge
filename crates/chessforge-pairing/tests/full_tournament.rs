@@ -28,6 +28,7 @@ fn tournament(
         double_round_robin_order: order,
         bye_points: Default::default(),
         tiebreaks: vec![],
+        swiss: Default::default(),
     })
     .unwrap();
     let mut t = Tournament::new(TournamentId(1), settings);

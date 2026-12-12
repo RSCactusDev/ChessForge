@@ -5,22 +5,21 @@ import {
   Grid3x3,
   Lock,
   Megaphone,
-  Swords,
   Trophy,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDialog";
+import { PairRoundButton } from "@/features/tournaments/components/PairRoundButton";
 import { RoundBoards } from "@/features/tournaments/components/RoundBoards";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useCloseRound,
   useMoveBoard,
-  usePairNextRound,
   usePublishRound,
   useRound,
   useSetResult,
@@ -82,8 +81,6 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
   const publish = usePublishRound(tournament.id, number);
   const setResult = useSetResult(tournament.id, number);
   const close = useCloseRound(tournament.id, number);
-  const pair = usePairNextRound(tournament.id);
-  const navigate = useNavigate();
   // Once this round is closed, the next one can be paired from here.
   const pairNext = status === "closed" && tournament.nextRound === number + 1;
   const lastClosed = tournament.rounds.filter((r) => r.status === "closed").at(-1)?.number;
@@ -220,27 +217,7 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
         </div>
       )}
 
-      {pairNext && (
-        <div className="grid gap-2">
-          <Button
-            className="w-fit"
-            disabled={pair.isPending}
-            onClick={() =>
-              pair.mutate(undefined, {
-                onSuccess: (saved) => navigate(`/tournaments/${saved.id}/rounds/${number + 1}`),
-              })
-            }
-          >
-            <Swords />
-            {t("rounds.pair", { number: number + 1 })}
-          </Button>
-          {pair.isError && (
-            <p role="alert" className="text-destructive text-sm">
-              {errorMessage(t, pair.error)}
-            </p>
-          )}
-        </div>
-      )}
+      {pairNext && <PairRoundButton tournament={tournament} round={number + 1} />}
       {lastRound && <p className="text-muted-foreground text-sm">{t("rounds.finished")}</p>}
       {status === "closed" && (
         // Standings and crosstable after this round (the latest one opens on "latest").

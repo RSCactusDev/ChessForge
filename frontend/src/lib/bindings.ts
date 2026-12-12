@@ -50,8 +50,16 @@ export const commands = {
 	assignStartNumbers: (id: TournamentId, request: SeedingRequest, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("assign_start_numbers", { id, request }, options),
 	/** Starts the tournament: the player list and fixed settings can't change after this. */
 	startTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("start_tournament", { id }, options),
-	/** Pairs the next round from the start numbers (Berger tables). It starts as pending. */
-	pairNextRound: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("pair_next_round", { id }, options),
+	/**
+	 * Pairs the next round. It starts as pending.
+	 * 
+	 * - Round-robin: from the start numbers (Berger tables); `absences` must be empty.
+	 * - Swiss (Dutch): by bbpPairings, leaving out `absences` (½-point byes and known
+	 *   absences) and withdrawn players. `lot` is a color drawn by lot in the
+	 *   frontend; it decides the top seed's color in round 1 when the settings say
+	 *   to draw, and is ignored otherwise and in later rounds.
+	 */
+	pairNextRound: (id: TournamentId, absences: Absence[], lot: Color, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("pair_next_round", { id, absences, lot }, options),
 	/** Moves a game to another board (pending rounds only). */
 	moveBoard: (id: TournamentId, round: number, from: number, to: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("move_board", { id, round, from, to }, options),
 	/** Swaps the colors of a game (pending rounds only). */
@@ -447,6 +455,14 @@ export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError
 /**  FIDE ID: a positive number of at most 9 digits. */
 export type FideId = number;
 
+/**
+ *  Who has White on board 1 in round 1 of a Swiss tournament (the top seed's
+ *  color; FIDE C.04.3 decides it by lot).
+ */
+export type FirstColor = 
+/**  Drawn by lot when round 1 is paired. */
+"lot" | "white" | "black";
+
 /**  A game in a round. Its board number is its position in the round (1-based). */
 export type Game = Game_Serialize | Game_Deserialize;
 
@@ -545,7 +561,9 @@ export type PairingSystem =
 /**  Everyone plays everyone once. */
 "singleRoundRobin" | 
 /**  Everyone plays everyone twice, once with each color. */
-"doubleRoundRobin";
+"doubleRoundRobin" | 
+/**  FIDE Dutch Swiss system (C.04.3), paired by bbpPairings. */
+"swissDutch";
 
 /**  Round pairings. */
 export type PairingsSheet = PairingsSheet_Serialize | PairingsSheet_Deserialize;
@@ -997,7 +1015,7 @@ export type SeedingRequest = { method: "byRating" } |
 { method: "random"; seed: number } | { method: "manual"; numbers: SeededPlayer[] };
 
 /**  Why tournament settings were rejected. Sent to the frontend as a code. */
-export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak";
+export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount";
 
 /**  Unvalidated tournament settings, as entered in a form. */
 export type SettingsInput = SettingsInput_Serialize | SettingsInput_Deserialize;
@@ -1016,6 +1034,8 @@ export type SettingsInput_Deserialize = {
 	doubleRoundRobinOrder?: DoubleRoundRobinOrder,
 	byePoints: ByePoints,
 	tiebreaks: Tiebreak[],
+	/**  Missing in older input: the defaults. */
+	swiss?: SwissSettings,
 };
 
 /**  Unvalidated tournament settings, as entered in a form. */
@@ -1032,6 +1052,8 @@ export type SettingsInput_Serialize = {
 	doubleRoundRobinOrder: DoubleRoundRobinOrder,
 	byePoints: ByePoints,
 	tiebreaks: Tiebreak[],
+	/**  Missing in older input: the defaults. */
+	swiss: SwissSettings,
 };
 
 export type Sex = "male" | "female";
@@ -1149,6 +1171,17 @@ export type Standings_Serialize = {
 /**  A player's start number (1-based). In round-robin it picks their row in the Berger table. */
 export type StartNumber = number;
 
+/**  Swiss settings. Ignored for round-robin. */
+export type SwissSettings = {
+	/**  Number of rounds, 1 to [`SwissSettings::MAX_ROUNDS`]. */
+	rounds: number,
+	firstColor: FirstColor,
+	/**  Most ½-point byes a player may ask for. */
+	maxHalfByes: number,
+	/**  No ½-point byes in the last this many rounds. */
+	noHalfByesLast: number,
+};
+
 /**  The app's color theme. Printouts are always black on white. */
 export type Theme = 
 /**  Dark — the default. */
@@ -1246,7 +1279,7 @@ export type TournamentError = "notDraft" | "deleteNotConfirmed" | "settingsFixed
 /**  An internal error (stored start numbers don't add up), not a user mistake. */
 "inconsistentStartNumbers" | 
 /**  An internal error (stored rounds aren't numbered 1, 2, 3…), not a user mistake. */
-"inconsistentRounds" | "notSeeded" | "tooFewPlayers" | "notStarted" | "previousRoundNotClosed" | "allRoundsPaired" | "invalidPairings" | "roundNotFound" | "boardNotFound" | "roundAlreadyPublished" | "roundNotOpenForResults" | "roundClosed" | "roundNotClosed" | "missingResults" | "resultSetByWithdrawal" | "correctionReasonEmpty" | "correctionReasonTooLong" | "correctionUnchanged" | "noResultToCorrect" | "alreadyWithdrawn";
+"inconsistentRounds" | "notSeeded" | "tooFewPlayers" | "notStarted" | "previousRoundNotClosed" | "allRoundsPaired" | "invalidPairings" | "tooManyRounds" | "absencesOnlyInSwiss" | "tooManyHalfByes" | "halfByeNotAllowed" | "playerWithdrawn" | "roundNotFound" | "boardNotFound" | "roundAlreadyPublished" | "roundNotOpenForResults" | "roundClosed" | "roundNotClosed" | "missingResults" | "resultSetByWithdrawal" | "correctionReasonEmpty" | "correctionReasonTooLong" | "correctionUnchanged" | "noResultToCorrect" | "alreadyWithdrawn" | "annulOnlyInRoundRobin";
 
 /**  ID of a tournament. Assigned by storage. */
 export type TournamentId = number;
@@ -1325,6 +1358,7 @@ export type TournamentSettings_Deserialize = {
 	doubleRoundRobinOrder: DoubleRoundRobinOrder,
 	byePoints: ByePoints,
 	tiebreaks: TiebreakOrder,
+	swiss: SwissSettings,
 };
 
 /**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
@@ -1339,6 +1373,7 @@ export type TournamentSettings_Serialize = {
 	doubleRoundRobinOrder: DoubleRoundRobinOrder,
 	byePoints: ByePoints,
 	tiebreaks: TiebreakOrder,
+	swiss: SwissSettings,
 };
 
 export type TournamentStatus = 
@@ -1388,6 +1423,8 @@ export type Tournament_Deserialize = {
 	/**  Rounds paired so far, in order (round 1 first). */
 	rounds: Round_Deserialize[],
 	withdrawals: Withdrawal[],
+	/**  Swiss: the top seed's color in round 1, once decided (by lot or as set). */
+	firstColor?: Color | null,
 };
 
 /**
@@ -1404,6 +1441,8 @@ export type Tournament_Serialize = {
 	/**  Rounds paired so far, in order (round 1 first). */
 	rounds: Round_Serialize[],
 	withdrawals: Withdrawal[],
+	/**  Swiss: the top seed's color in round 1, once decided (by lot or as set). */
+	firstColor: Color | null,
 };
 
 /**

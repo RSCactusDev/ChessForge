@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  type Absence,
+  type Color,
   commands,
   type GameResult,
   type PlayerId,
@@ -142,8 +144,12 @@ export function useDeleteTournament() {
   });
 }
 
+/** `lot`: a color drawn by lot (`drawLot` in swiss.ts), used for round 1 of a Swiss when the
+ * settings say to draw. */
 export const usePairNextRound = (id: TournamentId) =>
-  useTournamentChange((_: undefined) => commands.pairNextRound(id));
+  useTournamentChange(({ absences, lot }: { absences: Absence[]; lot: Color }) =>
+    commands.pairNextRound(id, absences, lot),
+  );
 
 export const useMoveBoard = (id: TournamentId, round: number) =>
   useTournamentChange(({ from, to }: { from: number; to: number }) =>

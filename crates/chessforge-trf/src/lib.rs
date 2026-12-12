@@ -9,5 +9,5 @@
 mod export;
 mod file;
 
-pub use export::{ExportError, export};
+pub use export::{ExportError, export, pairing_input};
 pub use file::{TrfColor, TrfError, TrfFile, TrfLine, TrfPlayer, TrfResult, TrfRound};

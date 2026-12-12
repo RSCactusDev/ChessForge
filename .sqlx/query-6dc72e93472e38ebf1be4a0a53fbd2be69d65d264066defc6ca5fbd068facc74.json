@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT id, name, place, start_date, end_date, time_control, time_control_text,\n               pairing_system, double_round_robin_order, bye_points, status,\n               seeding_method, seeding_seed\n        FROM tournaments\n        WHERE id = ?\n        ",
+  "query": "\n        SELECT id, name, place, start_date, end_date, time_control, time_control_text,\n               pairing_system, double_round_robin_order, bye_points, swiss_rounds,\n               swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,\n               status, seeding_method, seeding_seed\n        FROM tournaments\n        WHERE id = ?\n        ",
   "describe": {
     "columns": [
       {
@@ -114,8 +114,63 @@
         }
       },
       {
-        "name": "status",
+        "name": "swiss_rounds",
         "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "swiss_rounds"
+          }
+        }
+      },
+      {
+        "name": "swiss_first_color",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "swiss_first_color"
+          }
+        }
+      },
+      {
+        "name": "swiss_max_half_byes",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "swiss_max_half_byes"
+          }
+        }
+      },
+      {
+        "name": "swiss_no_half_byes_last",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "swiss_no_half_byes_last"
+          }
+        }
+      },
+      {
+        "name": "first_color",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "first_color"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 15,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -126,7 +181,7 @@
       },
       {
         "name": "seeding_method",
-        "ordinal": 11,
+        "ordinal": 16,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -137,7 +192,7 @@
       },
       {
         "name": "seeding_seed",
-        "ordinal": 12,
+        "ordinal": 17,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -162,9 +217,14 @@
       false,
       false,
       false,
+      false,
+      false,
+      false,
+      true,
+      false,
       true,
       true
     ]
   },
-  "hash": "aefb1b6d5f990429b960db873726f8bfae91c55e4d134407d3a8fd7c0c591d04"
+  "hash": "6dc72e93472e38ebf1be4a0a53fbd2be69d65d264066defc6ca5fbd068facc74"
 }

@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-use crate::Date;
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
 use crate::rating::KFactor;
 use crate::round::{Round, Withdrawal};
 use crate::seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 use crate::settings::TournamentSettings;
+use crate::{Color, Date};
 
 /// ID of a tournament. Assigned by storage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -102,6 +102,8 @@ pub struct Tournament {
     /// Rounds paired so far, in order (round 1 first).
     pub(crate) rounds: Vec<Round>,
     pub(crate) withdrawals: Vec<Withdrawal>,
+    /// Swiss: the top seed's color in round 1, once decided (by lot or as set).
+    pub(crate) first_color: Option<Color>,
 }
 
 /// A tournament as shown in the tournament list.
@@ -128,6 +130,7 @@ pub struct TournamentParts {
     pub seeding: Option<Seeding>,
     pub rounds: Vec<Round>,
     pub withdrawals: Vec<Withdrawal>,
+    pub first_color: Option<Color>,
 }
 
 impl Tournament {
@@ -141,6 +144,7 @@ impl Tournament {
             seeding: None,
             rounds: Vec::new(),
             withdrawals: Vec::new(),
+            first_color: None,
         }
     }
 
@@ -155,6 +159,7 @@ impl Tournament {
             seeding,
             rounds,
             withdrawals,
+            first_color,
         } = parts;
         let rounds_in_order = rounds.iter().zip(1u16..).all(|(r, n)| r.number == n);
         if !rounds_in_order || (status == TournamentStatus::Draft && !rounds.is_empty()) {
@@ -168,6 +173,7 @@ impl Tournament {
             seeding,
             rounds,
             withdrawals,
+            first_color,
         };
         for player in players {
             tournament.check_not_entered(&player)?;
@@ -223,11 +229,13 @@ impl Tournament {
     pub fn withdrawal_of(&self, player: TournamentPlayerId) -> Option<&Withdrawal> {
         self.withdrawals.iter().find(|w| w.player == player)
     }
-    /// Total rounds for this tournament's player count and pairing system.
+    /// Total rounds: the Swiss setting, or the round-robin count for the players.
     pub fn round_count(&self) -> u16 {
-        self.settings
-            .pairing_system()
-            .round_count(self.players.len())
+        self.settings.round_count(self.players.len())
+    }
+    /// Swiss: the top seed's color in round 1, once decided.
+    pub fn first_color(&self) -> Option<Color> {
+        self.first_color
     }
 
     /// Players with their start numbers, ordered by start number.
@@ -431,6 +439,16 @@ pub enum TournamentError {
     AllRoundsPaired,
     #[error("the pairings break a tournament rule")]
     InvalidPairings,
+    #[error("a Swiss tournament can't have more rounds than a round-robin of its players")]
+    TooManyRounds,
+    #[error("players can only be left out of the pairing in a Swiss tournament")]
+    AbsencesOnlyInSwiss,
+    #[error("the player has already had the most ½-point byes allowed")]
+    TooManyHalfByes,
+    #[error("½-point byes aren't allowed in this round")]
+    HalfByeNotAllowed,
+    #[error("a withdrawn player can't be paired or given a bye")]
+    PlayerWithdrawn,
 
     // Rounds and results
     #[error("round not found")]
@@ -463,6 +481,8 @@ pub enum TournamentError {
     // Withdrawals
     #[error("the player has already withdrawn")]
     AlreadyWithdrawn,
+    #[error("a withdrawn player's games can only be annulled in a round-robin")]
+    AnnulOnlyInRoundRobin,
 }
 
 #[cfg(test)]
@@ -509,6 +529,7 @@ mod tests {
             seeding,
             rounds: vec![],
             withdrawals: vec![],
+            first_color: None,
         }
     }
 

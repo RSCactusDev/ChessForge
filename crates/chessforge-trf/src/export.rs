@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use chessforge_domain::{
-    AbsenceKind, Color, Date, GameResult, PairingSystem, Sex, Title, Tournament,
+    Absence, AbsenceKind, Color, Date, GameResult, PairingSystem, Sex, Title, Tournament,
     TournamentPlayerId, TournamentStatus, WithdrawalTreatment,
 };
 
@@ -17,6 +17,85 @@ pub enum ExportError {
     NotStarted,
     #[error("a player has no start number")]
     MissingStartNumber,
+    /// [`pairing_input`] pairs the round after the last closed one.
+    #[error("only the round after the last closed round can be paired")]
+    NotNextRound,
+}
+
+/// The file bbpPairings pairs round `number` from: [`export`] (every closed round),
+/// plus
+/// - `XXR`: the number of rounds; `XXC`: the top seed's color in round 1;
+/// - `BBU`: the pairing-allocated bye's points, when not 1;
+/// - in round `number`'s column, the players who aren't to be paired: `H` for a
+///   ½-point bye, `Z` for a known absence or a withdrawn player. Their points
+///   include it (bbpPairings accepts either way).
+pub fn pairing_input(
+    tournament: &Tournament,
+    number: u16,
+    absences: &[Absence],
+    first_color: Color,
+) -> Result<TrfFile, ExportError> {
+    let closed = tournament
+        .rounds()
+        .iter()
+        .take_while(|r| r.status() == chessforge_domain::RoundStatus::Closed)
+        .count();
+    if closed != tournament.rounds().len() || usize::from(number) != closed + 1 {
+        return Err(ExportError::NotNextRound);
+    }
+    let mut file = export(tournament)?;
+    let id_of: HashMap<u16, TournamentPlayerId> = tournament
+        .players()
+        .iter()
+        .filter_map(|p| p.start_number.map(|n| (n.get(), p.id)))
+        .collect();
+    for line in &mut file.lines {
+        let TrfLine::Player(player) = line else {
+            continue;
+        };
+        let Some(&id) = id_of.get(&player.start_number) else {
+            continue;
+        };
+        let withdrawn = tournament
+            .withdrawal_of(id)
+            .is_some_and(|w| w.from_round <= number);
+        let result = match absences.iter().find(|a| a.player == id).map(|a| a.kind) {
+            Some(AbsenceKind::HalfPointBye) => Some(TrfResult::HalfPointBye),
+            Some(AbsenceKind::ZeroPointBye) => Some(TrfResult::ZeroPointBye),
+            None if withdrawn => Some(TrfResult::ZeroPointBye),
+            None => None,
+        };
+        if let Some(result) = result {
+            if result == TrfResult::HalfPointBye {
+                player.points_tenths = player.points_tenths.map(|p| p + 5);
+            }
+            player.rounds.push(TrfRound {
+                opponent: None,
+                color: None,
+                result: Some(result),
+            });
+        }
+    }
+    let settings = tournament.settings();
+    file.lines.push(TrfLine::Other(format!(
+        "XXR {}",
+        settings.round_count(tournament.players().len())
+    )));
+    file.lines.push(TrfLine::Other(
+        match first_color {
+            Color::White => "XXC white1",
+            Color::Black => "XXC black1",
+        }
+        .to_owned(),
+    ));
+    let bye = settings.bye_points().points().half_points();
+    if bye != 2 {
+        file.lines.push(TrfLine::Other(format!(
+            "BBU {:>4}",
+            format!("{}.{}", bye / 2, bye % 2 * 5)
+        )));
+    }
+    Ok(file)
 }
 
 /// The tournament as a TRF file, counting closed rounds only.
@@ -164,6 +243,7 @@ pub fn export(tournament: &Tournament) -> Result<TrfFile, ExportError> {
         match settings.pairing_system() {
             PairingSystem::SingleRoundRobin => "Round robin",
             PairingSystem::DoubleRoundRobin => "Double round robin",
+            PairingSystem::SwissDutch => "Individual: Swiss-System",
         }
         .to_owned(),
     );

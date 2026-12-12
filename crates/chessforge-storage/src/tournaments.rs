@@ -4,14 +4,15 @@
 //! rebuilt through the domain's own checks ([`Tournament::from_parts`]).
 
 use chessforge_domain::{
-    FideId, PlayerId, Rating, Ratings, Seeding, SettingsInput, StartNumber, Tournament,
-    TournamentId, TournamentParts, TournamentPlayer, TournamentPlayerId, TournamentSettings,
-    TournamentSummary,
+    FideId, PlayerId, Rating, Ratings, Seeding, SettingsInput, StartNumber, SwissSettings,
+    Tournament, TournamentId, TournamentParts, TournamentPlayer, TournamentPlayerId,
+    TournamentSettings, TournamentSummary,
 };
 use sqlx::SqliteConnection;
 
 use crate::codes::{
-    bye_points_code, bye_points_from_code, order_code, order_from_code, pairing_system_code,
+    bye_points_code, bye_points_from_code, color_code, color_from_code, first_color_setting_code,
+    first_color_setting_from_code, order_code, order_from_code, pairing_system_code,
     pairing_system_from_code, sex_code, sex_from_code, status_code, status_from_code,
     tiebreak_code, tiebreak_from_code, time_control_code, time_control_from_code, title_code,
     title_from_code,
@@ -49,6 +50,11 @@ struct TournamentRow {
     pairing_system: String,
     double_round_robin_order: String,
     bye_points: String,
+    swiss_rounds: i64,
+    swiss_first_color: String,
+    swiss_max_half_byes: i64,
+    swiss_no_half_byes_last: i64,
+    first_color: Option<String>,
     status: String,
     seeding_method: Option<String>,
     seeding_seed: Option<i64>,
@@ -129,8 +135,9 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
         TournamentRow,
         r#"
         SELECT id, name, place, start_date, end_date, time_control, time_control_text,
-               pairing_system, double_round_robin_order, bye_points, status,
-               seeding_method, seeding_seed
+               pairing_system, double_round_robin_order, bye_points, swiss_rounds,
+               swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,
+               status, seeding_method, seeding_seed
         FROM tournaments
         WHERE id = ?
         "#,
@@ -163,8 +170,20 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
             .ok_or_else(invalid)?,
         bye_points: bye_points_from_code(&row.bye_points).ok_or_else(invalid)?,
         tiebreaks,
+        swiss: SwissSettings {
+            rounds: u16::try_from(row.swiss_rounds).map_err(|_| invalid())?,
+            first_color: first_color_setting_from_code(&row.swiss_first_color)
+                .ok_or_else(invalid)?,
+            max_half_byes: u16::try_from(row.swiss_max_half_byes).map_err(|_| invalid())?,
+            no_half_byes_last: u16::try_from(row.swiss_no_half_byes_last).map_err(|_| invalid())?,
+        },
     })
     .map_err(|_| invalid())?;
+    let first_color = row
+        .first_color
+        .as_deref()
+        .map(|c| color_from_code(c).ok_or_else(invalid))
+        .transpose()?;
 
     let seeding = match (row.seeding_method.as_deref(), row.seeding_seed) {
         (None, None) => None,
@@ -203,6 +222,7 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
         seeding,
         rounds,
         withdrawals,
+        first_color,
     })
     .map_err(|_| invalid())
 }
@@ -227,12 +247,22 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
         status_code(t.status()),
     );
     let (name, place, time_control_text) = (s.name(), s.place(), s.time_control_text());
+    let swiss = s.swiss();
+    let (swiss_rounds, swiss_max_half_byes, swiss_no_half_byes_last) = (
+        i64::from(swiss.rounds),
+        i64::from(swiss.max_half_byes),
+        i64::from(swiss.no_half_byes_last),
+    );
+    let swiss_first_color = first_color_setting_code(swiss.first_color);
+    let first_color = t.first_color().map(color_code);
     sqlx::query!(
         r#"
         UPDATE tournaments
         SET name = ?2, place = ?3, start_date = ?4, end_date = ?5, time_control = ?6,
             time_control_text = ?7, pairing_system = ?8, double_round_robin_order = ?9,
             bye_points = ?10, status = ?11, seeding_method = ?12, seeding_seed = ?13,
+            swiss_rounds = ?14, swiss_first_color = ?15, swiss_max_half_byes = ?16,
+            swiss_no_half_byes_last = ?17, first_color = ?18,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?1
         "#,
@@ -249,6 +279,11 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
         status,
         seeding_method,
         seeding_seed,
+        swiss_rounds,
+        swiss_first_color,
+        swiss_max_half_byes,
+        swiss_no_half_byes_last,
+        first_color,
     )
     .execute(&mut *conn)
     .await?;
@@ -451,8 +486,8 @@ impl Storage {
 #[cfg(test)]
 mod tests {
     use chessforge_domain::{
-        ByePoints, DoubleRoundRobinOrder, PairingSystem, Player, PlayerDetails, PlayerInput,
-        SeedingRequest, Tiebreak, TimeControl, TournamentError, TournamentStatus,
+        ByePoints, Color, DoubleRoundRobinOrder, FirstColor, PairingSystem, Player, PlayerDetails,
+        PlayerInput, SeedingRequest, Tiebreak, TimeControl, TournamentError, TournamentStatus,
     };
 
     use super::*;
@@ -473,6 +508,7 @@ mod tests {
                 Tiebreak::SonnebornBerger,
                 Tiebreak::GamesWon,
             ],
+            swiss: Default::default(),
         })
         .unwrap()
     }
@@ -565,6 +601,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn swiss_settings_and_first_color_round_trip() {
+        let storage = Storage::in_memory().await.unwrap();
+        let swiss = SwissSettings {
+            rounds: 4,
+            first_color: FirstColor::Black,
+            max_half_byes: 2,
+            no_half_byes_last: 1,
+        };
+        let created = storage
+            .create_tournament(
+                &TournamentSettings::new(SettingsInput {
+                    name: "Šveicariška".into(),
+                    place: None,
+                    start_date: "2026-12-05".parse().unwrap(),
+                    end_date: "2026-12-06".parse().unwrap(),
+                    time_control: TimeControl::Rapid,
+                    time_control_text: None,
+                    pairing_system: PairingSystem::SwissDutch,
+                    double_round_robin_order: DoubleRoundRobinOrder::default(),
+                    bye_points: ByePoints::One,
+                    tiebreaks: vec![],
+                    swiss,
+                })
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        let players = players(&storage, 6).await;
+        add_all(&storage, created.id(), &players).await;
+        let (color, _) = storage
+            .update_tournament(created.id(), |t, _| {
+                t.assign_start_numbers(SeedingRequest::ByRating)?;
+                t.start()?;
+                Ok::<_, TournamentChangeError>(t.decide_first_color(Color::White)?)
+            })
+            .await
+            .unwrap();
+        // The setting says Black; the lot is ignored.
+        assert_eq!(color, Color::Black);
+
+        let read = storage.tournament(created.id()).await.unwrap();
+        assert_eq!(read.settings().pairing_system(), PairingSystem::SwissDutch);
+        assert_eq!(read.settings().swiss(), swiss);
+        assert_eq!(read.round_count(), 4);
+        assert_eq!(read.first_color(), Some(Color::Black));
+    }
+
+    #[tokio::test]
     async fn renumbering_and_removing_players() {
         let storage = Storage::in_memory().await.unwrap();
         let t = storage.create_tournament(&settings("A")).await.unwrap();
@@ -640,6 +724,7 @@ mod tests {
                 double_round_robin_order: DoubleRoundRobinOrder::PlainBerger,
                 bye_points: ByePoints::Half,
                 tiebreaks: vec![],
+                swiss: Default::default(),
             }
         })
         .unwrap();

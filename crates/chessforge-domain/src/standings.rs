@@ -480,6 +480,7 @@ mod tests {
             seeding: Some(Seeding::Manual),
             rounds,
             withdrawals: setup.withdrawals,
+            first_color: None,
         })
         .unwrap()
     }

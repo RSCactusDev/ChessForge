@@ -33,6 +33,7 @@ fn settings(name: &str, system: PairingSystem) -> SettingsInput {
         double_round_robin_order: DoubleRoundRobinOrder::default(),
         bye_points: ByePoints::One,
         tiebreaks: vec![Tiebreak::DirectEncounter, Tiebreak::SonnebornBerger],
+        swiss: Default::default(),
     }
 }
 
@@ -363,8 +364,15 @@ fn absences_are_written_as_h_and_z() {
             ..Default::default()
         })
         .collect();
+    // Players are only left out in a Swiss: 3 rounds here.
     let mut t = draft(
-        settings("Absences", PairingSystem::SingleRoundRobin),
+        SettingsInput {
+            swiss: chessforge_domain::SwissSettings {
+                rounds: 3,
+                ..Default::default()
+            },
+            ..settings("Absences", PairingSystem::SwissDutch)
+        },
         &players,
     );
     start(&mut t);
@@ -419,4 +427,34 @@ fn absences_are_written_as_h_and_z() {
     assert_eq!(p[1].points_tenths, Some(5));
     // Read back unchanged.
     assert_eq!(TrfFile::parse(&trf.to_string()).unwrap(), trf);
+
+    // The file bbpPairings pairs round 3 from: player 3 has withdrawn, player 4
+    // asked for ½; both are marked in round 3's column, nobody else is.
+    t.withdraw(tid(3), WithdrawalTreatment::ForfeitRemaining)
+        .unwrap();
+    let input = chessforge_trf::pairing_input(
+        &t,
+        3,
+        &[Absence {
+            player: tid(4),
+            kind: AbsenceKind::HalfPointBye,
+        }],
+        chessforge_domain::Color::Black,
+    )
+    .unwrap();
+    let p: Vec<_> = input.players().collect();
+    let column = |n: usize| p[n].rounds.get(2).and_then(|r| r.result);
+    assert_eq!(column(2), Some(TrfResult::ZeroPointBye));
+    assert_eq!(column(3), Some(TrfResult::HalfPointBye));
+    for n in [0, 1, 4] {
+        assert_eq!(column(n), None);
+    }
+    // Player 4: 0 (loss) + 1 (win) + ½ (bye in round 3).
+    assert_eq!(p[3].points_tenths, Some(15));
+    let text = input.to_string();
+    assert!(text.contains("\r\nXXR 3\r\nXXC black1\r\n"));
+    // Pairing byes are worth 1 point, bbpPairings' default: no BBU line.
+    assert!(!text.contains("BBU"));
+    // Only the round after the last closed one can be paired.
+    assert!(chessforge_trf::pairing_input(&t, 2, &[], chessforge_domain::Color::White).is_err());
 }

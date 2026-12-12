@@ -4,11 +4,11 @@
 use std::collections::HashMap;
 
 use crate::round::{
-    Absence, Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment,
+    Absence, AbsenceKind, Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment,
 };
 use crate::{
-    GameResult, RoundPairings, Tournament, TournamentError, TournamentPlayerId, TournamentStatus,
-    UtcTimestamp,
+    Color, FirstColor, GameResult, PairingSystem, RoundPairings, Tournament, TournamentError,
+    TournamentPlayerId, TournamentStatus, UtcTimestamp,
 };
 
 /// Longest accepted correction reason, in characters.
@@ -25,8 +25,45 @@ impl Tournament {
         if self.seeded_players().is_none() {
             return Err(TournamentError::NotSeeded);
         }
+        // Each round needs a new opponent for everyone.
+        if self.settings.pairing_system().is_swiss()
+            && self.round_count() > PairingSystem::SingleRoundRobin.round_count(self.players.len())
+        {
+            return Err(TournamentError::TooManyRounds);
+        }
         self.status = TournamentStatus::Started;
         Ok(())
+    }
+
+    /// The number of the round that can be paired now, or why none can.
+    pub fn round_to_pair(&self) -> Result<u16, TournamentError> {
+        self.check_started()?;
+        if self
+            .rounds
+            .last()
+            .is_some_and(|r| r.status != RoundStatus::Closed)
+        {
+            return Err(TournamentError::PreviousRoundNotClosed);
+        }
+        self.next_round_number()
+            .ok_or(TournamentError::AllRoundsPaired)
+    }
+
+    /// Swiss: decides the top seed's color in round 1, before round 1 is paired.
+    /// `lot` is a color drawn by lot (randomness comes from the caller); it's used
+    /// only when the settings say to draw. Once decided, it never changes.
+    pub fn decide_first_color(&mut self, lot: Color) -> Result<Color, TournamentError> {
+        self.check_started()?;
+        if let Some(color) = self.first_color {
+            return Ok(color);
+        }
+        let color = match self.settings.swiss().first_color {
+            FirstColor::Lot => lot,
+            FirstColor::White => Color::White,
+            FirstColor::Black => Color::Black,
+        };
+        self.first_color = Some(color);
+        Ok(color)
     }
 
     /// The number of the next round to pair, or `None` if a round is still open
@@ -76,8 +113,8 @@ impl Tournament {
         if number > self.round_count() {
             return Err(TournamentError::AllRoundsPaired);
         }
-        self.check_absences(&absences)?;
-        self.check_pairings(&pairings, &absences)?;
+        self.check_absences(number, &absences)?;
+        self.check_pairings(number, &pairings, &absences)?;
         let start_number = |a: &Absence| {
             self.player(a.player)
                 .and_then(|p| p.start_number)
@@ -247,6 +284,10 @@ impl Tournament {
         if self.withdrawal_of(player).is_some() {
             return Err(TournamentError::AlreadyWithdrawn);
         }
+        // Annulling is for round-robin; in a Swiss the games played stand.
+        if self.settings.pairing_system().is_swiss() && treatment == WithdrawalTreatment::Annul {
+            return Err(TournamentError::AnnulOnlyInRoundRobin);
+        }
 
         let from_round = self
             .rounds
@@ -304,6 +345,10 @@ impl Tournament {
         if self.player(player).is_none() {
             return Err(TournamentError::PlayerNotInTournament);
         }
+        // A Swiss keeps the games played; the player is just no longer paired.
+        if self.settings.pairing_system().is_swiss() {
+            return Ok(WithdrawalTreatment::ForfeitRemaining);
+        }
         let completed = self
             .rounds
             .iter()
@@ -358,8 +403,22 @@ impl Tournament {
         }
     }
 
-    /// Absences name players of this tournament, each at most once.
-    fn check_absences(&self, absences: &[Absence]) -> Result<(), TournamentError> {
+    /// Whether `player` has withdrawn before round `number`.
+    fn withdrawn_by(&self, player: TournamentPlayerId, number: u16) -> bool {
+        self.withdrawal_of(player)
+            .is_some_and(|w| w.from_round <= number)
+    }
+
+    /// Absences (Swiss only) name players of this tournament who haven't
+    /// withdrawn, each at most once, within the ½-point bye limits.
+    fn check_absences(&self, number: u16, absences: &[Absence]) -> Result<(), TournamentError> {
+        if absences.is_empty() {
+            return Ok(());
+        }
+        if !self.settings.pairing_system().is_swiss() {
+            return Err(TournamentError::AbsencesOnlyInSwiss);
+        }
+        let swiss = self.settings.swiss();
         let mut seen = std::collections::HashSet::new();
         for a in absences {
             if self.player(a.player).is_none() {
@@ -368,12 +427,29 @@ impl Tournament {
             if !seen.insert(a.player) {
                 return Err(TournamentError::InvalidPairings);
             }
+            if self.withdrawn_by(a.player, number) {
+                return Err(TournamentError::PlayerWithdrawn);
+            }
+            if a.kind == AbsenceKind::HalfPointBye {
+                if number + swiss.no_half_byes_last > self.round_count() {
+                    return Err(TournamentError::HalfByeNotAllowed);
+                }
+                let earlier = self
+                    .rounds
+                    .iter()
+                    .filter(|r| r.absence_of(a.player) == Some(AbsenceKind::HalfPointBye))
+                    .count();
+                if earlier >= usize::from(swiss.max_half_byes) {
+                    return Err(TournamentError::TooManyHalfByes);
+                }
+            }
         }
         Ok(())
     }
 
     fn check_pairings(
         &self,
+        number: u16,
         pairings: &RoundPairings,
         absences: &[Absence],
     ) -> Result<(), TournamentError> {
@@ -388,13 +464,20 @@ impl Tournament {
             .chain(absences.iter().map(|a| a.player))
             .collect();
         seen.sort_unstable();
-        let mut everyone: Vec<TournamentPlayerId> = self.players.iter().map(|p| p.id).collect();
+        // Swiss leaves withdrawn players out; a round-robin keeps them in its table
+        // (their games are decided by the withdrawal).
+        let swiss = self.settings.pairing_system().is_swiss();
+        let mut everyone: Vec<TournamentPlayerId> = self
+            .players
+            .iter()
+            .map(|p| p.id)
+            .filter(|&p| !(swiss && self.withdrawn_by(p, number)))
+            .collect();
         everyone.sort_unstable();
-        if seen != everyone {
-            return invalid;
+        if swiss && seen.iter().any(|&p| self.withdrawn_by(p, number)) {
+            return Err(TournamentError::PlayerWithdrawn);
         }
-        // A pairing bye only when the players to pair are odd in number.
-        if pairings.bye.is_some() != ((self.players.len() - absences.len()) % 2 == 1) {
+        if seen != everyone {
             return invalid;
         }
 
@@ -402,7 +485,13 @@ impl Tournament {
         let mut meetings: HashMap<(TournamentPlayerId, TournamentPlayerId), u16> = HashMap::new();
         let mut byes: HashMap<TournamentPlayerId, u16> = HashMap::new();
         for round in &self.rounds {
-            for g in &round.games {
+            for (g, board) in round.games.iter().zip(1u16..) {
+                // Swiss: a game that wasn't played (forfeit) isn't a meeting, so the
+                // two may be paired again (FIDE C.04.1 b, as bbpPairings does).
+                let unplayed = round.result(board).is_some_and(|r| !r.is_played());
+                if swiss && unplayed {
+                    continue;
+                }
                 *meetings.entry((g.white, g.black)).or_default() += 1;
             }
             if let Some(bye) = round.bye {
@@ -478,6 +567,11 @@ mod tests {
     fn started(count: u16, system: PairingSystem) -> Tournament {
         let settings = TournamentSettings::new(SettingsInput {
             pairing_system: system,
+            // Swiss: as many rounds as a round-robin of the players.
+            swiss: crate::SwissSettings {
+                rounds: PairingSystem::SingleRoundRobin.round_count(usize::from(count)),
+                ..Default::default()
+            },
             ..settings_input()
         })
         .unwrap();
@@ -1034,6 +1128,7 @@ mod tests {
             seeding: t.seeding(),
             rounds: vec![],
             withdrawals: vec![],
+            first_color: None,
         };
         let round = |n| Round::from_parts(n, RoundStatus::Closed, vec![], None, vec![]);
 
@@ -1076,7 +1171,7 @@ mod tests {
     /// player 2 absent (0), both closed.
     fn with_absences() -> Tournament {
         use crate::AbsenceKind::*;
-        let mut t = started(5, PairingSystem::SingleRoundRobin);
+        let mut t = started(5, PairingSystem::SwissDutch);
         t.add_round_with_absences(
             pairings(&[(1, 4), (2, 3)], None),
             vec![absent(5, HalfPointBye)],
@@ -1108,7 +1203,7 @@ mod tests {
         assert_eq!(round.bye(), None);
         assert_eq!(t.round(2).unwrap().absences(), [absent(2, ZeroPointBye)]);
         // Kept in start-number order whatever order they're given in.
-        let mut u = started(6, PairingSystem::SingleRoundRobin);
+        let mut u = started(6, PairingSystem::SwissDutch);
         u.add_round_with_absences(
             pairings(&[(1, 2), (3, 4)], None),
             vec![absent(6, ZeroPointBye), absent(5, HalfPointBye)],
@@ -1124,7 +1219,7 @@ mod tests {
     fn every_player_once_per_round_with_absences() {
         use crate::AbsenceKind::*;
         let try_round = |games: &[(u16, u16)], bye, absences| {
-            let mut t = started(5, PairingSystem::SingleRoundRobin);
+            let mut t = started(5, PairingSystem::SwissDutch);
             t.add_round_with_absences(pairings(games, bye), absences)
                 .map(|_| ())
         };
@@ -1227,6 +1322,255 @@ mod tests {
         assert_eq!(
             t.round_details(2).unwrap().absences,
             [absent(2, ZeroPointBye)]
+        );
+    }
+
+    // ---- Swiss rules ----
+
+    /// Pairs, publishes, fills (White wins) and closes the next round.
+    fn play_swiss(
+        t: &mut Tournament,
+        games: &[(u16, u16)],
+        bye: Option<u16>,
+        absences: Vec<Absence>,
+    ) {
+        let number = u16::try_from(t.rounds().len() + 1).unwrap();
+        t.add_round_with_absences(pairings(games, bye), absences)
+            .unwrap();
+        t.publish_round(number).unwrap();
+        for board in 1..=u16::try_from(games.len()).unwrap() {
+            let game = t.round(number).unwrap().game(board).unwrap().clone();
+            if !t.set_by_withdrawal(number, &game) {
+                t.set_result(number, board, Some(WhiteWin)).unwrap();
+            }
+        }
+        t.close_round(number).unwrap();
+    }
+
+    #[test]
+    fn swiss_has_its_own_round_count_within_a_round_robin() {
+        let t = started(6, PairingSystem::SwissDutch);
+        assert_eq!(t.round_count(), 5);
+        // More rounds than a round-robin of the players can't start.
+        let mut t = Tournament::new(
+            TournamentId(2),
+            TournamentSettings::new(SettingsInput {
+                pairing_system: PairingSystem::SwissDutch,
+                swiss: crate::SwissSettings {
+                    rounds: 4,
+                    ..Default::default()
+                },
+                ..settings_input()
+            })
+            .unwrap(),
+        );
+        for n in 1..=4u16 {
+            let player = Player {
+                id: PlayerId(i64::from(n)),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("P{n}"),
+                    first_name: "A".into(),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(id(n), &player).unwrap();
+        }
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        assert_eq!(t.start(), Err(TournamentError::TooManyRounds));
+    }
+
+    #[test]
+    fn the_first_color_is_decided_once() {
+        let mut t = started(6, PairingSystem::SwissDutch);
+        assert_eq!(t.first_color(), None);
+        // Drawn by lot (the default): the drawn color is used, then kept.
+        assert_eq!(t.decide_first_color(Color::Black), Ok(Color::Black));
+        assert_eq!(t.decide_first_color(Color::White), Ok(Color::Black));
+        assert_eq!(t.first_color(), Some(Color::Black));
+
+        // Set in the settings: the lot is ignored.
+        let mut white = Tournament::new(
+            TournamentId(3),
+            TournamentSettings::new(SettingsInput {
+                pairing_system: PairingSystem::SwissDutch,
+                swiss: crate::SwissSettings {
+                    first_color: FirstColor::White,
+                    ..Default::default()
+                },
+                ..settings_input()
+            })
+            .unwrap(),
+        );
+        assert_eq!(
+            white.decide_first_color(Color::Black),
+            Err(TournamentError::NotStarted)
+        );
+        white.status = TournamentStatus::Started;
+        assert_eq!(white.decide_first_color(Color::Black), Ok(Color::White));
+    }
+
+    #[test]
+    fn swiss_refuses_rematches_and_a_second_pairing_bye() {
+        let mut t = started(5, PairingSystem::SwissDutch);
+        play_swiss(&mut t, &[(1, 2), (3, 4)], Some(5), vec![]);
+        // 1 and 2 have met.
+        assert_eq!(
+            t.add_round(pairings(&[(2, 1), (3, 5)], Some(4)))
+                .map(|_| ()),
+            Err(TournamentError::InvalidPairings)
+        );
+        // 5 already had the pairing bye.
+        assert_eq!(
+            t.add_round(pairings(&[(1, 3), (2, 4)], Some(5)))
+                .map(|_| ()),
+            Err(TournamentError::InvalidPairings)
+        );
+        assert!(t.add_round(pairings(&[(1, 3), (2, 5)], Some(4))).is_ok());
+    }
+
+    #[test]
+    fn swiss_leaves_withdrawn_players_out() {
+        let mut t = started(6, PairingSystem::SwissDutch);
+        play_swiss(&mut t, &[(1, 2), (3, 4), (5, 6)], None, vec![]);
+        t.withdraw(id(6), WithdrawalTreatment::ForfeitRemaining)
+            .unwrap();
+        // Player 6 may not be paired, given the bye or marked absent…
+        assert_eq!(
+            t.add_round(pairings(&[(1, 3), (2, 6), (4, 5)], None))
+                .map(|_| ()),
+            Err(TournamentError::PlayerWithdrawn)
+        );
+        assert_eq!(
+            t.add_round(pairings(&[(1, 3), (2, 4)], Some(6)))
+                .map(|_| ()),
+            Err(TournamentError::PlayerWithdrawn)
+        );
+        assert_eq!(
+            t.add_round_with_absences(
+                pairings(&[(1, 3), (2, 4)], Some(5)),
+                vec![absent(6, crate::AbsenceKind::ZeroPointBye)]
+            )
+            .map(|_| ()),
+            Err(TournamentError::PlayerWithdrawn)
+        );
+        // …and the other five are paired with a bye.
+        assert!(t.add_round(pairings(&[(1, 3), (2, 4)], Some(5))).is_ok());
+    }
+
+    #[test]
+    fn half_point_byes_stay_within_the_limits() {
+        use crate::AbsenceKind::*;
+        // 6 players, 5 rounds; at most 1 ½-point bye each, none in rounds 4–5.
+        let mut t = started(6, PairingSystem::SwissDutch);
+        play_swiss(
+            &mut t,
+            &[(1, 2), (3, 4)],
+            None,
+            vec![absent(5, HalfPointBye), absent(6, ZeroPointBye)],
+        );
+        // Player 5 has used their ½-point bye; absences (0) have no limit.
+        assert_eq!(
+            t.add_round_with_absences(
+                pairings(&[(1, 3), (2, 4)], None),
+                vec![absent(5, HalfPointBye), absent(6, ZeroPointBye)]
+            )
+            .map(|_| ()),
+            Err(TournamentError::TooManyHalfByes)
+        );
+        play_swiss(
+            &mut t,
+            &[(1, 3), (2, 4)],
+            None,
+            vec![absent(5, ZeroPointBye), absent(6, ZeroPointBye)],
+        );
+        play_swiss(&mut t, &[(1, 4), (2, 3), (5, 6)], None, vec![]);
+        // Round 4 is one of the last two: no ½-point byes.
+        assert_eq!(
+            t.add_round_with_absences(
+                pairings(&[(1, 5), (2, 6)], None),
+                vec![absent(3, HalfPointBye), absent(4, ZeroPointBye)]
+            )
+            .map(|_| ()),
+            Err(TournamentError::HalfByeNotAllowed)
+        );
+        assert!(
+            t.add_round_with_absences(
+                pairings(&[(1, 5), (2, 6)], None),
+                vec![absent(3, ZeroPointBye), absent(4, ZeroPointBye)]
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn only_swiss_leaves_players_out() {
+        let mut t = started(5, PairingSystem::SingleRoundRobin);
+        assert_eq!(
+            t.add_round_with_absences(
+                pairings(&[(1, 4), (2, 3)], None),
+                vec![absent(5, crate::AbsenceKind::HalfPointBye)]
+            )
+            .map(|_| ()),
+            Err(TournamentError::AbsencesOnlyInSwiss)
+        );
+    }
+
+    #[test]
+    fn says_why_no_round_can_be_paired() {
+        let mut t = started(4, PairingSystem::SwissDutch);
+        assert_eq!(t.round_to_pair(), Ok(1));
+        t.add_round(pairings(&[(1, 2), (3, 4)], None)).unwrap();
+        assert_eq!(
+            t.round_to_pair(),
+            Err(TournamentError::PreviousRoundNotClosed)
+        );
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.set_result(1, 2, Some(WhiteWin)).unwrap();
+        t.close_round(1).unwrap();
+        assert_eq!(t.round_to_pair(), Ok(2));
+        for (number, games) in [(2, [(1, 3), (2, 4)]), (3, [(1, 4), (2, 3)])] {
+            play_swiss(&mut t, &games, None, vec![]);
+            assert_eq!(t.rounds().len(), number);
+        }
+        assert_eq!(t.status(), TournamentStatus::Finished);
+        assert_eq!(t.round_to_pair(), Err(TournamentError::NotStarted));
+    }
+
+    #[test]
+    fn swiss_may_pair_again_after_a_forfeit() {
+        let mut t = started(6, PairingSystem::SwissDutch);
+        t.add_round(pairings(&[(1, 2), (3, 4), (5, 6)], None))
+            .unwrap();
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteForfeitWin)).unwrap();
+        t.set_result(1, 2, Some(WhiteWin)).unwrap();
+        t.set_result(1, 3, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+        // 3–4 was played: no rematch.
+        assert_eq!(
+            t.add_round(pairings(&[(2, 1), (4, 3), (5, 6)], None))
+                .map(|_| ()),
+            Err(TournamentError::InvalidPairings)
+        );
+        // 1–2 wasn't played (forfeit), so they may meet.
+        assert!(
+            t.add_round(pairings(&[(2, 1), (3, 5), (4, 6)], None))
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn swiss_withdrawals_keep_the_games_played() {
+        let mut t = started(6, PairingSystem::SwissDutch);
+        assert_eq!(
+            t.withdraw(id(3), WithdrawalTreatment::Annul).map(|_| ()),
+            Err(TournamentError::AnnulOnlyInRoundRobin)
+        );
+        assert!(
+            t.withdraw(id(3), WithdrawalTreatment::ForfeitRemaining)
+                .is_ok()
         );
     }
 }

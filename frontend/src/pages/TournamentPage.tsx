@@ -172,6 +172,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
 
       <WithdrawDialog
         tournament={tournament.id}
+        swiss={tournament.settings.pairingSystem === "swissDutch"}
         player={withdrawing}
         onClose={() => setWithdrawing(null)}
       />

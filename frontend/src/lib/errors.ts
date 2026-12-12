@@ -54,6 +54,13 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   pairingProgramFailed: true,
   noValidPairing: true,
   fileNotSaved: true,
+  invalidRoundCount: true,
+  tooManyRounds: true,
+  absencesOnlyInSwiss: true,
+  tooManyHalfByes: true,
+  halfByeNotAllowed: true,
+  playerWithdrawn: true,
+  annulOnlyInRoundRobin: true,
 };
 
 /** Every error code a Tauri command can return. */

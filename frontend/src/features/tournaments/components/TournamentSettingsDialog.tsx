@@ -26,6 +26,7 @@ import { TIME_CONTROLS } from "../lib";
 import { useCreateTournament, useUpdateSettings } from "../queries";
 import {
   defaultSettingsForm,
+  MAX_SWISS_ROUNDS,
   type SettingsFormField,
   type SettingsFormValues,
   settingsFieldOfError,
@@ -44,7 +45,8 @@ type Props = {
   onSaved?: (tournament: Tournament) => void;
 };
 
-const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin"] as const;
+const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin", "swissDutch"] as const;
+const FIRST_COLORS = ["lot", "white", "black"] as const;
 const ORDERS = ["fideRecommended", "plainBerger"] as const;
 const BYE_POINTS = ["zero", "half", "one"] as const;
 
@@ -99,6 +101,26 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
       ? { "aria-invalid": true, "aria-describedby": `tournament-${name}-error` }
       : {};
 
+  const numberField = (
+    name: "swissRounds" | "swissMaxHalfByes" | "swissNoHalfByesLast",
+    label: string,
+  ) => (
+    <div className="grid gap-1.5">
+      <Label htmlFor={`tournament-${name}`}>{label}</Label>
+      <Input
+        id={`tournament-${name}`}
+        type="number"
+        inputMode="numeric"
+        min={name === "swissRounds" ? 1 : 0}
+        max={MAX_SWISS_ROUNDS}
+        disabled={locked}
+        {...invalid(name)}
+        {...form.register(name, { valueAsNumber: true })}
+      />
+      {errorOf(name)}
+    </div>
+  );
+
   const textField = (
     name: "name" | "place" | "timeControlText" | "startDate" | "endDate",
     label: string,
@@ -112,10 +134,16 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
   );
 
   const selectField = <V extends string>(
-    name: "timeControl" | "pairingSystem" | "doubleRoundRobinOrder" | "byePoints",
+    name:
+      | "timeControl"
+      | "pairingSystem"
+      | "doubleRoundRobinOrder"
+      | "byePoints"
+      | "swissFirstColor",
     label: string,
     options: readonly V[],
     optionLabel: (value: V) => string,
+    onChanged?: (value: V) => void,
   ) => (
     <div className="grid gap-1.5">
       <Label htmlFor={`tournament-${name}`}>{label}</Label>
@@ -123,7 +151,14 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
         control={form.control}
         name={name}
         render={({ field }) => (
-          <Select value={field.value} onValueChange={field.onChange} disabled={locked}>
+          <Select
+            value={field.value}
+            onValueChange={(value) => {
+              field.onChange(value);
+              onChanged?.(value as V);
+            }}
+            disabled={locked}
+          >
             <SelectTrigger id={`tournament-${name}`} className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -140,7 +175,9 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
     </div>
   );
 
-  const isDouble = form.watch("pairingSystem") === "doubleRoundRobin";
+  const system = form.watch("pairingSystem");
+  const isDouble = system === "doubleRoundRobin";
+  const isSwiss = system === "swissDutch";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -175,11 +212,33 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
               autoComplete: "off",
               placeholder: t("tournaments.form.timeControlTextPlaceholder"),
             })}
-            {selectField("pairingSystem", t("tournaments.form.pairingSystem"), SYSTEMS, (v) =>
-              t(`tournaments.pairingSystem.${v}`),
+            {selectField(
+              "pairingSystem",
+              t("tournaments.form.pairingSystem"),
+              SYSTEMS,
+              (v) => t(`tournaments.pairingSystem.${v}`),
+              // FIDE gives a pairing-allocated bye 1 point in a Swiss.
+              (v) => form.setValue("byePoints", v === "swissDutch" ? "one" : "zero"),
             )}
             {selectField("byePoints", t("tournaments.form.byePoints"), BYE_POINTS, (v) =>
               t(`tournaments.byePoints.${v}`),
+            )}
+            {isSwiss && (
+              <fieldset className="grid gap-4 rounded-md border p-4 sm:col-span-2 sm:grid-cols-2">
+                <legend className="px-1 font-medium text-sm">{t("tournaments.form.swiss")}</legend>
+                {numberField("swissRounds", t("tournaments.form.swissRounds"))}
+                {selectField(
+                  "swissFirstColor",
+                  t("tournaments.form.firstColor"),
+                  FIRST_COLORS,
+                  (v) => t(`tournaments.firstColor.${v}`),
+                )}
+                {numberField("swissMaxHalfByes", t("tournaments.form.maxHalfByes"))}
+                {numberField("swissNoHalfByesLast", t("tournaments.form.noHalfByesLast"))}
+                <p className="text-muted-foreground text-sm sm:col-span-2">
+                  {t("tournaments.form.swissHint")}
+                </p>
+              </fieldset>
             )}
             {isDouble && (
               <div className="sm:col-span-2">

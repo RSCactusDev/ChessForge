@@ -3,8 +3,8 @@
 //! forgotten.
 
 use chessforge_domain::{
-    AbsenceKind, ByePoints, DoubleRoundRobinOrder, GameResult, PairingSystem, RoundStatus, Sex,
-    Tiebreak, TimeControl, Title, TournamentStatus, WithdrawalTreatment,
+    AbsenceKind, ByePoints, Color, DoubleRoundRobinOrder, FirstColor, GameResult, PairingSystem,
+    RoundStatus, Sex, Tiebreak, TimeControl, Title, TournamentStatus, WithdrawalTreatment,
 };
 
 macro_rules! codes {
@@ -48,6 +48,7 @@ codes!(time_control_code, time_control_from_code, TimeControl {
 codes!(pairing_system_code, pairing_system_from_code, PairingSystem {
     PairingSystem::SingleRoundRobin => "singleRoundRobin",
     PairingSystem::DoubleRoundRobin => "doubleRoundRobin",
+    PairingSystem::SwissDutch => "swissDutch",
 });
 
 codes!(order_code, order_from_code, DoubleRoundRobinOrder {
@@ -175,4 +176,15 @@ mod tests {
 codes!(absence_kind_code, absence_kind_from_code, AbsenceKind {
     AbsenceKind::HalfPointBye => "halfPointBye",
     AbsenceKind::ZeroPointBye => "zeroPointBye",
+});
+
+codes!(first_color_setting_code, first_color_setting_from_code, FirstColor {
+    FirstColor::Lot => "lot",
+    FirstColor::White => "white",
+    FirstColor::Black => "black",
+});
+
+codes!(color_code, color_from_code, Color {
+    Color::White => "white",
+    Color::Black => "black",
 });
