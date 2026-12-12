@@ -5,6 +5,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { HomePage } from "@/pages/HomePage";
+import { PlayersPage } from "@/pages/PlayersPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,7 +18,10 @@ const queryClient = new QueryClient({
 const router = createHashRouter([
   {
     element: <MainLayout />,
-    children: [{ index: true, element: <HomePage /> }],
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: "players", element: <PlayersPage /> },
+    ],
   },
 ]);
 

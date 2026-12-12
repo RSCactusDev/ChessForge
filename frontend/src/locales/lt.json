@@ -19,6 +19,75 @@
   "errors": {
     "database": "Nepavyko pasiekti duomenų bazės.",
     "invalidStoredData": "Išsaugoti duomenys sugadinti.",
-    "unknown": "Įvyko nenumatyta klaida."
+    "unknown": "Įvyko nenumatyta klaida.",
+    "surnameEmpty": "Įveskite pavardę.",
+    "firstNameEmpty": "Įveskite vardą.",
+    "textTooLong": "Per ilgas tekstas (daugiausia 100 simbolių).",
+    "invalidFideId": "FIDE ID – skaičius nuo 1 iki 999999999.",
+    "invalidRating": "Reitingas – skaičius nuo 1 iki 3500.",
+    "invalidBirthYear": "Gimimo metai turi būti nuo 1900 iki 2100.",
+    "duplicateFideId": "Žaidėjas su šiuo FIDE ID jau yra.",
+    "playerNotFound": "Šio žaidėjo nebėra.",
+    "playerInUse": "Žaidėjas dalyvauja turnyre, todėl jo ištrinti negalima."
+  },
+  "common": {
+    "save": "Išsaugoti",
+    "cancel": "Atšaukti"
+  },
+  "nav": {
+    "label": "Pagrindinis meniu",
+    "tournaments": "Turnyrai",
+    "players": "Žaidėjai"
+  },
+  "players": {
+    "title": "Žaidėjai",
+    "add": "Pridėti žaidėją",
+    "edit": "Redaguoti: {{name}}",
+    "delete": "Ištrinti: {{name}}",
+    "search": "Ieškoti pagal vardą, FIDE ID ar klubą",
+    "count_one": "{{count}} žaidėjas",
+    "count_few": "{{count}} žaidėjai",
+    "count_many": "{{count}} žaidėjų",
+    "empty": "Žaidėjų dar nėra. Pridėkite pirmąjį.",
+    "noMatches": "Pagal paiešką žaidėjų nerasta.",
+    "columns": {
+      "name": "Pavardė, vardas",
+      "title": "Titulas",
+      "fideId": "FIDE ID",
+      "standard": "Klasikinis",
+      "rapid": "Greitieji",
+      "blitz": "Žaibo",
+      "club": "Klubas",
+      "birthYear": "Gimė",
+      "actions": "Veiksmai"
+    },
+    "form": {
+      "addTitle": "Naujas žaidėjas",
+      "editTitle": "Redaguoti žaidėją",
+      "description": "Vardai išsaugomi tiksliai taip, kaip įvesti.",
+      "surname": "Pavardė",
+      "firstName": "Vardas",
+      "fideId": "FIDE ID",
+      "title": "Titulas",
+      "noTitle": "Be titulo",
+      "ratings": "FIDE reitingai",
+      "standardRating": "Klasikinis",
+      "rapidRating": "Greitieji",
+      "blitzRating": "Žaibo",
+      "ratingsHint": "Palikite tuščią, jei žaidėjas neturi reitingo.",
+      "club": "Klubas",
+      "birthYear": "Gimimo metai",
+      "sex": "Lytis",
+      "sexUnknown": "Nenurodyta"
+    },
+    "sex": {
+      "male": "Vyras",
+      "female": "Moteris"
+    },
+    "deleteDialog": {
+      "title": "Ištrinti žaidėją?",
+      "description": "{{name}} bus pašalintas iš žaidėjų sąrašo. Šio veiksmo atšaukti negalima.",
+      "confirm": "Ištrinti"
+    }
   }
 }

@@ -23,5 +23,8 @@ specta.workspace = true
 tauri-specta.workspace = true
 specta-typescript.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

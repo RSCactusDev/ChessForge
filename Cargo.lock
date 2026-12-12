@@ -388,6 +388,7 @@ dependencies = [
  "chessforge-domain",
  "chessforge-storage",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "tauri",

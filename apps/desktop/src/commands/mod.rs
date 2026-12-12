@@ -1,5 +1,6 @@
 //! Tauri commands: validate input → call crates → return result. No business logic here.
 
+pub mod players;
 pub mod settings;
 
 use tauri_specta::{Builder, collect_commands};
@@ -16,6 +17,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         settings::get_language,
         settings::set_language,
+        players::list_players,
+        players::create_player,
+        players::update_player,
+        players::delete_player,
     ])
 }
 

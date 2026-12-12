@@ -10,4 +10,17 @@ pub enum StorageError {
     /// A stored value couldn't be read back as its expected type.
     #[error("invalid value for setting {key:?}: {value:?}")]
     InvalidSetting { key: &'static str, value: String },
+
+    /// A stored player doesn't pass the domain's checks.
+    #[error("stored player {id} is invalid")]
+    InvalidPlayer { id: i64 },
+
+    #[error("another player already has this FIDE ID")]
+    DuplicateFideId,
+
+    #[error("player not found")]
+    PlayerNotFound,
+
+    #[error("the player is in a tournament")]
+    PlayerInUse,
 }

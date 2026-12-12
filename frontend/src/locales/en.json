@@ -19,6 +19,74 @@
   "errors": {
     "database": "Could not access the database.",
     "invalidStoredData": "Saved data is corrupted.",
-    "unknown": "An unexpected error occurred."
+    "unknown": "An unexpected error occurred.",
+    "surnameEmpty": "Enter a surname.",
+    "firstNameEmpty": "Enter a first name.",
+    "textTooLong": "Too long (at most 100 characters).",
+    "invalidFideId": "A FIDE ID is a number from 1 to 999999999.",
+    "invalidRating": "A rating is a number from 1 to 3500.",
+    "invalidBirthYear": "Birth year must be from 1900 to 2100.",
+    "duplicateFideId": "Another player already has this FIDE ID.",
+    "playerNotFound": "This player no longer exists.",
+    "playerInUse": "This player is in a tournament, so they can't be deleted."
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "nav": {
+    "label": "Main",
+    "tournaments": "Tournaments",
+    "players": "Players"
+  },
+  "players": {
+    "title": "Players",
+    "add": "Add player",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "search": "Search by name, FIDE ID or club",
+    "count_one": "{{count}} player",
+    "count_other": "{{count}} players",
+    "empty": "No players yet. Add the first one.",
+    "noMatches": "No players match the search.",
+    "columns": {
+      "name": "Name",
+      "title": "Title",
+      "fideId": "FIDE ID",
+      "standard": "Standard",
+      "rapid": "Rapid",
+      "blitz": "Blitz",
+      "club": "Club",
+      "birthYear": "Born",
+      "actions": "Actions"
+    },
+    "form": {
+      "addTitle": "New player",
+      "editTitle": "Edit player",
+      "description": "Names are saved exactly as typed.",
+      "surname": "Surname",
+      "firstName": "First name",
+      "fideId": "FIDE ID",
+      "title": "Title",
+      "noTitle": "No title",
+      "ratings": "FIDE ratings",
+      "standardRating": "Standard",
+      "rapidRating": "Rapid",
+      "blitzRating": "Blitz",
+      "ratingsHint": "Leave empty if the player is unrated.",
+      "club": "Club",
+      "birthYear": "Birth year",
+      "sex": "Sex",
+      "sexUnknown": "Not given"
+    },
+    "sex": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "deleteDialog": {
+      "title": "Delete player?",
+      "description": "{{name}} will be removed from the player list. This can't be undone.",
+      "confirm": "Delete"
+    }
   }
 }

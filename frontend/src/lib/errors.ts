@@ -5,12 +5,21 @@ import type { ErrorCode } from "@/lib/bindings";
 const KNOWN_CODES: Record<ErrorCode, true> = {
   database: true,
   invalidStoredData: true,
+  surnameEmpty: true,
+  firstNameEmpty: true,
+  textTooLong: true,
+  invalidFideId: true,
+  invalidRating: true,
+  invalidBirthYear: true,
+  duplicateFideId: true,
+  playerNotFound: true,
+  playerInUse: true,
 };
 
 /** Every error code a Tauri command can return. */
 export const ERROR_CODES = Object.keys(KNOWN_CODES) as ErrorCode[];
 
-function isErrorCode(value: unknown): value is ErrorCode {
+export function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === "string" && Object.hasOwn(KNOWN_CODES, value);
 }
 

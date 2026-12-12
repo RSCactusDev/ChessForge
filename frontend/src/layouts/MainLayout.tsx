@@ -1,5 +1,6 @@
+import { cn } from "cn";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router";
+import { NavLink, Outlet } from "react-router";
 import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
 
 export function MainLayout() {
@@ -7,7 +8,31 @@ export function MainLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b px-6 py-3">
-        <span className="font-semibold text-lg">{t("app.name")}</span>
+        <div className="flex items-center gap-6">
+          <span className="font-semibold text-lg">{t("app.name")}</span>
+          <nav aria-label={t("nav.label")} className="flex gap-1">
+            {(
+              [
+                ["/", "nav.tournaments"],
+                ["/players", "nav.players"],
+              ] as const
+            ).map(([to, key]) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={({ isActive }) =>
+                  cn(
+                    "rounded-md px-3 py-1.5 text-sm hover:bg-accent",
+                    isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                  )
+                }
+              >
+                {t(key)}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
         <LanguageSwitcher />
       </header>
       <main className="flex-1 px-6 py-6">

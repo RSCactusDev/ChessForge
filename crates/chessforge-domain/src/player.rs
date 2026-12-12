@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent)]
-pub struct PlayerId(pub i64);
+pub struct PlayerId(
+    // Exported to TypeScript as `number`: SQLite row IDs stay far below 2^53.
+    #[cfg_attr(feature = "specta", specta(type = u32))] pub i64,
+);
 
 /// FIDE ID: a positive number of at most 9 digits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]

@@ -11,6 +11,14 @@ export const commands = {
 	getLanguage: (options?: InvokeOptions) => __TAURI_INVOKE<Language | null>("get_language", undefined, options),
 	/** Saves the UI language. */
 	setLanguage: (language: Language, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_language", { language }, options),
+	/** All players in the shared player database. */
+	listPlayers: (options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize[]>("list_players", undefined, options),
+	/** Adds a player after checking the details. */
+	createPlayer: (input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("create_player", { input }, options),
+	/** Replaces a player's details after checking them. */
+	updatePlayer: (id: PlayerId, input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("update_player", { id, input }, options),
+	/** Deletes a player (refused while the player is in a tournament). */
+	deletePlayer: (id: PlayerId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_player", { id }, options),
 };
 
 /** Built-in Tauri events */
@@ -54,7 +62,10 @@ export const tauriEvents = {
  *  Error codes sent to the frontend. Never user-facing text:
  *  the frontend translates each code via its `errors.<code>` i18n key.
  */
-export type ErrorCode = "database" | "invalidStoredData";
+export type ErrorCode = "database" | "invalidStoredData" | "surnameEmpty" | "firstNameEmpty" | "textTooLong" | "invalidFideId" | "invalidRating" | "invalidBirthYear" | "duplicateFideId" | "playerNotFound" | "playerInUse";
+
+/**  FIDE ID: a positive number of at most 9 digits. */
+export type FideId = number;
 
 /**  A language the app's UI and printouts can be shown in. */
 export type Language = 
@@ -62,6 +73,112 @@ export type Language =
 "lt" | 
 /**  English. */
 "en";
+
+/**  A player in the shared player database. */
+export type Player = Player_Serialize | Player_Deserialize;
+
+/**  Validated player details. Only constructed through [`PlayerDetails::new`]. */
+export type PlayerDetails = PlayerDetails_Serialize | PlayerDetails_Deserialize;
+
+/**  Validated player details. Only constructed through [`PlayerDetails::new`]. */
+export type PlayerDetails_Deserialize = {
+	surname: string,
+	firstName: string,
+	fideId?: FideId | null,
+	ratings: Ratings_Deserialize,
+	title?: Title | null,
+	club?: string | null,
+	birthYear?: number | null,
+	sex?: Sex | null,
+};
+
+/**  Validated player details. Only constructed through [`PlayerDetails::new`]. */
+export type PlayerDetails_Serialize = {
+	surname: string,
+	firstName: string,
+	fideId: FideId | null,
+	ratings: Ratings_Serialize,
+	title: Title | null,
+	club: string | null,
+	birthYear: number | null,
+	sex: Sex | null,
+};
+
+/**  ID of a player in the shared player database. Assigned by storage. */
+export type PlayerId = number;
+
+/**  Unvalidated player details, as entered in a form. */
+export type PlayerInput = PlayerInput_Serialize | PlayerInput_Deserialize;
+
+/**  Unvalidated player details, as entered in a form. */
+export type PlayerInput_Deserialize = {
+	surname: string,
+	firstName: string,
+	fideId?: number | null,
+	standardRating?: number | null,
+	rapidRating?: number | null,
+	blitzRating?: number | null,
+	title?: Title | null,
+	club?: string | null,
+	birthYear?: number | null,
+	sex?: Sex | null,
+};
+
+/**  Unvalidated player details, as entered in a form. */
+export type PlayerInput_Serialize = {
+	surname: string,
+	firstName: string,
+	fideId: number | null,
+	standardRating: number | null,
+	rapidRating: number | null,
+	blitzRating: number | null,
+	title: Title | null,
+	club: string | null,
+	birthYear: number | null,
+	sex: Sex | null,
+};
+
+/**  A player in the shared player database. */
+export type Player_Deserialize = {
+	id: PlayerId,
+	details: PlayerDetails_Deserialize,
+};
+
+/**  A player in the shared player database. */
+export type Player_Serialize = {
+	id: PlayerId,
+	details: PlayerDetails_Serialize,
+};
+
+/**
+ *  An Elo rating.
+ * 
+ *  The accepted range (1–3500) is only a guard against typing mistakes,
+ *  not a FIDE rule such as the rating floor.
+ */
+export type Rating = number;
+
+/**  A player's FIDE ratings. `None` = unrated in that time control. */
+export type Ratings = Ratings_Serialize | Ratings_Deserialize;
+
+/**  A player's FIDE ratings. `None` = unrated in that time control. */
+export type Ratings_Deserialize = {
+	standard?: Rating | null,
+	rapid?: Rating | null,
+	blitz?: Rating | null,
+};
+
+/**  A player's FIDE ratings. `None` = unrated in that time control. */
+export type Ratings_Serialize = {
+	standard: Rating | null,
+	rapid: Rating | null,
+	blitz: Rating | null,
+};
+
+export type Sex = "male" | "female";
+
+/**  FIDE titles. */
+export type Title = "GM" | "IM" | "FM" | "CM" | "WGM" | "WIM" | "WFM" | "WCM";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

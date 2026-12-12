@@ -3,6 +3,7 @@
 //! Owns the connection pool and migrations, and maps database rows to domain types.
 
 mod error;
+mod players;
 mod settings;
 
 use std::path::Path;

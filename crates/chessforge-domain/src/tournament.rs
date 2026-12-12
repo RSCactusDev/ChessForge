@@ -11,7 +11,10 @@ use crate::settings::TournamentSettings;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent)]
-pub struct TournamentId(pub i64);
+pub struct TournamentId(
+    // Exported to TypeScript as `number`: SQLite row IDs stay far below 2^53.
+    #[cfg_attr(feature = "specta", specta(type = u32))] pub i64,
+);
 
 /// ID of a player's entry in one tournament. Assigned by storage.
 ///
@@ -21,7 +24,10 @@ pub struct TournamentId(pub i64);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent)]
-pub struct TournamentPlayerId(pub i64);
+pub struct TournamentPlayerId(
+    // Exported to TypeScript as `number`: SQLite row IDs stay far below 2^53.
+    #[cfg_attr(feature = "specta", specta(type = u32))] pub i64,
+);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
