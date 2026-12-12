@@ -3,21 +3,29 @@
 //! Pure logic only: no database, filesystem, clock, randomness or network.
 //! Anything like that is passed in as an argument.
 
+mod collation;
 mod date;
 mod language;
+mod pairing;
 mod player;
 mod result;
 mod score;
+mod seeding;
 mod settings;
 mod tournament;
 
+pub use collation::compare_lt;
 pub use date::{Date, InvalidDate};
 pub use language::{Language, UnknownLanguage};
+pub use pairing::{
+    BoardPairing, RoundPairings, SeededPlayer, StartNumber, is_start_number_permutation,
+};
 pub use player::{
     FideId, Player, PlayerDetails, PlayerError, PlayerId, PlayerInput, Rating, Ratings, Sex, Title,
 };
 pub use result::{ByePoints, Color, GameResult, Outcome};
 pub use score::Points;
+pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{
     PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder, TimeControl,
     TournamentSettings,

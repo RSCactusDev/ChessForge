@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
+use crate::seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 use crate::settings::TournamentSettings;
 
 /// ID of a tournament. Assigned by storage.
@@ -49,6 +51,8 @@ pub struct TournamentPlayer {
     pub club: Option<String>,
     pub birth_year: Option<u16>,
     pub sex: Option<Sex>,
+    /// Set by [`Tournament::assign_start_numbers`]; cleared when the player list changes.
+    pub start_number: Option<StartNumber>,
 }
 
 impl TournamentPlayer {
@@ -66,6 +70,7 @@ impl TournamentPlayer {
             club: d.club().map(str::to_owned),
             birth_year: d.birth_year(),
             sex: d.sex(),
+            start_number: None,
         }
     }
 }
@@ -80,6 +85,8 @@ pub struct Tournament {
     settings: TournamentSettings,
     status: TournamentStatus,
     players: Vec<TournamentPlayer>,
+    /// How the current start numbers were assigned; `None` if they aren't assigned.
+    seeding: Option<Seeding>,
 }
 
 impl Tournament {
@@ -90,25 +97,47 @@ impl Tournament {
             settings,
             status: TournamentStatus::Draft,
             players: Vec::new(),
+            seeding: None,
         }
     }
 
-    /// Rebuilds a tournament loaded from storage, checking the player list.
+    /// Rebuilds a tournament loaded from storage, checking the player list and
+    /// start numbers.
     pub fn from_parts(
         id: TournamentId,
         settings: TournamentSettings,
         status: TournamentStatus,
         players: Vec<TournamentPlayer>,
+        seeding: Option<Seeding>,
     ) -> Result<Self, TournamentError> {
         let mut tournament = Tournament {
             id,
             settings,
             status,
             players: Vec::with_capacity(players.len()),
+            seeding,
         };
         for player in players {
             tournament.check_not_entered(&player)?;
             tournament.players.push(player);
+        }
+
+        let assigned = tournament
+            .players
+            .iter()
+            .filter(|p| p.start_number.is_some())
+            .count();
+        let consistent = match tournament.seeding {
+            None => assigned == 0 && status == TournamentStatus::Draft,
+            Some(_) => {
+                assigned == tournament.players.len()
+                    && is_start_number_permutation(
+                        tournament.players.iter().filter_map(|p| p.start_number),
+                    )
+            }
+        };
+        if !consistent {
+            return Err(TournamentError::InconsistentStartNumbers);
         }
         Ok(tournament)
     }
@@ -124,6 +153,73 @@ impl Tournament {
     }
     pub fn players(&self) -> &[TournamentPlayer] {
         &self.players
+    }
+    pub fn seeding(&self) -> Option<Seeding> {
+        self.seeding
+    }
+
+    /// Players with their start numbers, ordered by start number.
+    /// `None` until start numbers are assigned.
+    pub fn seeded_players(&self) -> Option<Vec<SeededPlayer>> {
+        self.seeding?;
+        let mut seeded: Vec<SeededPlayer> = self
+            .players
+            .iter()
+            .map(|p| {
+                p.start_number.map(|start_number| SeededPlayer {
+                    id: p.id,
+                    start_number,
+                })
+            })
+            .collect::<Option<_>>()?;
+        seeded.sort_by_key(|p| p.start_number);
+        Some(seeded)
+    }
+
+    /// Assigns start numbers to all players (Draft only).
+    pub fn assign_start_numbers(&mut self, request: SeedingRequest) -> Result<(), TournamentError> {
+        self.check_draft()?;
+        if self.players.is_empty() {
+            return Err(TournamentError::NoPlayers);
+        }
+        let (numbers, seeding) = match request {
+            SeedingRequest::ByRating => (
+                numbered(order_by_rating(&self.players, self.settings.time_control())),
+                Seeding::ByRating,
+            ),
+            SeedingRequest::Random { seed } => (
+                numbered(order_randomly(&self.players, seed)),
+                Seeding::Random { seed },
+            ),
+            SeedingRequest::Manual { numbers } => {
+                let covers_everyone = numbers.len() == self.players.len()
+                    && self
+                        .players
+                        .iter()
+                        .all(|p| numbers.iter().filter(|n| n.id == p.id).count() == 1);
+                if !covers_everyone
+                    || !is_start_number_permutation(numbers.iter().map(|n| n.start_number))
+                {
+                    return Err(TournamentError::InvalidStartNumbers);
+                }
+                (numbers, Seeding::Manual)
+            }
+        };
+        for player in &mut self.players {
+            player.start_number = numbers
+                .iter()
+                .find(|n| n.id == player.id)
+                .map(|n| n.start_number);
+        }
+        self.seeding = Some(seeding);
+        Ok(())
+    }
+
+    fn clear_start_numbers(&mut self) {
+        for player in &mut self.players {
+            player.start_number = None;
+        }
+        self.seeding = None;
     }
 
     pub fn player(&self, id: TournamentPlayerId) -> Option<&TournamentPlayer> {
@@ -157,6 +253,7 @@ impl Tournament {
         self.check_draft()?;
         let entry = TournamentPlayer::snapshot(id, player);
         self.check_not_entered(&entry)?;
+        self.clear_start_numbers();
         self.players.push(entry);
         Ok(&self.players[self.players.len() - 1])
     }
@@ -170,6 +267,7 @@ impl Tournament {
             .position(|p| p.id == id)
             .ok_or(TournamentError::PlayerNotInTournament)?;
         self.players.remove(index);
+        self.clear_start_numbers();
         Ok(())
     }
 
@@ -193,6 +291,17 @@ impl Tournament {
     }
 }
 
+/// Gives start numbers 1, 2, 3… in the given order.
+fn numbered(order: Vec<TournamentPlayerId>) -> Vec<SeededPlayer> {
+    order
+        .into_iter()
+        .zip(1u16..)
+        .filter_map(|(id, n)| {
+            StartNumber::new(n).map(|start_number| SeededPlayer { id, start_number })
+        })
+        .collect()
+}
+
 /// Why a tournament change was rejected. Sent to the frontend as a code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, thiserror::Error)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -206,9 +315,16 @@ pub enum TournamentError {
     PlayerAlreadyEntered,
     #[error("player is not in this tournament")]
     PlayerNotInTournament,
+    #[error("the tournament has no players")]
+    NoPlayers,
+    #[error("start numbers must be 1 to n, one per player")]
+    InvalidStartNumbers,
     /// An internal error (storage gave two entries the same ID), not a user mistake.
     #[error("two tournament players have the same ID")]
     DuplicateTournamentPlayerId,
+    /// An internal error (stored start numbers don't add up), not a user mistake.
+    #[error("stored start numbers are inconsistent")]
+    InconsistentStartNumbers,
 }
 
 #[cfg(test)]
@@ -248,6 +364,7 @@ mod tests {
             settings(settings_input()),
             TournamentStatus::Started,
             vec![],
+            Some(Seeding::Manual),
         )
         .unwrap()
     }
@@ -376,6 +493,7 @@ mod tests {
                 settings(settings_input()),
                 TournamentStatus::Draft,
                 players,
+                None,
             )
         };
         assert_eq!(
@@ -386,5 +504,167 @@ mod tests {
             build(vec![a, same_id]).unwrap_err(),
             TournamentError::DuplicateTournamentPlayerId
         );
+    }
+
+    fn seeded(t: &Tournament) -> Vec<(i64, u16)> {
+        t.seeded_players()
+            .unwrap()
+            .iter()
+            .map(|p| (p.id.0, p.start_number.get()))
+            .collect()
+    }
+
+    fn sp(id: i64, n: u16) -> SeededPlayer {
+        SeededPlayer {
+            id: TournamentPlayerId(id),
+            start_number: StartNumber::new(n).unwrap(),
+        }
+    }
+
+    fn draft_with(players: &[(i64, &str, u16)]) -> Tournament {
+        let mut t = draft();
+        for &(id, surname, rating) in players {
+            let p = Player {
+                id: PlayerId(id),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: surname.into(),
+                    first_name: "Jonas".into(),
+                    standard_rating: Some(rating),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(TournamentPlayerId(id * 10), &p).unwrap();
+        }
+        t
+    }
+
+    #[test]
+    fn start_numbers_by_rating() {
+        let mut t = draft_with(&[(1, "A", 1700), (2, "B", 2100), (3, "C", 1900)]);
+        assert_eq!(t.seeded_players(), None);
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        assert_eq!(seeded(&t), [(20, 1), (30, 2), (10, 3)]);
+        assert_eq!(t.seeding(), Some(Seeding::ByRating));
+    }
+
+    #[test]
+    fn start_numbers_by_random_draw_record_the_seed() {
+        let mut t = draft_with(&[(1, "A", 1700), (2, "B", 2100), (3, "C", 1900)]);
+        t.assign_start_numbers(SeedingRequest::Random { seed: 42 })
+            .unwrap();
+        assert_eq!(t.seeding(), Some(Seeding::Random { seed: 42 }));
+        let first = seeded(&t);
+
+        // Redoing the draw with the recorded seed gives the same numbers.
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        t.assign_start_numbers(SeedingRequest::Random { seed: 42 })
+            .unwrap();
+        assert_eq!(seeded(&t), first);
+    }
+
+    #[test]
+    fn manual_start_numbers() {
+        let mut t = draft_with(&[(1, "A", 1700), (2, "B", 2100), (3, "C", 1900)]);
+        t.assign_start_numbers(SeedingRequest::Manual {
+            numbers: vec![sp(10, 2), sp(20, 3), sp(30, 1)],
+        })
+        .unwrap();
+        assert_eq!(seeded(&t), [(30, 1), (10, 2), (20, 3)]);
+        assert_eq!(t.seeding(), Some(Seeding::Manual));
+    }
+
+    #[test]
+    fn manual_start_numbers_must_be_complete_and_unique() {
+        let mut t = draft_with(&[(1, "A", 1700), (2, "B", 2100), (3, "C", 1900)]);
+        let bad = [
+            vec![sp(10, 1), sp(20, 2)],                       // someone missing
+            vec![sp(10, 1), sp(20, 2), sp(30, 2)],            // number used twice
+            vec![sp(10, 1), sp(20, 2), sp(30, 4)],            // gap
+            vec![sp(10, 1), sp(10, 2), sp(30, 3)],            // player listed twice
+            vec![sp(10, 1), sp(20, 2), sp(30, 3), sp(99, 4)], // stranger
+        ];
+        for numbers in bad {
+            assert_eq!(
+                t.assign_start_numbers(SeedingRequest::Manual { numbers })
+                    .unwrap_err(),
+                TournamentError::InvalidStartNumbers
+            );
+        }
+        assert_eq!(t.seeded_players(), None);
+    }
+
+    #[test]
+    fn changing_the_player_list_clears_start_numbers() {
+        let mut t = draft_with(&[(1, "A", 1700), (2, "B", 2100)]);
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        t.add_player(TournamentPlayerId(30), &player(3, "C"))
+            .unwrap();
+        assert_eq!(t.seeded_players(), None);
+        assert!(t.players().iter().all(|p| p.start_number.is_none()));
+
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        t.remove_player(TournamentPlayerId(30)).unwrap();
+        assert_eq!(t.seeded_players(), None);
+    }
+
+    #[test]
+    fn start_numbers_need_players_and_a_draft() {
+        assert_eq!(
+            draft()
+                .assign_start_numbers(SeedingRequest::ByRating)
+                .unwrap_err(),
+            TournamentError::NoPlayers
+        );
+        assert_eq!(
+            started()
+                .assign_start_numbers(SeedingRequest::ByRating)
+                .unwrap_err(),
+            TournamentError::NotDraft
+        );
+    }
+
+    #[test]
+    fn from_parts_checks_start_numbers() {
+        let mut a = TournamentPlayer::snapshot(TournamentPlayerId(1), &player(10, "A"));
+        let mut b = TournamentPlayer::snapshot(TournamentPlayerId(2), &player(11, "B"));
+        let build = |status, players, seeding| {
+            Tournament::from_parts(
+                TournamentId(1),
+                settings(settings_input()),
+                status,
+                players,
+                seeding,
+            )
+        };
+
+        // Draft without numbers: fine.
+        assert!(build(TournamentStatus::Draft, vec![a.clone(), b.clone()], None).is_ok());
+        // Started without numbers: inconsistent.
+        assert_eq!(
+            build(TournamentStatus::Started, vec![a.clone(), b.clone()], None).unwrap_err(),
+            TournamentError::InconsistentStartNumbers
+        );
+
+        a.start_number = StartNumber::new(1);
+        b.start_number = StartNumber::new(1);
+        assert_eq!(
+            build(
+                TournamentStatus::Started,
+                vec![a.clone(), b.clone()],
+                Some(Seeding::ByRating)
+            )
+            .unwrap_err(),
+            TournamentError::InconsistentStartNumbers
+        );
+
+        b.start_number = StartNumber::new(2);
+        let t = build(
+            TournamentStatus::Started,
+            vec![b, a],
+            Some(Seeding::ByRating),
+        )
+        .unwrap();
+        assert_eq!(seeded(&t), [(1, 1), (2, 2)]);
     }
 }
