@@ -618,5 +618,12 @@
     "saving": "Saugoma…",
     "saved": "Išsaugota: {{file}}",
     "saveDialogTitle": "Išsaugoti PDF"
+  },
+  "about": {
+    "open": "Apie ChessForge",
+    "description": "Nemokama atvirojo kodo šachmatų turnyrų valdymo programa.",
+    "source": "Programos kodas „GitHub“ svetainėje",
+    "copy": "Kopijuoti",
+    "copied": "Nukopijuota"
   }
 }

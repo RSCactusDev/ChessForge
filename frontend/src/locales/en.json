@@ -600,5 +600,12 @@
     "saving": "Saving…",
     "saved": "Saved: {{file}}",
     "saveDialogTitle": "Save PDF"
+  },
+  "about": {
+    "open": "About ChessForge",
+    "description": "A free, open-source chess tournament manager.",
+    "source": "Source code on GitHub",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }

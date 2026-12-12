@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
+import { AboutDialog } from "@/features/settings/components/AboutDialog";
 import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
 import { ThemeToggle } from "@/features/settings/components/ThemeToggle";
 
@@ -36,6 +37,7 @@ export function MainLayout() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
+          <AboutDialog />
         </div>
       </header>
       <main className="flex-1 px-6 py-6">
