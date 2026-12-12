@@ -1,0 +1,40 @@
+//! Tauri commands: validate input → call crates → return result. No business logic here.
+
+pub mod settings;
+
+use tauri_specta::{Builder, collect_commands};
+
+/// Path of the generated TypeScript bindings. Never edit that file by hand.
+#[cfg(any(debug_assertions, test))]
+const BINDINGS_PATH: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../frontend/src/lib/bindings.ts"
+);
+
+/// All commands and events exposed to the frontend.
+pub fn specta_builder() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new().commands(collect_commands![
+        settings::get_language,
+        settings::set_language,
+    ])
+}
+
+/// Writes `frontend/src/lib/bindings.ts` from the registered commands and types.
+#[cfg(any(debug_assertions, test))]
+pub fn export_bindings(builder: &Builder<tauri::Wry>) -> Result<(), String> {
+    builder
+        .export(
+            specta_typescript::Typescript::default().header("// @ts-nocheck"),
+            BINDINGS_PATH,
+        )
+        .map_err(|err| err.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    /// `cargo test` keeps the frontend bindings up to date without launching the app.
+    #[test]
+    fn export_typescript_bindings() {
+        super::export_bindings(&super::specta_builder()).unwrap();
+    }
+}
