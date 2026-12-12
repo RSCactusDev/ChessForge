@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                    INSERT INTO rounds (tournament_id, number, status, bye_player_id)\n                    VALUES (?, ?, ?, ?)\n                    RETURNING id AS \"id!: i64\"\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rounds",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "578820336fd78a1d5b0965cb3e6d21e0592742e41820b8aae8a37547e36f3238"
+}

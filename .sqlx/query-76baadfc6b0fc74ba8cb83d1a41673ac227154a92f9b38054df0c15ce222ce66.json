@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                    INSERT INTO games (round_id, board, white_id, black_id, result)\n                    VALUES (?, ?, ?, ?, ?)\n                    ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "76baadfc6b0fc74ba8cb83d1a41673ac227154a92f9b38054df0c15ce222ce66"
+}

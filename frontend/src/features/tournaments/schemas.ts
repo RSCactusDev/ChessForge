@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   ErrorCode,
+  GameResult,
   SettingsInput_Deserialize as SettingsInput,
   TournamentSettings_Serialize as TournamentSettings,
 } from "@/lib/bindings";
@@ -106,4 +107,23 @@ export function settingsFieldOfError(code: ErrorCode): SettingsFormField | null 
     default:
       return null;
   }
+}
+
+/** Mirrors `MAX_CORRECTION_REASON_LEN` in chessforge-domain (lifecycle.rs). */
+export const MAX_CORRECTION_REASON_LEN = 500;
+
+/**
+ * What's wrong with a correction before it's sent (Rust has the final say), as an
+ * error code: no new result, the same result, or a missing or too long reason.
+ */
+export function correctionProblem(
+  current: GameResult | null,
+  corrected: GameResult | null,
+  reason: string,
+): ErrorCode | null {
+  if (corrected === null || corrected === current) return "correctionUnchanged";
+  const trimmed = reason.trim();
+  if (trimmed === "") return "correctionReasonEmpty";
+  if ([...trimmed].length > MAX_CORRECTION_REASON_LEN) return "correctionReasonTooLong";
+  return null;
 }

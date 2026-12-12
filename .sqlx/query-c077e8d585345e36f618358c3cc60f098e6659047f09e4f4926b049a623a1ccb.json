@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT board, previous, corrected, reason, at FROM corrections WHERE round_id = ? ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "board",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "corrections",
+            "name": "board"
+          }
+        }
+      },
+      {
+        "name": "previous",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "corrections",
+            "name": "previous"
+          }
+        }
+      },
+      {
+        "name": "corrected",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "corrections",
+            "name": "corrected"
+          }
+        }
+      },
+      {
+        "name": "reason",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "corrections",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "name": "at",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "corrections",
+            "name": "at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c077e8d585345e36f618358c3cc60f098e6659047f09e4f4926b049a623a1ccb"
+}

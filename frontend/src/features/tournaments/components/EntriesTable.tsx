@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import type {
   TimeControl,
   TournamentPlayer_Serialize as TournamentPlayer,
   TournamentPlayerId,
+  Withdrawal,
 } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
 import { orderedPlayers, ratingFor } from "../lib";
@@ -23,11 +24,23 @@ type Props = {
   /** Shown only while players can be removed (Draft). */
   onRemove?: (id: TournamentPlayerId) => void;
   removing?: boolean;
+  /** After the start: withdrawals so far, and the action to record one. */
+  withdrawals?: Withdrawal[];
+  onWithdraw?: (player: TournamentPlayer) => void;
 };
 
 /** Entered players, by start number once assigned, otherwise by name. */
-export function EntriesTable({ players, timeControl, onRemove, removing = false }: Props) {
+export function EntriesTable({
+  players,
+  timeControl,
+  onRemove,
+  removing = false,
+  withdrawals,
+  onWithdraw,
+}: Props) {
   const { t } = useTranslation();
+  const withdrawn = new Map(withdrawals?.map((w) => [w.player, w.treatment]));
+  const actions = onRemove !== undefined || onWithdraw !== undefined;
   return (
     <Table>
       <TableHeader>
@@ -39,7 +52,8 @@ export function EntriesTable({ players, timeControl, onRemove, removing = false 
           <TableHead>{t("tournaments.entries.columns.title")}</TableHead>
           <TableHead className="text-right">{t("tournaments.entries.columns.rating")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
-          {onRemove && (
+          {withdrawals && <TableHead>{t("tournaments.entries.columns.status")}</TableHead>}
+          {actions && (
             <TableHead>
               <span className="sr-only">{t("tournaments.entries.columns.actions")}</span>
             </TableHead>
@@ -54,6 +68,29 @@ export function EntriesTable({ players, timeControl, onRemove, removing = false 
             <TableCell>{p.title}</TableCell>
             <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
             <TableCell>{p.club}</TableCell>
+            {withdrawals && (
+              <TableCell className="text-muted-foreground text-sm">
+                {withdrawn.get(p.id) === "annul" && t("rounds.withdraw.withdrawnAnnul")}
+                {withdrawn.get(p.id) === "forfeitRemaining" &&
+                  t("rounds.withdraw.withdrawnForfeit")}
+              </TableCell>
+            )}
+            {onWithdraw && (
+              <TableCell className="text-right">
+                {!withdrawn.has(p.id) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label={t("rounds.withdraw.action", { name: displayName(p) })}
+                    title={t("rounds.withdraw.action", { name: displayName(p) })}
+                    onClick={() => onWithdraw(p)}
+                  >
+                    <LogOut />
+                  </Button>
+                )}
+              </TableCell>
+            )}
             {onRemove && (
               <TableCell className="text-right">
                 <Button

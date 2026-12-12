@@ -1,6 +1,7 @@
 //! Tauri commands: validate input → call crates → return result. No business logic here.
 
 pub mod players;
+pub mod rounds;
 pub mod settings;
 pub mod tournaments;
 
@@ -31,6 +32,17 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         tournaments::remove_tournament_player,
         tournaments::assign_start_numbers,
         tournaments::start_tournament,
+        rounds::pair_next_round,
+        rounds::move_board,
+        rounds::swap_colors,
+        rounds::publish_round,
+        rounds::set_result,
+        rounds::close_round,
+        rounds::correct_result,
+        rounds::withdraw_player,
+        rounds::suggest_withdrawal_treatment,
+        rounds::get_round,
+        rounds::get_standings,
     ])
 }
 

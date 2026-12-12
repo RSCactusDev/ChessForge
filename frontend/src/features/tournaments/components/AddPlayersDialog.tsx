@@ -15,7 +15,7 @@ import type {
   Player_Serialize as Player,
   PlayerId,
   TimeControl,
-  Tournament_Serialize as Tournament,
+  TournamentDetails_Serialize as Tournament,
 } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { compareNames, displayName, matchesWords } from "@/lib/names";

@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage, isErrorCode } from "@/lib/errors";
 import { TIME_CONTROLS } from "../lib";
 import { useCreateTournament, useUpdateSettings } from "../queries";

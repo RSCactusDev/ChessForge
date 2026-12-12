@@ -2,7 +2,7 @@ import { Dices, ListOrdered, PencilLine } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { randomSeed } from "../lib";
 import { useAssignStartNumbers } from "../queries";

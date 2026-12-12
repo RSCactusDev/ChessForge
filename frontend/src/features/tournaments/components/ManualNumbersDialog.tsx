@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { displayName } from "@/lib/names";
 import { invalidStartNumbers, orderedPlayers } from "../lib";

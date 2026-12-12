@@ -3,8 +3,8 @@
 //! forgotten.
 
 use chessforge_domain::{
-    ByePoints, DoubleRoundRobinOrder, PairingSystem, Sex, Tiebreak, TimeControl, Title,
-    TournamentStatus,
+    ByePoints, DoubleRoundRobinOrder, GameResult, PairingSystem, RoundStatus, Sex, Tiebreak,
+    TimeControl, Title, TournamentStatus, WithdrawalTreatment,
 };
 
 macro_rules! codes {
@@ -75,6 +75,26 @@ codes!(tiebreak_code, tiebreak_from_code, Tiebreak {
     Tiebreak::Koya => "koya",
 });
 
+codes!(result_code, result_from_code, GameResult {
+    GameResult::WhiteWin => "whiteWin",
+    GameResult::Draw => "draw",
+    GameResult::BlackWin => "blackWin",
+    GameResult::WhiteForfeitWin => "whiteForfeitWin",
+    GameResult::BlackForfeitWin => "blackForfeitWin",
+    GameResult::DoubleForfeit => "doubleForfeit",
+});
+
+codes!(round_status_code, round_status_from_code, RoundStatus {
+    RoundStatus::Pending => "pending",
+    RoundStatus::Published => "published",
+    RoundStatus::Closed => "closed",
+});
+
+codes!(treatment_code, treatment_from_code, WithdrawalTreatment {
+    WithdrawalTreatment::Annul => "annul",
+    WithdrawalTreatment::ForfeitRemaining => "forfeitRemaining",
+});
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,6 +148,23 @@ mod tests {
             DoubleRoundRobinOrder::PlainBerger,
         ] {
             assert_eq!(order_code(o), serde_name(o));
+        }
+        for r in GameResult::ALL {
+            assert_eq!(result_code(r), serde_name(r));
+            assert_eq!(result_from_code(result_code(r)), Some(r));
+        }
+        for r in [
+            RoundStatus::Pending,
+            RoundStatus::Published,
+            RoundStatus::Closed,
+        ] {
+            assert_eq!(round_status_code(r), serde_name(r));
+        }
+        for w in [
+            WithdrawalTreatment::Annul,
+            WithdrawalTreatment::ForfeitRemaining,
+        ] {
+            assert_eq!(treatment_code(w), serde_name(w));
         }
         assert_eq!(sex_code(Sex::Female), serde_name(Sex::Female));
         assert_eq!(title_code(Title::WGM), serde_name(Title::WGM));

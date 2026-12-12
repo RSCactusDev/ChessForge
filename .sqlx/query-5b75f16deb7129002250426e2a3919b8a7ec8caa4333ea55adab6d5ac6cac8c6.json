@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO withdrawals (tournament_id, player_id, treatment, from_round)\n            VALUES (?, ?, ?, ?)\n            ON CONFLICT (tournament_id, player_id) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "5b75f16deb7129002250426e2a3919b8a7ec8caa4333ea55adab6d5ac6cac8c6"
+}

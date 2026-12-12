@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                INSERT INTO corrections (round_id, board, previous, corrected, reason, at)\n                VALUES (?, ?, ?, ?, ?, ?)\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "02b377663c3f1f43d204b80943819aca581a9f95c871f337019ce745299d6ed7"
+}

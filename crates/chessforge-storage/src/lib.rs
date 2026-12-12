@@ -5,6 +5,7 @@
 mod codes;
 mod error;
 mod players;
+mod rounds;
 mod settings;
 mod tournaments;
 
@@ -13,7 +14,7 @@ use std::path::Path;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
 pub use error::StorageError;
-pub use tournaments::NewEntryIds;
+pub use tournaments::ChangeContext;
 
 /// Migrations from the workspace's `migrations/` folder, embedded at compile time.
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");

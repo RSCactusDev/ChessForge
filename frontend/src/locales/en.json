@@ -209,7 +209,8 @@
         "title": "Title",
         "rating": "Rating",
         "club": "Club",
-        "actions": "Actions"
+        "actions": "Actions",
+        "status": "Status"
       }
     },
     "picker": {
@@ -244,6 +245,94 @@
       "dialogTitle": "Start the tournament?",
       "dialogDescription": "The player list, start numbers, time control, system, round order, bye points and tiebreaks will be fixed. This can't be undone.",
       "confirm": "Start"
+    }
+  },
+  "rounds": {
+    "title": "Rounds",
+    "round": "Round {{number}}",
+    "none": "No rounds yet. Pair round 1 to begin.",
+    "pair": "Pair round {{number}}",
+    "waitForClose": "Close the current round to pair the next one.",
+    "finished": "All rounds are closed. The tournament is finished.",
+    "status": {
+      "pending": "Not published",
+      "published": "Entering results",
+      "closed": "Closed"
+    },
+    "back": "Back to the tournament",
+    "previous": "Previous round",
+    "next": "Next round",
+    "columns": {
+      "board": "Board",
+      "white": "White",
+      "black": "Black",
+      "result": "Result",
+      "points": "Pts",
+      "actions": "Actions"
+    },
+    "bye": "Bye: {{name}} ({{points}})",
+    "result": {
+      "whiteWin": "White wins",
+      "draw": "Draw",
+      "blackWin": "Black wins",
+      "whiteForfeitWin": "White wins by forfeit",
+      "blackForfeitWin": "Black wins by forfeit",
+      "doubleForfeit": "Both lose by forfeit"
+    },
+    "pending": {
+      "hint": "Check the pairings, then publish. Board order and colors can be changed until then.",
+      "moveUp": "Move board {{board}} up",
+      "moveDown": "Move board {{board}} down",
+      "swap": "Swap colors on board {{board}}",
+      "swapTitle": "Swap colors?",
+      "swapDescription": "{{white}} will play Black and {{black}} White. This breaks the color balance of the Berger tables.",
+      "swapConfirm": "Swap colors",
+      "publish": "Publish round",
+      "publishTitle": "Publish round {{number}}?",
+      "publishDescription": "After publishing, board order and colors can't be changed.",
+      "publishConfirm": "Publish"
+    },
+    "published": {
+      "shortcuts": "Select a board and type: 1 = 1-0, 5 or = = ½-½, 0 = 0-1, + = +/-, - = -/+, Backspace clears.",
+      "missing_one": "{{count}} result missing",
+      "missing_other": "{{count}} results missing",
+      "complete": "All results entered.",
+      "resultFor": "Result on board {{board}}",
+      "setByWithdrawal": "Set by withdrawal",
+      "notPlayed": "Not played",
+      "close": "Close round",
+      "closeTitle": "Close round {{number}}?",
+      "closeDescription": "Results become final. After closing, a result can only be changed with a correction and a reason.",
+      "closeConfirm": "Close round"
+    },
+    "closed": {
+      "correct": "Correct board {{board}}",
+      "was": "was {{result}}",
+      "corrections": "Corrections",
+      "correctionLine": "Board {{board}}: {{previous}} → {{corrected}}. {{reason}}"
+    },
+    "correction": {
+      "title": "Correct board {{board}}",
+      "description": "The round is closed. The original result is kept, and the correction is recorded with its reason and time.",
+      "current": "Current result: {{result}}",
+      "corrected": "Corrected result",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. the result slip was read wrongly",
+      "save": "Save correction"
+    },
+    "withdraw": {
+      "action": "Withdraw {{name}}",
+      "title": "Withdraw {{name}}?",
+      "description": "The player stops playing from their next game without a result. This can't be undone.",
+      "annul": "Annul all their games",
+      "annulHint": "Their games are left out of standings and tiebreaks. Games already played stay on record.",
+      "forfeit": "Forfeit remaining games",
+      "forfeitHint": "Games already played stand. Every remaining game is lost by forfeit (+/- for the opponent).",
+      "suggested": "FIDE guideline for this case",
+      "confirm": "Withdraw player",
+      "withdrawn": "Withdrawn",
+      "withdrawnAnnul": "Withdrawn, games annulled",
+      "withdrawnForfeit": "Withdrawn, remaining games forfeited"
     }
   }
 }

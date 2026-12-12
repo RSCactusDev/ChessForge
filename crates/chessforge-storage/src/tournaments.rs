@@ -16,18 +16,25 @@ use crate::codes::{
     tiebreak_code, tiebreak_from_code, time_control_code, time_control_from_code, title_code,
     title_from_code,
 };
-use crate::{Storage, StorageError};
+use crate::{Storage, StorageError, rounds};
 
-/// Hands out IDs for new tournament player entries while a change is being made.
-pub struct NewEntryIds {
-    next: i64,
+/// What a change to a tournament may need: IDs for new player entries and the
+/// current time.
+pub struct ChangeContext {
+    pub(crate) next: i64,
+    pub(crate) now: chessforge_domain::UtcTimestamp,
 }
 
-impl NewEntryIds {
+impl ChangeContext {
     pub fn allocate(&mut self) -> TournamentPlayerId {
         let id = TournamentPlayerId(self.next);
         self.next += 1;
         id
+    }
+
+    /// The time of this change, in UTC (e.g. for a correction).
+    pub fn now(&self) -> chessforge_domain::UtcTimestamp {
+        self.now.clone()
     }
 }
 
@@ -186,15 +193,16 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
     .map(|e| e.into_entry(invalid))
     .collect::<Result<Vec<_>, _>>()?;
 
+    let (rounds, withdrawals) = rounds::load(conn, id).await?;
+
     Tournament::from_parts(TournamentParts {
         id,
         settings,
         status: status_from_code(&row.status).ok_or_else(invalid)?,
         players,
         seeding,
-        // Rounds and withdrawals are stored from the next part on.
-        rounds: Vec::new(),
-        withdrawals: Vec::new(),
+        rounds,
+        withdrawals,
     })
     .map_err(|_| invalid())
 }
@@ -330,7 +338,7 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
             _ => StorageError::Database(err),
         })?;
     }
-    Ok(())
+    rounds::save(conn, t).await
 }
 
 impl Storage {
@@ -402,7 +410,7 @@ impl Storage {
     pub async fn update_tournament<T, E>(
         &self,
         id: TournamentId,
-        change: impl FnOnce(&mut Tournament, &mut NewEntryIds) -> Result<T, E>,
+        change: impl FnOnce(&mut Tournament, &mut ChangeContext) -> Result<T, E>,
     ) -> Result<(T, Tournament), E>
     where
         E: From<StorageError>,
@@ -415,7 +423,8 @@ impl Storage {
         .fetch_one(&mut *tx)
         .await
         .map_err(StorageError::from)?;
-        let result = change(&mut tournament, &mut NewEntryIds { next })?;
+        let now = rounds::now(&mut tx).await?;
+        let result = change(&mut tournament, &mut ChangeContext { next, now })?;
         save(&mut tx, &tournament).await?;
         tx.commit().await.map_err(StorageError::from)?;
         Ok((result, tournament))

@@ -1,5 +1,5 @@
 use chessforge_domain::{
-    PlayerId, SeedingRequest, SettingsInput, Tournament, TournamentId, TournamentPlayerId,
+    PlayerId, SeedingRequest, SettingsInput, TournamentDetails, TournamentId, TournamentPlayerId,
     TournamentSettings, TournamentSummary,
 };
 use tauri::State;
@@ -20,8 +20,8 @@ pub async fn list_tournaments(
 pub async fn get_tournament(
     state: State<'_, AppState>,
     id: TournamentId,
-) -> Result<Tournament, ErrorCode> {
-    Ok(state.storage.tournament(id).await?)
+) -> Result<TournamentDetails, ErrorCode> {
+    Ok(state.storage.tournament(id).await?.details())
 }
 
 /// Creates a draft tournament.
@@ -29,9 +29,9 @@ pub async fn get_tournament(
 pub async fn create_tournament(
     state: State<'_, AppState>,
     input: SettingsInput,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let settings = TournamentSettings::new(input)?;
-    Ok(state.storage.create_tournament(&settings).await?)
+    Ok(state.storage.create_tournament(&settings).await?.details())
 }
 
 /// Changes a tournament's settings (after the start, only name, place, dates and
@@ -41,13 +41,13 @@ pub async fn update_tournament_settings(
     state: State<'_, AppState>,
     id: TournamentId,
     input: SettingsInput,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let settings = TournamentSettings::new(input)?;
     let (_, t) = state
         .storage
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.update_settings(settings)?))
         .await?;
-    Ok(t)
+    Ok(t.details())
 }
 
 /// Deletes a tournament. Only drafts can be deleted.
@@ -66,7 +66,7 @@ pub async fn add_tournament_players(
     state: State<'_, AppState>,
     id: TournamentId,
     player_ids: Vec<PlayerId>,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let mut players = Vec::with_capacity(player_ids.len());
     for player_id in player_ids {
         let player = state
@@ -85,7 +85,7 @@ pub async fn add_tournament_players(
             Ok::<_, ErrorCode>(())
         })
         .await?;
-    Ok(t)
+    Ok(t.details())
 }
 
 /// Removes a player from a draft tournament.
@@ -94,12 +94,12 @@ pub async fn remove_tournament_player(
     state: State<'_, AppState>,
     id: TournamentId,
     player: TournamentPlayerId,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
         .storage
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.remove_player(player)?))
         .await?;
-    Ok(t)
+    Ok(t.details())
 }
 
 /// Assigns start numbers: by rating, by random draw (the seed comes from the
@@ -109,14 +109,14 @@ pub async fn assign_start_numbers(
     state: State<'_, AppState>,
     id: TournamentId,
     request: SeedingRequest,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
         .storage
         .update_tournament(id, |t, _| {
             Ok::<_, ErrorCode>(t.assign_start_numbers(request)?)
         })
         .await?;
-    Ok(t)
+    Ok(t.details())
 }
 
 /// Starts the tournament: the player list and fixed settings can't change after this.
@@ -124,10 +124,10 @@ pub async fn assign_start_numbers(
 pub async fn start_tournament(
     state: State<'_, AppState>,
     id: TournamentId,
-) -> Result<Tournament, ErrorCode> {
+) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
         .storage
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.start()?))
         .await?;
-    Ok(t)
+    Ok(t.details())
 }

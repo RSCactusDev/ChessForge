@@ -929,6 +929,60 @@ mod tests {
 
     // ---- Loading ----
 
+    // ---- Round details ----
+
+    #[test]
+    fn round_details_show_boards_scores_and_missing_results() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        add_berger_4(&mut t, 2);
+        t.publish_round(2).unwrap();
+        t.set_result(2, 2, Some(BlackWin)).unwrap();
+
+        let d = t.round_details(2).unwrap();
+        assert_eq!(d.status, RoundStatus::Published);
+        assert_eq!(d.missing_results, 1);
+        assert_eq!((d.boards[0].white, d.boards[0].black), (id(4), id(3)));
+        assert_eq!(d.boards[1].result, Some(BlackWin));
+        let score = |n| {
+            d.scores_before
+                .iter()
+                .find(|s| s.player == id(n))
+                .map(|s| s.points.half_points())
+        };
+        // Round 1: 1-4 1-0, 2-3 ½-½.
+        assert_eq!(
+            (score(1), score(2), score(3), score(4)),
+            (Some(2), Some(1), Some(1), Some(0))
+        );
+        assert_eq!(
+            t.round_details(3).unwrap_err(),
+            TournamentError::RoundNotFound
+        );
+    }
+
+    #[test]
+    fn round_details_show_corrections_and_withdrawals() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        t.correct_result(1, 1, BlackWin, "Wrong slip", ts())
+            .unwrap();
+        let d = t.round_details(1).unwrap();
+        assert_eq!(d.boards[0].result, Some(BlackWin));
+        assert_eq!(d.boards[0].original, Some(WhiteWin));
+        assert_eq!(d.boards[1].original, None);
+        assert_eq!(d.corrections.len(), 1);
+
+        add_berger_4(&mut t, 2);
+        t.withdraw(id(3), WithdrawalTreatment::Annul).unwrap();
+        let d = t.round_details(2).unwrap();
+        // Board 1 is 4-3: not played; board 2 is 1-2: still to be played.
+        assert!(d.boards[0].not_played && d.boards[0].set_by_withdrawal);
+        assert!(!d.boards[1].not_played && !d.boards[1].set_by_withdrawal);
+        assert_eq!(d.missing_results, 1);
+        assert!(d.scores_before.iter().all(|s| s.player != id(3)));
+    }
+
     #[test]
     fn from_parts_checks_round_numbering() {
         let t = started(4, PairingSystem::SingleRoundRobin);

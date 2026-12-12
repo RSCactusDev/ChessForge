@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   commands,
+  type GameResult,
   type PlayerId,
   type SeedingRequest,
   type SettingsInput_Deserialize as SettingsInput,
-  type Tournament_Serialize as Tournament,
+  type TournamentDetails_Serialize as Tournament,
   type TournamentId,
   type TournamentPlayerId,
+  type WithdrawalTreatment,
 } from "@/lib/bindings";
 
 const listKey = ["tournaments"] as const;
 const tournamentKey = (id: TournamentId) => ["tournaments", id] as const;
+const roundsKey = (id: TournamentId) => ["tournaments", id, "rounds"] as const;
+const roundKey = (id: TournamentId, round: number) => [...roundsKey(id), round] as const;
 
 export function useTournaments() {
   return useQuery({ queryKey: listKey, queryFn: () => commands.listTournaments() });
@@ -18,6 +22,22 @@ export function useTournaments() {
 
 export function useTournament(id: TournamentId) {
   return useQuery({ queryKey: tournamentKey(id), queryFn: () => commands.getTournament(id) });
+}
+
+export function useRound(id: TournamentId, round: number) {
+  return useQuery({
+    queryKey: roundKey(id, round),
+    queryFn: () => commands.getRound(id, round),
+  });
+}
+
+export function useWithdrawalSuggestion(id: TournamentId, player: TournamentPlayerId | null) {
+  return useQuery({
+    queryKey: [...tournamentKey(id), "withdrawalSuggestion", player],
+    queryFn: () => commands.suggestWithdrawalTreatment(id, player ?? 0),
+    enabled: player !== null,
+    gcTime: 0,
+  });
 }
 
 /** A change that returns the updated tournament: cache it and refresh the list. */
@@ -28,6 +48,7 @@ function useTournamentChange<A>(run: (args: A) => Promise<Tournament>) {
     onSuccess: (tournament) => {
       queryClient.setQueryData(tournamentKey(tournament.id), tournament);
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: roundsKey(tournament.id) });
     },
   });
 }
@@ -60,3 +81,37 @@ export function useDeleteTournament() {
     },
   });
 }
+
+export const usePairNextRound = (id: TournamentId) =>
+  useTournamentChange((_: undefined) => commands.pairNextRound(id));
+
+export const useMoveBoard = (id: TournamentId, round: number) =>
+  useTournamentChange(({ from, to }: { from: number; to: number }) =>
+    commands.moveBoard(id, round, from, to),
+  );
+
+export const useSwapColors = (id: TournamentId, round: number) =>
+  useTournamentChange((board: number) => commands.swapColors(id, round, board));
+
+export const usePublishRound = (id: TournamentId, round: number) =>
+  useTournamentChange((_: undefined) => commands.publishRound(id, round));
+
+export const useSetResult = (id: TournamentId, round: number) =>
+  useTournamentChange(({ board, result }: { board: number; result: GameResult | null }) =>
+    commands.setResult(id, round, board, result),
+  );
+
+export const useCloseRound = (id: TournamentId, round: number) =>
+  useTournamentChange((_: undefined) => commands.closeRound(id, round));
+
+export const useCorrectResult = (id: TournamentId, round: number) =>
+  useTournamentChange(
+    ({ board, corrected, reason }: { board: number; corrected: GameResult; reason: string }) =>
+      commands.correctResult(id, round, board, corrected, reason),
+  );
+
+export const useWithdrawPlayer = (id: TournamentId) =>
+  useTournamentChange(
+    ({ player, treatment }: { player: TournamentPlayerId; treatment: WithdrawalTreatment }) =>
+      commands.withdrawPlayer(id, player, treatment),
+  );

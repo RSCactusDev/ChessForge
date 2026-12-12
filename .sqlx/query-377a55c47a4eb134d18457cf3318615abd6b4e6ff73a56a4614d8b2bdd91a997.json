@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM games WHERE round_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "377a55c47a4eb134d18457cf3318615abd6b4e6ff73a56a4614d8b2bdd91a997"
+}

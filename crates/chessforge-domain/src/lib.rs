@@ -12,6 +12,7 @@ mod player;
 mod rating;
 mod result;
 mod round;
+mod round_view;
 mod score;
 mod seeding;
 mod settings;
@@ -35,6 +36,7 @@ pub use rating::{
 };
 pub use result::{ByePoints, Color, GameResult, Outcome};
 pub use round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment};
+pub use round_view::{BoardState, PlayerScore, RoundDetails, TournamentDetails};
 pub use score::Points;
 pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{

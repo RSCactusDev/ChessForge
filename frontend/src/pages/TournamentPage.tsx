@@ -8,9 +8,11 @@ import { useLanguage } from "@/features/settings/queries";
 import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { EntriesTable } from "@/features/tournaments/components/EntriesTable";
+import { RoundsStrip } from "@/features/tournaments/components/RoundsStrip";
 import { SeedingSection } from "@/features/tournaments/components/SeedingSection";
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
 import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
+import { WithdrawDialog } from "@/features/tournaments/components/WithdrawDialog";
 import { formatDateRange } from "@/features/tournaments/lib";
 import {
   useDeleteTournament,
@@ -18,7 +20,10 @@ import {
   useStartTournament,
   useTournament,
 } from "@/features/tournaments/queries";
-import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import type {
+  TournamentDetails_Serialize as Tournament,
+  TournamentPlayer_Serialize as TournamentPlayer,
+} from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 
@@ -57,6 +62,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
   const [dialog, setDialog] = useState<"settings" | "add" | "start" | "delete" | null>(null);
+  const [withdrawing, setWithdrawing] = useState<TournamentPlayer | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
   const { settings } = tournament;
@@ -124,9 +130,13 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
             timeControl={settings.timeControl}
             onRemove={draft ? (player) => remove.mutate(player) : undefined}
             removing={remove.isPending}
+            withdrawals={draft ? undefined : tournament.withdrawals}
+            onWithdraw={tournament.status === "started" ? setWithdrawing : undefined}
           />
         )}
       </section>
+
+      {!draft && <RoundsStrip tournament={tournament} />}
 
       <SeedingSection tournament={tournament} />
 
@@ -152,6 +162,11 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         </div>
       )}
 
+      <WithdrawDialog
+        tournament={tournament.id}
+        player={withdrawing}
+        onClose={() => setWithdrawing(null)}
+      />
       <TournamentSettingsDialog
         open={dialog === "settings"}
         tournament={tournament}

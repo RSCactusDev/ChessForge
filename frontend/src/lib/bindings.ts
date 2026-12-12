@@ -22,27 +22,49 @@ export const commands = {
 	/** All tournaments, newest first. */
 	listTournaments: (options?: InvokeOptions) => __TAURI_INVOKE<TournamentSummary_Serialize[]>("list_tournaments", undefined, options),
 	/** One tournament with its players. */
-	getTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("get_tournament", { id }, options),
+	getTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("get_tournament", { id }, options),
 	/** Creates a draft tournament. */
-	createTournament: (input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("create_tournament", { input }, options),
+	createTournament: (input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("create_tournament", { input }, options),
 	/**
 	 * Changes a tournament's settings (after the start, only name, place, dates and
 	 * time-control text).
 	 */
-	updateTournamentSettings: (id: TournamentId, input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("update_tournament_settings", { id, input }, options),
+	updateTournamentSettings: (id: TournamentId, input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("update_tournament_settings", { id, input }, options),
 	/** Deletes a tournament. Only drafts can be deleted. */
 	deleteTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_tournament", { id }, options),
 	/** Enters players from the shared list (Draft only), all or none. */
-	addTournamentPlayers: (id: TournamentId, playerIds: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("add_tournament_players", { id, playerIds }, options),
+	addTournamentPlayers: (id: TournamentId, playerIds: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("add_tournament_players", { id, playerIds }, options),
 	/** Removes a player from a draft tournament. */
-	removeTournamentPlayer: (id: TournamentId, player: TournamentPlayerId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("remove_tournament_player", { id, player }, options),
+	removeTournamentPlayer: (id: TournamentId, player: TournamentPlayerId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("remove_tournament_player", { id, player }, options),
 	/**
 	 * Assigns start numbers: by rating, by random draw (the seed comes from the
 	 * frontend and is recorded) or as entered.
 	 */
-	assignStartNumbers: (id: TournamentId, request: SeedingRequest, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("assign_start_numbers", { id, request }, options),
+	assignStartNumbers: (id: TournamentId, request: SeedingRequest, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("assign_start_numbers", { id, request }, options),
 	/** Starts the tournament: the player list and fixed settings can't change after this. */
-	startTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("start_tournament", { id }, options),
+	startTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("start_tournament", { id }, options),
+	/** Pairs the next round from the start numbers (Berger tables). It starts as pending. */
+	pairNextRound: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("pair_next_round", { id }, options),
+	/** Moves a game to another board (pending rounds only). */
+	moveBoard: (id: TournamentId, round: number, from: number, to: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("move_board", { id, round, from, to }, options),
+	/** Swaps the colors of a game (pending rounds only). */
+	swapColors: (id: TournamentId, round: number, board: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("swap_colors", { id, round, board }, options),
+	/** Publishes a round: pairings are final and results can be entered. */
+	publishRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("publish_round", { id, round }, options),
+	/** Enters (or clears, with `null`) a result in a published round. */
+	setResult: (id: TournamentId, round: number, board: number, result: GameResult | null, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_result", { id, round, board, result }, options),
+	/** Closes a round once every game has a result. Its results become final. */
+	closeRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("close_round", { id, round }, options),
+	/** Corrects a result in a closed round, recording the reason and the time (UTC). */
+	correctResult: (id: TournamentId, round: number, board: number, corrected: GameResult, reason: string, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("correct_result", { id, round, board, corrected, reason }, options),
+	/** Records a player's withdrawal, with the treatment the arbiter chose. */
+	withdrawPlayer: (id: TournamentId, player: TournamentPlayerId, treatment: WithdrawalTreatment, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("withdraw_player", { id, player, treatment }, options),
+	/** FIDE's guideline for a withdrawal, shown to the arbiter as a hint. */
+	suggestWithdrawalTreatment: (id: TournamentId, player: TournamentPlayerId, options?: InvokeOptions) => __TAURI_INVOKE<WithdrawalTreatment>("suggest_withdrawal_treatment", { id, player }, options),
+	/** One round with its boards, scores before it and missing results. */
+	getRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<RoundDetails_Serialize>("get_round", { id, round }, options),
+	/** Standings after a closed round (`null`: after the last closed round). */
+	getStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Standings_Serialize>("get_standings", { id, afterRound }, options),
 };
 
 /** Built-in Tauri events */
@@ -84,6 +106,41 @@ export const tauriEvents = {
 /* Types */
 /**  Errors from the app itself and storage. */
 export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound";
+
+/**  One board of a round. */
+export type BoardState = BoardState_Serialize | BoardState_Deserialize;
+
+/**  One board of a round. */
+export type BoardState_Deserialize = {
+	/**  1-based. */
+	board: number,
+	white: TournamentPlayerId,
+	black: TournamentPlayerId,
+	/**  The result that counts (corrections applied). */
+	result?: GameResult | null,
+	/**  The result entered before the round closed, if a correction changed it. */
+	original?: GameResult | null,
+	/**  The result comes from a withdrawal and can't be entered by hand. */
+	setByWithdrawal: boolean,
+	/**  Not played: a player withdrew with their games annulled. Needs no result. */
+	notPlayed: boolean,
+};
+
+/**  One board of a round. */
+export type BoardState_Serialize = {
+	/**  1-based. */
+	board: number,
+	white: TournamentPlayerId,
+	black: TournamentPlayerId,
+	/**  The result that counts (corrections applied). */
+	result: GameResult | null,
+	/**  The result entered before the round closed, if a correction changed it. */
+	original: GameResult | null,
+	/**  The result comes from a withdrawal and can't be entered by hand. */
+	setByWithdrawal: boolean,
+	/**  Not played: a player withdrew with their games annulled. Needs no result. */
+	notPlayed: boolean,
+};
 
 /**
  *  Points a player gets for a bye (sitting out a round when the player count is odd).
@@ -262,6 +319,12 @@ export type PlayerInput_Serialize = {
 	sex: Sex | null,
 };
 
+/**  A player's score before a round. */
+export type PlayerScore = {
+	player: TournamentPlayerId,
+	points: Points,
+};
+
 /**  A player in the shared player database. */
 export type Player_Deserialize = {
 	id: PlayerId,
@@ -273,6 +336,13 @@ export type Player_Serialize = {
 	id: PlayerId,
 	details: PlayerDetails_Serialize,
 };
+
+/**
+ *  A score in **half-points**: `Points::from_half_points(7)` is 3½ points.
+ * 
+ *  Scores are never floats. Serialized as the half-point count (an integer).
+ */
+export type Points = number;
 
 /**
  *  An Elo rating.
@@ -301,6 +371,47 @@ export type Ratings_Serialize = {
 
 /**  One round of a tournament. */
 export type Round = Round_Serialize | Round_Deserialize;
+
+/**  A round with everything its screen shows. */
+export type RoundDetails = RoundDetails_Serialize | RoundDetails_Deserialize;
+
+/**  A round with everything its screen shows. */
+export type RoundDetails_Deserialize = {
+	number: number,
+	status: RoundStatus,
+	boards: BoardState_Deserialize[],
+	bye?: TournamentPlayerId | null,
+	/**  What the bye scores in this tournament. */
+	byePoints: Points,
+	/**  In the order they were made. */
+	corrections: Correction[],
+	/**
+	 *  Scores after the previous round, for ranked players (players whose games
+	 *  are annulled have no score).
+	 */
+	scoresBefore: PlayerScore[],
+	/**  Games that still need a result before the round can close. */
+	missingResults: number,
+};
+
+/**  A round with everything its screen shows. */
+export type RoundDetails_Serialize = {
+	number: number,
+	status: RoundStatus,
+	boards: BoardState_Serialize[],
+	bye: TournamentPlayerId | null,
+	/**  What the bye scores in this tournament. */
+	byePoints: Points,
+	/**  In the order they were made. */
+	corrections: Correction[],
+	/**
+	 *  Scores after the previous round, for ranked players (players whose games
+	 *  are annulled have no score).
+	 */
+	scoresBefore: PlayerScore[],
+	/**  Games that still need a result before the round can close. */
+	missingResults: number,
+};
 
 export type RoundStatus = 
 /**  Paired but not published: board order and colors can still be changed. */
@@ -390,6 +501,60 @@ export type SettingsInput_Serialize = {
 
 export type Sex = "male" | "female";
 
+/**  A player's line in the standings. */
+export type Standing = Standing_Serialize | Standing_Deserialize;
+
+/**  A player's line in the standings. */
+export type Standing_Deserialize = {
+	player: TournamentPlayerId,
+	/**
+	 *  1-based place. Players still tied after every tiebreak share it:
+	 *  `place` 3 with `place_to` 4 is shown as `3–4`.
+	 */
+	place: number,
+	/**  Equal to `place` when the place isn't shared. */
+	placeTo: number,
+	points: Points,
+	tiebreaks: TiebreakScore_Deserialize[],
+};
+
+/**  A player's line in the standings. */
+export type Standing_Serialize = {
+	player: TournamentPlayerId,
+	/**
+	 *  1-based place. Players still tied after every tiebreak share it:
+	 *  `place` 3 with `place_to` 4 is shown as `3–4`.
+	 */
+	place: number,
+	/**  Equal to `place` when the place isn't shared. */
+	placeTo: number,
+	points: Points,
+	tiebreaks: TiebreakScore_Serialize[],
+};
+
+/**  Standings after a round. */
+export type Standings = Standings_Serialize | Standings_Deserialize;
+
+/**  Standings after a round. */
+export type Standings_Deserialize = {
+	/**  The last round counted; 0 before any round is closed. */
+	afterRound: number,
+	/**  Best first. Players sharing a place are listed by start number. */
+	ranked: Standing_Deserialize[],
+	/**  Players withdrawn with their games annulled: not ranked, listed below. */
+	annulled: TournamentPlayerId[],
+};
+
+/**  Standings after a round. */
+export type Standings_Serialize = {
+	/**  The last round counted; 0 before any round is closed. */
+	afterRound: number,
+	/**  Best first. Players sharing a place are listed by start number. */
+	ranked: Standing_Serialize[],
+	/**  Players withdrawn with their games annulled: not ranked, listed below. */
+	annulled: TournamentPlayerId[],
+};
+
 /**  A player's start number (1-based). In round-robin it picks their row in the Berger table. */
 export type StartNumber = number;
 
@@ -412,6 +577,41 @@ export type Tiebreak =
 /**  Tiebreaks in the order they're applied. No tiebreak appears twice; may be empty. */
 export type TiebreakOrder = Tiebreak[];
 
+/**  One tiebreak's value for a player, in the tournament's tiebreak order. */
+export type TiebreakScore = TiebreakScore_Serialize | TiebreakScore_Deserialize;
+
+/**  One tiebreak's value for a player, in the tournament's tiebreak order. */
+export type TiebreakScore_Deserialize = {
+	tiebreak: Tiebreak,
+	/**
+	 *  `None` for direct encounter when the player wasn't in a tie it could be applied
+	 *  to (not tied on points, or the tied players haven't all met yet).
+	 */
+	value?: TiebreakValue | null,
+};
+
+/**  One tiebreak's value for a player, in the tournament's tiebreak order. */
+export type TiebreakScore_Serialize = {
+	tiebreak: Tiebreak,
+	/**
+	 *  `None` for direct encounter when the player wasn't in a tie it could be applied
+	 *  to (not tied on points, or the tied players haven't all met yet).
+	 */
+	value: TiebreakValue | null,
+};
+
+/**  A tiebreak value. Each tiebreak always uses the same unit. */
+export type TiebreakValue = 
+/**  In half-points, like scores. Used by Koya. */
+{ unit: "points"; value: Points } | 
+/**
+ *  In quarter-points: 259 is 64¾. Used by Sonneborn-Berger and direct encounter
+ *  (which averages a pair's two games in double round-robin).
+ */
+{ unit: "quarterPoints"; value: number } | 
+/**  A count. Used by WIN and WON. */
+{ unit: "count"; value: number };
+
 /**  Time-control category. Selects which FIDE rating the tournament uses. */
 export type TimeControl = "standard" | "rapid" | "blitz";
 
@@ -423,6 +623,25 @@ export type Title = "GM" | "IM" | "FM" | "CM" | "WGM" | "WIM" | "WFM" | "WCM";
  *  Fields are private so the rules below can't be bypassed.
  */
 export type Tournament = Tournament_Serialize | Tournament_Deserialize;
+
+/**  A tournament with its progress, as the app shows it. */
+export type TournamentDetails = TournamentDetails_Serialize | TournamentDetails_Deserialize;
+
+/**  A tournament with its progress, as the app shows it. */
+export type TournamentDetails_Deserialize = {
+	/**  How many rounds the tournament has (0 before players are entered). */
+	roundCount: number,
+	/**  The round that can be paired now, if any. */
+	nextRound?: number | null,
+} & Tournament_Deserialize;
+
+/**  A tournament with its progress, as the app shows it. */
+export type TournamentDetails_Serialize = {
+	/**  How many rounds the tournament has (0 before players are entered). */
+	roundCount: number,
+	/**  The round that can be paired now, if any. */
+	nextRound: number | null,
+} & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */
 export type TournamentError = "notDraft" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 

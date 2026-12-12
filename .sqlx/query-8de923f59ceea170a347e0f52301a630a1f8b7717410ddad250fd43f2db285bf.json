@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT player_id, treatment, from_round FROM withdrawals WHERE tournament_id = ? ORDER BY rowid",
+  "describe": {
+    "columns": [
+      {
+        "name": "player_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "withdrawals",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "name": "treatment",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "withdrawals",
+            "name": "treatment"
+          }
+        }
+      },
+      {
+        "name": "from_round",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "withdrawals",
+            "name": "from_round"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8de923f59ceea170a347e0f52301a630a1f8b7717410ddad250fd43f2db285bf"
+}

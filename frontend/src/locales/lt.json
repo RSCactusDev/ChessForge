@@ -211,7 +211,8 @@
         "title": "Titulas",
         "rating": "Reitingas",
         "club": "Klubas",
-        "actions": "Veiksmai"
+        "actions": "Veiksmai",
+        "status": "Būsena"
       }
     },
     "picker": {
@@ -247,6 +248,95 @@
       "dialogTitle": "Pradėti turnyrą?",
       "dialogDescription": "Žaidėjų sąrašas, starto numeriai, laiko kontrolė, sistema, ratų tvarka, taškai už laisvą ratą ir papildomi rodikliai bus užfiksuoti. To atšaukti negalima.",
       "confirm": "Pradėti"
+    }
+  },
+  "rounds": {
+    "title": "Ratai",
+    "round": "{{number}} ratas",
+    "none": "Ratų dar nėra. Suporuokite 1 ratą.",
+    "pair": "Poruoti {{number}} ratą",
+    "waitForClose": "Norėdami poruoti kitą ratą, uždarykite dabartinį.",
+    "finished": "Visi ratai uždaryti. Turnyras baigtas.",
+    "status": {
+      "pending": "Nepaskelbtas",
+      "published": "Vedami rezultatai",
+      "closed": "Uždarytas"
+    },
+    "back": "Atgal į turnyrą",
+    "previous": "Ankstesnis ratas",
+    "next": "Kitas ratas",
+    "columns": {
+      "board": "Lenta",
+      "white": "Baltieji",
+      "black": "Juodieji",
+      "result": "Rezultatas",
+      "points": "Tšk.",
+      "actions": "Veiksmai"
+    },
+    "bye": "Laisvas ratas: {{name}} ({{points}})",
+    "result": {
+      "whiteWin": "Laimi baltieji",
+      "draw": "Lygiosios",
+      "blackWin": "Laimi juodieji",
+      "whiteForfeitWin": "Baltieji laimi be žaidimo",
+      "blackForfeitWin": "Juodieji laimi be žaidimo",
+      "doubleForfeit": "Abu pralaimi be žaidimo"
+    },
+    "pending": {
+      "hint": "Patikrinkite poravimą ir paskelbkite. Iki tol galima keisti lentų tvarką ir spalvas.",
+      "moveUp": "Perkelti {{board}} lentą aukščiau",
+      "moveDown": "Perkelti {{board}} lentą žemiau",
+      "swap": "Sukeisti spalvas {{board}} lentoje",
+      "swapTitle": "Sukeisti spalvas?",
+      "swapDescription": "{{white}} žais juodaisiais, o {{black}} – baltaisiais. Tai pažeidžia Bergerio lentelių spalvų balansą.",
+      "swapConfirm": "Sukeisti spalvas",
+      "publish": "Paskelbti ratą",
+      "publishTitle": "Paskelbti {{number}} ratą?",
+      "publishDescription": "Paskelbus lentų tvarkos ir spalvų keisti nebus galima.",
+      "publishConfirm": "Paskelbti"
+    },
+    "published": {
+      "shortcuts": "Pasirinkite lentą ir spauskite: 1 = 1-0, 5 arba = = ½-½, 0 = 0-1, + = +/-, - = -/+, Backspace išvalo.",
+      "missing_one": "Trūksta {{count}} rezultato",
+      "missing_few": "Trūksta {{count}} rezultatų",
+      "missing_many": "Trūksta {{count}} rezultatų",
+      "complete": "Visi rezultatai įvesti.",
+      "resultFor": "{{board}} lentos rezultatas",
+      "setByWithdrawal": "Nustatė pasitraukimas",
+      "notPlayed": "Nežaista",
+      "close": "Uždaryti ratą",
+      "closeTitle": "Uždaryti {{number}} ratą?",
+      "closeDescription": "Rezultatai taps galutiniai. Uždarius rezultatą galima pakeisti tik pataisymu su priežastimi.",
+      "closeConfirm": "Uždaryti ratą"
+    },
+    "closed": {
+      "correct": "Taisyti {{board}} lentą",
+      "was": "buvo {{result}}",
+      "corrections": "Pataisymai",
+      "correctionLine": "{{board}} lenta: {{previous}} → {{corrected}}. {{reason}}"
+    },
+    "correction": {
+      "title": "Taisyti {{board}} lentą",
+      "description": "Ratas uždarytas. Pradinis rezultatas išsaugomas, o pataisymas įrašomas su priežastimi ir laiku.",
+      "current": "Dabartinis rezultatas: {{result}}",
+      "corrected": "Pataisytas rezultatas",
+      "reason": "Priežastis",
+      "reasonPlaceholder": "pvz., neteisingai perskaitytas rezultato lapelis",
+      "save": "Išsaugoti pataisymą"
+    },
+    "withdraw": {
+      "action": "{{name}} pasitraukia",
+      "title": "{{name}} pasitraukia?",
+      "description": "Žaidėjas nebežais nuo kitos partijos be rezultato. To atšaukti negalima.",
+      "annul": "Anuliuoti visas jo partijas",
+      "annulHint": "Jo partijos neskaičiuojamos turnyrinėje lentelėje ir papildomuose rodikliuose. Sužaistos partijos lieka įrašuose.",
+      "forfeit": "Likusias partijas pralaimi be žaidimo",
+      "forfeitHint": "Sužaistos partijos lieka. Visas likusias jis pralaimi be žaidimo (+/- varžovui).",
+      "suggested": "FIDE rekomendacija šiuo atveju",
+      "confirm": "Patvirtinti pasitraukimą",
+      "withdrawn": "Pasitraukė",
+      "withdrawnAnnul": "Pasitraukė, partijos anuliuotos",
+      "withdrawnForfeit": "Pasitraukė, likusios partijos pralaimėtos be žaidimo"
     }
   }
 }
