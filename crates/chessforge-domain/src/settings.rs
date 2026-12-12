@@ -90,7 +90,7 @@ pub struct TiebreakOrder(Vec<Tiebreak>);
 
 impl TiebreakOrder {
     /// Default order for round-robin.
-    /// PROVISIONAL: awaiting the arbiter's confirmation (spec open question Q2).
+    /// Confirmed by the club's arbiter (spec §7).
     pub fn round_robin_default() -> Self {
         TiebreakOrder(vec![
             Tiebreak::DirectEncounter,

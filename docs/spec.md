@@ -135,8 +135,7 @@ Available tiebreaks (arbiter picks which and in what order, per tournament):
 Definitions follow the FIDE Tiebreak Regulations (Handbook C.07), including how forfeits and byes
 are treated. Each tiebreak gets a reference test.
 
-**Default order (proposal):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
-*Open question Q2.*
+**Default order (decided 2026-12-12):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
 
 **Remaining ties:** players still tied after all tiebreaks share the place, shown as e.g. `3–4`.
 
@@ -181,7 +180,7 @@ Scores display half-points as `½` (e.g. `3½`).
 ## 11. Open questions
 
 - ~~Q1 — Manual pairing edits~~ — decided, see §5.3.
-- **Q2 — Default tiebreak order** for round-robin: is the proposed order right?
+- ~~Q2 — Default tiebreak order~~ — decided, see §7.
 - ~~Q3 — Unrated players~~ — decided, see §8.
 - **Q4 — Byes and tiebreaks:** for Sonneborn-Berger and Koya, confirm we follow C.07's treatment
   of unplayed games (virtual opponent) exactly.
