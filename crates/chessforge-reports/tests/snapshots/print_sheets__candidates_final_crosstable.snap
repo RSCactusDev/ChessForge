@@ -1,0 +1,13 @@
+---
+source: crates/chessforge-reports/tests/print_sheets.rs
+expression: "render_crosstable(&chessforge_reports::crosstable(&t, None).unwrap())"
+---
+After round 14 of 14, 2 game(s) per pair
+1     1 GM Sindarov, Javokhir (2745)  xx ½½ 1½ 1½ 1½ ½½ 11 1½ | 10    - 64¾ 6 4
+2     6 GM Giri, Anish (2753)         ½½ xx ½1 ½½ ½½ ½1 01 1½ | 8½    - 56½ 4 3½
+3     4 GM Caruana, Fabiano (2795)    0½ ½0 xx 1½ 10 1½ ½½ ½1 | 7½    - 48 4 2½
+4     7 GM Wei, Yi (2754)             0½ ½½ 0½ xx ½½ ½½ ½½ 11 | 7     - 44¾ 2 2
+5     5 GM Nakamura, Hikaru (2810)    0½ ½½ 01 ½½ xx ½½ ½½ ½½ | 6½    - 44½ 1 3½
+6     2 GM Bluebaum, Matthias (2698)  ½½ ½0 0½ ½½ ½½ xx ½½ ½½ | 6     ½ 42 0 3
+7     3 GM Praggnanandhaa, R (2741)   00 10 ½½ ½½ ½½ ½½ xx ½½ | 6     ½ 40 1 3
+8     8 GM Esipenko, Andrey (2698)    0½ 0½ ½0 00 ½½ ½½ ½½ xx | 4½    - 31½ 0 1½

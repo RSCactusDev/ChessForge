@@ -74,6 +74,12 @@ export const commands = {
 	 * Allowed at any time: it only changes the rating estimate.
 	 */
 	setKFactor: (id: TournamentId, player: TournamentPlayerId, kFactor: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_k_factor", { id, player, kFactor }, options),
+	printPairings: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<PairingsSheet_Serialize>("print_pairings", { id, round }, options),
+	printResultSlips: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<ResultSlips_Serialize>("print_result_slips", { id, round }, options),
+	/** `after_round`: `null` = after the last closed round. */
+	printStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound }, options),
+	/** `after_round`: `null` = after the last closed round. */
+	printCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CrosstableSheet_Serialize>("print_crosstable", { id, afterRound }, options),
 };
 
 /** Built-in Tauri events */
@@ -151,6 +157,25 @@ export type BoardState_Serialize = {
 	notPlayed: boolean,
 };
 
+/**  The player with a bye in a round. */
+export type ByeLine = ByeLine_Serialize | ByeLine_Deserialize;
+
+/**  The player with a bye in a round. */
+export type ByeLine_Deserialize = {
+	player: PrintPlayer_Deserialize,
+	pointsBefore?: Points | null,
+	/**  What the bye scores. */
+	byePoints: Points,
+};
+
+/**  The player with a bye in a round. */
+export type ByeLine_Serialize = {
+	player: PrintPlayer_Serialize,
+	pointsBefore: Points | null,
+	/**  What the bye scores. */
+	byePoints: Points,
+};
+
 /**
  *  Points a player gets for a bye (sitting out a round when the player count is odd).
  *  Set per tournament.
@@ -178,6 +203,49 @@ export type CrossGame = {
 	/**  Points the row player scored. */
 	points: Points,
 	/**  Decided by forfeit (shown as `+` or `-`), not over the board. */
+	forfeit: boolean,
+};
+
+/**  A crosstable row. */
+export type CrossLine = CrossLine_Serialize | CrossLine_Deserialize;
+
+/**  A crosstable row. */
+export type CrossLine_Deserialize = {
+	place: number,
+	placeTo: number,
+	player: PrintPlayer_Deserialize,
+	/**
+	 *  One cell per column (same order as rows), each with `games_per_pair` slots:
+	 *  slot 1 for the first cycle, slot 2 for the second. `None` = not played (yet).
+	 */
+	cells: ((CrossResult | null)[])[],
+	points: Points,
+	tiebreaks: (TiebreakValue | null)[],
+	/**  Rounds with a bye. */
+	byes: number[],
+};
+
+/**  A crosstable row. */
+export type CrossLine_Serialize = {
+	place: number,
+	placeTo: number,
+	player: PrintPlayer_Serialize,
+	/**
+	 *  One cell per column (same order as rows), each with `games_per_pair` slots:
+	 *  slot 1 for the first cycle, slot 2 for the second. `None` = not played (yet).
+	 */
+	cells: ((CrossResult | null)[])[],
+	points: Points,
+	tiebreaks: (TiebreakValue | null)[],
+	/**  Rounds with a bye. */
+	byes: number[],
+};
+
+/**  One game in a crosstable cell, from the row player's side. */
+export type CrossResult = {
+	round: number,
+	color: Color,
+	points: Points,
 	forfeit: boolean,
 };
 
@@ -211,6 +279,31 @@ export type CrosstableRow_Serialize = {
 	cells: CrossGame[][],
 	/**  Rounds in which the player had a bye. */
 	byes: number[],
+};
+
+/**  The crosstable after a round. */
+export type CrosstableSheet = CrosstableSheet_Serialize | CrosstableSheet_Deserialize;
+
+/**  The crosstable after a round. */
+export type CrosstableSheet_Deserialize = {
+	header: PrintHeader_Deserialize,
+	afterRound: number,
+	roundCount: number,
+	gamesPerPair: number,
+	tiebreaks: Tiebreak[],
+	lines: CrossLine_Deserialize[],
+	annulled: PrintPlayer_Deserialize[],
+};
+
+/**  The crosstable after a round. */
+export type CrosstableSheet_Serialize = {
+	header: PrintHeader_Serialize,
+	afterRound: number,
+	roundCount: number,
+	gamesPerPair: number,
+	tiebreaks: Tiebreak[],
+	lines: CrossLine_Serialize[],
+	annulled: PrintPlayer_Serialize[],
 };
 
 /**  The crosstable after a round. */
@@ -324,12 +417,70 @@ export type Language =
 /**  English. */
 "en";
 
+/**  One board on the pairings sheet. */
+export type PairingLine = PairingLine_Serialize | PairingLine_Deserialize;
+
+/**  One board on the pairings sheet. */
+export type PairingLine_Deserialize = {
+	board: number,
+	white: PrintPlayer_Deserialize,
+	/**  Score before the round (`None` for a player whose games are annulled). */
+	whitePoints?: Points | null,
+	black: PrintPlayer_Deserialize,
+	blackPoints?: Points | null,
+	/**  The result that counts (corrections applied), if any. */
+	result?: GameResult | null,
+	/**  Not played because of an annulled withdrawal. */
+	notPlayed: boolean,
+	/**  Decided in advance by a withdrawal (a forfeit known before the round). */
+	decidedByWithdrawal: boolean,
+};
+
+/**  One board on the pairings sheet. */
+export type PairingLine_Serialize = {
+	board: number,
+	white: PrintPlayer_Serialize,
+	/**  Score before the round (`None` for a player whose games are annulled). */
+	whitePoints: Points | null,
+	black: PrintPlayer_Serialize,
+	blackPoints: Points | null,
+	/**  The result that counts (corrections applied), if any. */
+	result: GameResult | null,
+	/**  Not played because of an annulled withdrawal. */
+	notPlayed: boolean,
+	/**  Decided in advance by a withdrawal (a forfeit known before the round). */
+	decidedByWithdrawal: boolean,
+};
+
 /**  How pairings are made. Swiss will be added here later. */
 export type PairingSystem = 
 /**  Everyone plays everyone once. */
 "singleRoundRobin" | 
 /**  Everyone plays everyone twice, once with each color. */
 "doubleRoundRobin";
+
+/**  Round pairings. */
+export type PairingsSheet = PairingsSheet_Serialize | PairingsSheet_Deserialize;
+
+/**  Round pairings. */
+export type PairingsSheet_Deserialize = {
+	header: PrintHeader_Deserialize,
+	round: number,
+	roundCount: number,
+	status: RoundStatus,
+	boards: PairingLine_Deserialize[],
+	bye?: ByeLine_Deserialize | null,
+};
+
+/**  Round pairings. */
+export type PairingsSheet_Serialize = {
+	header: PrintHeader_Serialize,
+	round: number,
+	roundCount: number,
+	status: RoundStatus,
+	boards: PairingLine_Serialize[],
+	bye: ByeLine_Serialize | null,
+};
 
 /**  A player in the shared player database. */
 export type Player = Player_Serialize | Player_Deserialize;
@@ -422,6 +573,56 @@ export type Player_Serialize = {
  *  Scores are never floats. Serialized as the half-point count (an integer).
  */
 export type Points = number;
+
+/**  The header every printout carries. */
+export type PrintHeader = PrintHeader_Serialize | PrintHeader_Deserialize;
+
+/**  The header every printout carries. */
+export type PrintHeader_Deserialize = {
+	name: string,
+	place?: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	timeControlText?: string | null,
+};
+
+/**  The header every printout carries. */
+export type PrintHeader_Serialize = {
+	name: string,
+	place: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	timeControlText: string | null,
+};
+
+/**  A player as printed. */
+export type PrintPlayer = PrintPlayer_Serialize | PrintPlayer_Deserialize;
+
+/**  A player as printed. */
+export type PrintPlayer_Deserialize = {
+	id: TournamentPlayerId,
+	startNumber?: number | null,
+	title?: Title | null,
+	surname: string,
+	firstName: string,
+	/**  The rating for the tournament's time control. */
+	rating?: Rating | null,
+	club?: string | null,
+};
+
+/**  A player as printed. */
+export type PrintPlayer_Serialize = {
+	id: TournamentPlayerId,
+	startNumber: number | null,
+	title: Title | null,
+	surname: string,
+	firstName: string,
+	/**  The rating for the tournament's time control. */
+	rating: Rating | null,
+	club: string | null,
+};
 
 /**  One rated game in a player's rating calculation. */
 export type RatedGame = RatedGame_Serialize | RatedGame_Deserialize;
@@ -548,6 +749,40 @@ export type Ratings_Serialize = {
 	standard: Rating | null,
 	rapid: Rating | null,
 	blitz: Rating | null,
+};
+
+/**  One slip: a board for the players to fill in and sign. */
+export type ResultSlip = ResultSlip_Serialize | ResultSlip_Deserialize;
+
+/**  One slip: a board for the players to fill in and sign. */
+export type ResultSlip_Deserialize = {
+	board: number,
+	white: PrintPlayer_Deserialize,
+	black: PrintPlayer_Deserialize,
+};
+
+/**  One slip: a board for the players to fill in and sign. */
+export type ResultSlip_Serialize = {
+	board: number,
+	white: PrintPlayer_Serialize,
+	black: PrintPlayer_Serialize,
+};
+
+/**  Result slips for a round: one per game to be played. */
+export type ResultSlips = ResultSlips_Serialize | ResultSlips_Deserialize;
+
+/**  Result slips for a round: one per game to be played. */
+export type ResultSlips_Deserialize = {
+	header: PrintHeader_Deserialize,
+	round: number,
+	slips: ResultSlip_Deserialize[],
+};
+
+/**  Result slips for a round: one per game to be played. */
+export type ResultSlips_Serialize = {
+	header: PrintHeader_Serialize,
+	round: number,
+	slips: ResultSlip_Serialize[],
 };
 
 /**  One round of a tournament. */
@@ -685,6 +920,37 @@ export type Sex = "male" | "female";
 /**  A player's line in the standings. */
 export type Standing = Standing_Serialize | Standing_Deserialize;
 
+/**  A line of the standings. */
+export type StandingLine = StandingLine_Serialize | StandingLine_Deserialize;
+
+/**  A line of the standings. */
+export type StandingLine_Deserialize = {
+	place: number,
+	placeTo: number,
+	player: PrintPlayer_Deserialize,
+	points: Points,
+	/**  In the tournament's tiebreak order; `None` where a tiebreak doesn't apply. */
+	tiebreaks: (TiebreakValue | null)[],
+	/**  Withdrawn with remaining games forfeited (still ranked). */
+	withdrawn: boolean,
+	/**  Rating change estimate (`None` for unrated players). */
+	ratingChange?: number | null,
+};
+
+/**  A line of the standings. */
+export type StandingLine_Serialize = {
+	place: number,
+	placeTo: number,
+	player: PrintPlayer_Serialize,
+	points: Points,
+	/**  In the tournament's tiebreak order; `None` where a tiebreak doesn't apply. */
+	tiebreaks: (TiebreakValue | null)[],
+	/**  Withdrawn with remaining games forfeited (still ranked). */
+	withdrawn: boolean,
+	/**  Rating change estimate (`None` for unrated players). */
+	ratingChange: number | null,
+};
+
 /**  A player's line in the standings. */
 export type Standing_Deserialize = {
 	player: TournamentPlayerId,
@@ -715,6 +981,31 @@ export type Standing_Serialize = {
 
 /**  Standings after a round. */
 export type Standings = Standings_Serialize | Standings_Deserialize;
+
+/**  Standings after a round. */
+export type StandingsSheet = StandingsSheet_Serialize | StandingsSheet_Deserialize;
+
+/**  Standings after a round. */
+export type StandingsSheet_Deserialize = {
+	header: PrintHeader_Deserialize,
+	afterRound: number,
+	roundCount: number,
+	tiebreaks: Tiebreak[],
+	lines: StandingLine_Deserialize[],
+	/**  Withdrawn with games annulled: not ranked. */
+	annulled: PrintPlayer_Deserialize[],
+};
+
+/**  Standings after a round. */
+export type StandingsSheet_Serialize = {
+	header: PrintHeader_Serialize,
+	afterRound: number,
+	roundCount: number,
+	tiebreaks: Tiebreak[],
+	lines: StandingLine_Serialize[],
+	/**  Withdrawn with games annulled: not ranked. */
+	annulled: PrintPlayer_Serialize[],
+};
 
 /**  Standings after a round. */
 export type Standings_Deserialize = {

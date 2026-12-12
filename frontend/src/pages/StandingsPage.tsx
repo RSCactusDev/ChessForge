@@ -7,6 +7,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
+import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
@@ -76,6 +77,13 @@ function Standings({ tournament }: { tournament: Tournament }) {
         <h1 className="font-semibold text-2xl">{t("standings.title")}</h1>
         <div className="flex flex-wrap items-end gap-4">
           <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
+          <PrintButton
+            // Remounted per view, so the dialog preselects the printout on screen.
+            key={view}
+            tournament={tournament.id}
+            kinds={view === "table" ? ["standings", "crosstable"] : ["crosstable", "standings"]}
+            defaults={{ round: afterRound, results: false, ratingChange: showChange }}
+          />
           <ToggleGroup
             type="single"
             variant="outline"

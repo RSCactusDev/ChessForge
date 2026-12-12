@@ -1,0 +1,517 @@
+//! Printout data, checked as plain-text renderings (insta snapshots).
+//!
+//! The 2026 Candidates (fixtures/candidates-2026) is the reference event: its
+//! pairings and final table can be compared with chess-results by eye.
+
+// Test code: unwrap is allowed here (see CLAUDE.md).
+#![allow(clippy::unwrap_used)]
+
+use std::fs;
+
+use chessforge_domain::{
+    BoardPairing, ByePoints, GameResult, PairingSystem, Player, PlayerDetails, PlayerId,
+    PlayerInput, Points, RoundPairings, SeededPlayer, SeedingRequest, SettingsInput, StartNumber,
+    Tiebreak, TiebreakValue, TimeControl, Title, Tournament, TournamentId, TournamentPlayerId,
+    TournamentSettings, WithdrawalTreatment,
+};
+use chessforge_reports::{CrosstableSheet, PairingsSheet, PrintPlayer, StandingsSheet};
+
+// ---- Building tournaments ----
+
+fn tid(n: u16) -> TournamentPlayerId {
+    TournamentPlayerId(i64::from(n) * 10)
+}
+
+struct Entry {
+    surname: String,
+    first_name: String,
+    title: Option<Title>,
+    rating: Option<u16>,
+}
+
+/// Rounds as (white, black, result) by start number, with the bye.
+type Rounds = Vec<(Vec<(u16, u16, Option<GameResult>)>, Option<u16>)>;
+
+fn started(settings: SettingsInput, entries: &[Entry]) -> Tournament {
+    let mut t = Tournament::new(TournamentId(1), TournamentSettings::new(settings).unwrap());
+    for (n, e) in (1u16..).zip(entries) {
+        let details = PlayerDetails::new(PlayerInput {
+            surname: e.surname.clone(),
+            first_name: e.first_name.clone(),
+            title: e.title,
+            standard_rating: e.rating,
+            ..Default::default()
+        })
+        .unwrap();
+        t.add_player(
+            tid(n),
+            &Player {
+                id: PlayerId(i64::from(n)),
+                details,
+            },
+        )
+        .unwrap();
+    }
+    let n = u16::try_from(entries.len()).unwrap();
+    let numbers = (1..=n)
+        .map(|i| SeededPlayer {
+            id: tid(i),
+            start_number: StartNumber::new(i).unwrap(),
+        })
+        .collect();
+    t.assign_start_numbers(SeedingRequest::Manual { numbers })
+        .unwrap();
+    t.start().unwrap();
+    t
+}
+
+/// Pairs, publishes and fills in each round; closes all but `open` last ones.
+fn play(t: &mut Tournament, rounds: &Rounds, open: usize) {
+    for (i, (games, bye)) in rounds.iter().enumerate() {
+        let number = u16::try_from(i + 1).unwrap();
+        t.add_round(RoundPairings {
+            games: games
+                .iter()
+                .map(|&(w, b, _)| BoardPairing {
+                    white: tid(w),
+                    black: tid(b),
+                })
+                .collect(),
+            bye: bye.map(tid),
+        })
+        .unwrap();
+        t.publish_round(number).unwrap();
+        for (board, &(_, _, result)) in (1u16..).zip(games) {
+            if result.is_some()
+                && t.round(number)
+                    .unwrap()
+                    .game(board)
+                    .unwrap()
+                    .result
+                    .is_none()
+            {
+                t.set_result(number, board, result).unwrap();
+            }
+        }
+        if i + open < rounds.len() {
+            t.close_round(number).unwrap();
+        }
+    }
+}
+
+fn settings(name: &str, system: PairingSystem) -> SettingsInput {
+    SettingsInput {
+        name: name.into(),
+        place: None,
+        start_date: "2026-03-29".parse().unwrap(),
+        end_date: "2026-04-15".parse().unwrap(),
+        time_control: TimeControl::Standard,
+        time_control_text: Some("120 min / 40 moves + 30 min + 30 s".into()),
+        pairing_system: system,
+        double_round_robin_order: Default::default(),
+        bye_points: ByePoints::One,
+        tiebreaks: vec![
+            Tiebreak::DirectEncounter,
+            Tiebreak::SonnebornBerger,
+            Tiebreak::Wins,
+            Tiebreak::Koya,
+        ],
+    }
+}
+
+fn result(text: &str) -> GameResult {
+    match text {
+        "1-0" => GameResult::WhiteWin,
+        "½-½" => GameResult::Draw,
+        "0-1" => GameResult::BlackWin,
+        other => panic!("unexpected result {other}"),
+    }
+}
+
+/// The 2026 Candidates, all 14 rounds played and closed.
+fn candidates() -> Tournament {
+    let text = fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/candidates-2026/candidates-2026.txt"
+    ))
+    .unwrap();
+    let mut entries = Vec::new();
+    let mut rounds: Rounds = Vec::new();
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("player ") {
+            let f: Vec<&str> = rest.split(" | ").collect();
+            let (surname, first_name) = f[2].split_once(", ").unwrap();
+            entries.push(Entry {
+                surname: surname.into(),
+                first_name: first_name.into(),
+                title: (f[1] == "GM").then_some(Title::GM),
+                rating: Some(f[5].parse().unwrap()),
+            });
+        } else if let Some(rest) = line.strip_prefix("round ") {
+            let (_, games) = rest.split_once(": ").unwrap();
+            let games = games
+                .split(", ")
+                .map(|g| {
+                    let (pair, r) = g.split_once(' ').unwrap();
+                    let (w, b) = pair.split_once('-').unwrap();
+                    (w.parse().unwrap(), b.parse().unwrap(), Some(result(r)))
+                })
+                .collect();
+            rounds.push((games, None));
+        }
+    }
+    let mut t = started(
+        SettingsInput {
+            name: "FIDE Candidates Tournament 2026".into(),
+            place: Some("Paphos".into()),
+            double_round_robin_order: chessforge_domain::DoubleRoundRobinOrder::PlainBerger,
+            ..settings("", PairingSystem::DoubleRoundRobin)
+        },
+        &entries,
+    );
+    play(&mut t, &rounds, 0);
+    t
+}
+
+// ---- Rendering as text ----
+
+fn half(p: Points) -> String {
+    let h = p.half_points();
+    match (h / 2, h % 2) {
+        (0, 1) => "½".into(),
+        (w, 1) => format!("{w}½"),
+        (w, _) => w.to_string(),
+    }
+}
+
+fn value(v: Option<TiebreakValue>) -> String {
+    match v {
+        None => "-".into(),
+        Some(TiebreakValue::Points(p)) => half(p),
+        Some(TiebreakValue::QuarterPoints(q)) => {
+            let fraction = ["", "¼", "½", "¾"][usize::try_from(q % 4).unwrap()];
+            if q / 4 == 0 && !fraction.is_empty() {
+                fraction.into()
+            } else {
+                format!("{}{fraction}", q / 4)
+            }
+        }
+        Some(TiebreakValue::Count(c)) => c.to_string(),
+    }
+}
+
+fn name(p: &PrintPlayer) -> String {
+    let title = p.title.map(|t| format!("{t:?} ")).unwrap_or_default();
+    let rating = p
+        .rating
+        .map(|r| format!(" ({})", r.get()))
+        .unwrap_or_default();
+    format!(
+        "{:>2} {title}{}, {}{rating}",
+        p.start_number.unwrap_or(0),
+        p.surname,
+        p.first_name
+    )
+}
+
+fn place(from: u16, to: u16) -> String {
+    if from == to {
+        from.to_string()
+    } else {
+        format!("{from}-{to}")
+    }
+}
+
+fn render_pairings(s: &PairingsSheet) -> String {
+    let h = &s.header;
+    let mut out = format!(
+        "{} | {} | {} to {} | {}\nRound {} of {} ({:?})\n",
+        h.name,
+        h.place.as_deref().unwrap_or("-"),
+        h.start_date,
+        h.end_date,
+        h.time_control_text.as_deref().unwrap_or("-"),
+        s.round,
+        s.round_count,
+        s.status
+    );
+    for b in &s.boards {
+        let pts = |p: Option<Points>| p.map_or("-".into(), half);
+        let result = if b.not_played {
+            "not played".into()
+        } else {
+            b.result.map_or("".into(), |r| r.notation().to_string())
+        };
+        out.push_str(&format!(
+            "{:>2}. {:<36} [{}]  {:^10}  [{}] {}\n",
+            b.board,
+            name(&b.white),
+            pts(b.white_points),
+            result,
+            pts(b.black_points),
+            name(&b.black)
+        ));
+    }
+    if let Some(bye) = &s.bye {
+        out.push_str(&format!(
+            "Bye: {} [{}] +{}\n",
+            name(&bye.player),
+            bye.points_before.map_or("-".into(), half),
+            half(bye.bye_points)
+        ));
+    }
+    out
+}
+
+fn render_standings(s: &StandingsSheet) -> String {
+    let mut out = format!("After round {} of {}\n", s.after_round, s.round_count);
+    out.push_str(&format!(
+        "Pl   Player                               Pts   {:?}\n",
+        s.tiebreaks
+    ));
+    for l in &s.lines {
+        let tbs: Vec<String> = l.tiebreaks.iter().map(|&v| value(v)).collect();
+        out.push_str(&format!(
+            "{:<4} {:<36} {:<5} {}  Δ{}{}\n",
+            place(l.place, l.place_to),
+            name(&l.player),
+            half(l.points),
+            tbs.join(" "),
+            l.rating_change.map_or("-".into(), |c| format!("{c:+}")),
+            if l.withdrawn { "  (withdrawn)" } else { "" }
+        ));
+    }
+    for p in &s.annulled {
+        out.push_str(&format!("Annulled: {}\n", name(p)));
+    }
+    out
+}
+
+fn render_crosstable(s: &CrosstableSheet) -> String {
+    let mut out = format!(
+        "After round {} of {}, {} game(s) per pair\n",
+        s.after_round, s.round_count, s.games_per_pair
+    );
+    for (r, l) in s.lines.iter().enumerate() {
+        let cells: Vec<String> = l
+            .cells
+            .iter()
+            .enumerate()
+            .map(|(c, slots)| {
+                if c == r {
+                    return "x".repeat(slots.len());
+                }
+                slots
+                    .iter()
+                    .map(|g| match g {
+                        None => ".".into(),
+                        Some(g) if g.forfeit => {
+                            (if g.points.half_points() > 0 { "+" } else { "-" }).into()
+                        }
+                        Some(g) => half(g.points),
+                    })
+                    .collect::<Vec<String>>()
+                    .join("")
+            })
+            .collect();
+        let tbs: Vec<String> = l.tiebreaks.iter().map(|&v| value(v)).collect();
+        out.push_str(&format!(
+            "{:<4} {:<32} {} | {:<5} {}{}\n",
+            place(l.place, l.place_to),
+            name(&l.player),
+            cells.join(" "),
+            half(l.points),
+            tbs.join(" "),
+            if l.byes.is_empty() {
+                String::new()
+            } else {
+                format!("  bye {:?}", l.byes)
+            }
+        ));
+    }
+    for p in &s.annulled {
+        out.push_str(&format!("Annulled: {}\n", name(p)));
+    }
+    out
+}
+
+// ---- Candidates 2026 ----
+
+#[test]
+fn candidates_round_1_pairings() {
+    let t = candidates();
+    insta::assert_snapshot!(render_pairings(
+        &chessforge_reports::pairings(&t, 1).unwrap()
+    ));
+}
+
+#[test]
+fn candidates_round_14_pairings_show_scores_before_the_round() {
+    let t = candidates();
+    insta::assert_snapshot!(render_pairings(
+        &chessforge_reports::pairings(&t, 14).unwrap()
+    ));
+}
+
+#[test]
+fn candidates_final_standings() {
+    let t = candidates();
+    insta::assert_snapshot!(render_standings(
+        &chessforge_reports::standings(&t, None).unwrap()
+    ));
+}
+
+#[test]
+fn candidates_final_crosstable() {
+    let t = candidates();
+    insta::assert_snapshot!(render_crosstable(
+        &chessforge_reports::crosstable(&t, None).unwrap()
+    ));
+}
+
+#[test]
+fn candidates_crosstable_after_round_9_fills_only_the_first_cycle_and_one_more_round() {
+    let t = candidates();
+    let sheet = chessforge_reports::crosstable(&t, Some(9)).unwrap();
+    assert_eq!(sheet.after_round, 9);
+    // 7 first-cycle games + 2 second-cycle games (rounds 8 and 9) per player.
+    for line in &sheet.lines {
+        let games = line.cells.iter().flatten().flatten().count();
+        assert_eq!(games, 9, "{}", line.player.surname);
+        let second = line.cells.iter().filter(|c| c[1].is_some()).count();
+        assert_eq!(second, 2, "{}", line.player.surname);
+    }
+}
+
+#[test]
+fn slips_cover_every_board_to_be_played() {
+    let t = candidates();
+    let slips = chessforge_reports::result_slips(&t, 3).unwrap();
+    assert_eq!(slips.slips.len(), 4);
+    assert_eq!(slips.slips[0].white.surname, "Bluebaum");
+    assert_eq!(slips.slips[0].black.surname, "Esipenko");
+}
+
+// ---- A small club event: byes, withdrawals, Lithuanian names ----
+
+/// 5 players (one unrated), single round-robin, Berger table for 5; player 5
+/// withdraws with games annulled after round 2, player 4 with forfeits after round 3.
+fn club_event() -> Tournament {
+    let names = [
+        ("Žemaitytė", "Ūla", Some(Title::WFM), Some(2105)),
+        ("Čiurlionis", "Ąžuolas", None, Some(1987)),
+        ("Šėmė", "Įeva", None, Some(1840)),
+        ("Ėrikas", "Jonas", None, None),
+        ("Petraitis", "Petras", None, Some(1650)),
+    ];
+    let entries: Vec<Entry> = names
+        .iter()
+        .map(|&(s, f, title, rating)| Entry {
+            surname: s.into(),
+            first_name: f.into(),
+            title,
+            rating,
+        })
+        .collect();
+    let mut t = started(
+        SettingsInput {
+            name: "Vilniaus žiemos taurė – ąčęėįšųūž".into(),
+            place: Some("Šiauliai".into()),
+            start_date: "2026-12-05".parse().unwrap(),
+            end_date: "2026-12-06".parse().unwrap(),
+            time_control_text: Some("15 min + 10 s".into()),
+            ..settings("", PairingSystem::SingleRoundRobin)
+        },
+        &entries,
+    );
+    use GameResult::*;
+    // Berger table for 5 players (6 with the dummy: meeting 6 is a bye).
+    let rounds: Rounds = vec![
+        (vec![(2, 5, Some(Draw)), (3, 4, Some(WhiteWin))], Some(1)),
+        (
+            vec![(1, 5, Some(WhiteWin)), (4, 2, Some(BlackWin))],
+            Some(3),
+        ),
+        (vec![(2, 1, Some(Draw)), (5, 3, None)], Some(4)),
+        (vec![(1, 3, Some(Draw)), (4, 5, None)], Some(2)),
+        (vec![(3, 2, None), (4, 1, None)], Some(5)),
+    ];
+    play(&mut t, &rounds[..2].to_vec(), 0);
+    t.withdraw(tid(5), WithdrawalTreatment::Annul).unwrap();
+    play_more(&mut t, &rounds, 2, 3);
+    t.withdraw(tid(4), WithdrawalTreatment::ForfeitRemaining)
+        .unwrap();
+    play_more(&mut t, &rounds, 3, 5);
+    t
+}
+
+/// Plays rounds `from..to` (0-based) of `rounds`; the tournament's last round stays open.
+fn play_more(t: &mut Tournament, rounds: &Rounds, from: usize, to: usize) {
+    for i in from..to {
+        let (games, bye) = &rounds[i];
+        let number = u16::try_from(i + 1).unwrap();
+        t.add_round(RoundPairings {
+            games: games
+                .iter()
+                .map(|&(w, b, _)| BoardPairing {
+                    white: tid(w),
+                    black: tid(b),
+                })
+                .collect(),
+            bye: bye.map(tid),
+        })
+        .unwrap();
+        t.publish_round(number).unwrap();
+        for (board, &(_, _, result)) in (1u16..).zip(games) {
+            let game = t.round(number).unwrap().game(board).unwrap().clone();
+            if let (Some(result), false) = (result, t.set_by_withdrawal(number, &game)) {
+                t.set_result(number, board, Some(result)).unwrap();
+            }
+        }
+        if i + 1 < rounds.len() {
+            t.close_round(number).unwrap();
+        }
+    }
+}
+
+#[test]
+fn club_event_printouts() {
+    let t = club_event();
+    let mut text = String::new();
+    for round in [1, 3, 5] {
+        text.push_str(&render_pairings(
+            &chessforge_reports::pairings(&t, round).unwrap(),
+        ));
+        text.push('\n');
+    }
+    text.push_str(&render_standings(
+        &chessforge_reports::standings(&t, None).unwrap(),
+    ));
+    text.push('\n');
+    text.push_str(&render_crosstable(
+        &chessforge_reports::crosstable(&t, None).unwrap(),
+    ));
+    insta::assert_snapshot!(text);
+}
+
+#[test]
+fn club_event_slips_skip_games_decided_by_withdrawal() {
+    let t = club_event();
+    // Round 5: 3-2 is to be played; 4-1 is forfeited by the withdrawn player 4.
+    let slips = chessforge_reports::result_slips(&t, 5).unwrap();
+    let boards: Vec<(String, String)> = slips
+        .slips
+        .iter()
+        .map(|s| (s.white.surname.clone(), s.black.surname.clone()))
+        .collect();
+    assert_eq!(boards, [("Šėmė".to_string(), "Čiurlionis".to_string())]);
+    assert_eq!(slips.header.name, "Vilniaus žiemos taurė – ąčęėįšųūž");
+}
+
+#[test]
+fn errors_for_missing_or_open_rounds() {
+    let t = club_event();
+    assert!(chessforge_reports::pairings(&t, 9).is_err());
+    assert!(chessforge_reports::standings(&t, Some(5)).is_err()); // round 5 is open
+    assert!(chessforge_reports::crosstable(&t, Some(9)).is_err());
+}

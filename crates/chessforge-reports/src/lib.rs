@@ -1,1 +1,376 @@
-//! Data for print views and reports.
+//! Data for print views: everything each printout shows, with players, scores and
+//! results filled in. Language-neutral: the frontend translates labels and formats
+//! numbers and dates in the printout's language.
+
+use chessforge_domain::{
+    Color, Date, GameResult, Points, Rating, RoundStatus, Tiebreak, TiebreakValue, TimeControl,
+    Title, Tournament, TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment,
+};
+use serde::Serialize;
+
+/// The header every printout carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PrintHeader {
+    pub name: String,
+    pub place: Option<String>,
+    pub start_date: Date,
+    pub end_date: Date,
+    pub time_control: TimeControl,
+    pub time_control_text: Option<String>,
+}
+
+/// A player as printed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PrintPlayer {
+    pub id: TournamentPlayerId,
+    pub start_number: Option<u16>,
+    pub title: Option<Title>,
+    pub surname: String,
+    pub first_name: String,
+    /// The rating for the tournament's time control.
+    pub rating: Option<Rating>,
+    pub club: Option<String>,
+}
+
+/// One board on the pairings sheet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PairingLine {
+    pub board: u16,
+    pub white: PrintPlayer,
+    /// Score before the round (`None` for a player whose games are annulled).
+    pub white_points: Option<Points>,
+    pub black: PrintPlayer,
+    pub black_points: Option<Points>,
+    /// The result that counts (corrections applied), if any.
+    pub result: Option<GameResult>,
+    /// Not played because of an annulled withdrawal.
+    pub not_played: bool,
+    /// Decided in advance by a withdrawal (a forfeit known before the round).
+    pub decided_by_withdrawal: bool,
+}
+
+/// The player with a bye in a round.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ByeLine {
+    pub player: PrintPlayer,
+    pub points_before: Option<Points>,
+    /// What the bye scores.
+    pub bye_points: Points,
+}
+
+/// Round pairings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PairingsSheet {
+    pub header: PrintHeader,
+    pub round: u16,
+    pub round_count: u16,
+    pub status: RoundStatus,
+    pub boards: Vec<PairingLine>,
+    pub bye: Option<ByeLine>,
+}
+
+/// One slip: a board for the players to fill in and sign.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ResultSlip {
+    pub board: u16,
+    pub white: PrintPlayer,
+    pub black: PrintPlayer,
+}
+
+/// Result slips for a round: one per game to be played.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ResultSlips {
+    pub header: PrintHeader,
+    pub round: u16,
+    pub slips: Vec<ResultSlip>,
+}
+
+/// A line of the standings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct StandingLine {
+    pub place: u16,
+    pub place_to: u16,
+    pub player: PrintPlayer,
+    pub points: Points,
+    /// In the tournament's tiebreak order; `None` where a tiebreak doesn't apply.
+    pub tiebreaks: Vec<Option<TiebreakValue>>,
+    /// Withdrawn with remaining games forfeited (still ranked).
+    pub withdrawn: bool,
+    /// Rating change estimate (`None` for unrated players).
+    pub rating_change: Option<i32>,
+}
+
+/// Standings after a round.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct StandingsSheet {
+    pub header: PrintHeader,
+    pub after_round: u16,
+    pub round_count: u16,
+    pub tiebreaks: Vec<Tiebreak>,
+    pub lines: Vec<StandingLine>,
+    /// Withdrawn with games annulled: not ranked.
+    pub annulled: Vec<PrintPlayer>,
+}
+
+/// One game in a crosstable cell, from the row player's side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct CrossResult {
+    pub round: u16,
+    pub color: Color,
+    pub points: Points,
+    pub forfeit: bool,
+}
+
+/// A crosstable row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct CrossLine {
+    pub place: u16,
+    pub place_to: u16,
+    pub player: PrintPlayer,
+    /// One cell per column (same order as rows), each with `games_per_pair` slots:
+    /// slot 1 for the first cycle, slot 2 for the second. `None` = not played (yet).
+    pub cells: Vec<Vec<Option<CrossResult>>>,
+    pub points: Points,
+    pub tiebreaks: Vec<Option<TiebreakValue>>,
+    /// Rounds with a bye.
+    pub byes: Vec<u16>,
+}
+
+/// The crosstable after a round.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct CrosstableSheet {
+    pub header: PrintHeader,
+    pub after_round: u16,
+    pub round_count: u16,
+    pub games_per_pair: u16,
+    pub tiebreaks: Vec<Tiebreak>,
+    pub lines: Vec<CrossLine>,
+    pub annulled: Vec<PrintPlayer>,
+}
+
+fn header(t: &Tournament) -> PrintHeader {
+    let s = t.settings();
+    PrintHeader {
+        name: s.name().to_owned(),
+        place: s.place().map(str::to_owned),
+        start_date: s.start_date(),
+        end_date: s.end_date(),
+        time_control: s.time_control(),
+        time_control_text: s.time_control_text().map(str::to_owned),
+    }
+}
+
+fn print_player(t: &Tournament, p: &TournamentPlayer) -> PrintPlayer {
+    PrintPlayer {
+        id: p.id,
+        start_number: p.start_number.map(|n| n.get()),
+        title: p.title,
+        surname: p.surname.clone(),
+        first_name: p.first_name.clone(),
+        rating: t.rating_of(p),
+        club: p.club.clone(),
+    }
+}
+
+fn player(t: &Tournament, id: TournamentPlayerId) -> Result<PrintPlayer, TournamentError> {
+    t.player(id)
+        .map(|p| print_player(t, p))
+        .ok_or(TournamentError::PlayerNotInTournament)
+}
+
+fn players(
+    t: &Tournament,
+    ids: &[TournamentPlayerId],
+) -> Result<Vec<PrintPlayer>, TournamentError> {
+    ids.iter().map(|&id| player(t, id)).collect()
+}
+
+/// Round pairings, with scores before the round and results so far.
+pub fn pairings(t: &Tournament, round: u16) -> Result<PairingsSheet, TournamentError> {
+    let details = t.round_details(round)?;
+    let score = |id: TournamentPlayerId| {
+        details
+            .scores_before
+            .iter()
+            .find(|s| s.player == id)
+            .map(|s| s.points)
+    };
+    let boards = details
+        .boards
+        .iter()
+        .map(|b| {
+            Ok(PairingLine {
+                board: b.board,
+                white: player(t, b.white)?,
+                white_points: score(b.white),
+                black: player(t, b.black)?,
+                black_points: score(b.black),
+                result: b.result,
+                not_played: b.not_played,
+                decided_by_withdrawal: b.set_by_withdrawal,
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
+    let bye = details
+        .bye
+        .map(|id| {
+            Ok::<_, TournamentError>(ByeLine {
+                player: player(t, id)?,
+                points_before: score(id),
+                bye_points: details.bye_points,
+            })
+        })
+        .transpose()?;
+    Ok(PairingsSheet {
+        header: header(t),
+        round,
+        round_count: t.round_count(),
+        status: details.status,
+        boards,
+        bye,
+    })
+}
+
+/// Result slips: one per game still to be played over the board (games decided by a
+/// withdrawal get none).
+pub fn result_slips(t: &Tournament, round: u16) -> Result<ResultSlips, TournamentError> {
+    let details = t.round_details(round)?;
+    let slips = details
+        .boards
+        .iter()
+        .filter(|b| !b.set_by_withdrawal && !b.not_played)
+        .map(|b| {
+            Ok(ResultSlip {
+                board: b.board,
+                white: player(t, b.white)?,
+                black: player(t, b.black)?,
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
+    Ok(ResultSlips {
+        header: header(t),
+        round,
+        slips,
+    })
+}
+
+fn forfeit_withdrawn(t: &Tournament, id: TournamentPlayerId) -> bool {
+    t.withdrawal_of(id)
+        .is_some_and(|w| w.treatment == WithdrawalTreatment::ForfeitRemaining)
+}
+
+/// Standings after a closed round (`None`: after the last closed round).
+pub fn standings(
+    t: &Tournament,
+    after_round: Option<u16>,
+) -> Result<StandingsSheet, TournamentError> {
+    let standings = match after_round {
+        Some(round) => t.standings_after(round)?,
+        None => t.standings()?,
+    };
+    let reports = t.rating_reports_after(standings.after_round)?;
+    let lines = standings
+        .ranked
+        .iter()
+        .map(|s| {
+            Ok(StandingLine {
+                place: s.place,
+                place_to: s.place_to,
+                player: player(t, s.player)?,
+                points: s.points,
+                tiebreaks: s.tiebreaks.iter().map(|tb| tb.value).collect(),
+                withdrawn: forfeit_withdrawn(t, s.player),
+                rating_change: reports
+                    .iter()
+                    .find(|r| r.player == s.player)
+                    .and_then(|r| r.change),
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
+    Ok(StandingsSheet {
+        header: header(t),
+        after_round: standings.after_round,
+        round_count: t.round_count(),
+        tiebreaks: t.settings().tiebreaks().as_slice().to_vec(),
+        lines,
+        annulled: players(t, &standings.annulled)?,
+    })
+}
+
+/// The crosstable after a closed round (`None`: after the last closed round).
+pub fn crosstable(
+    t: &Tournament,
+    after_round: Option<u16>,
+) -> Result<CrosstableSheet, TournamentError> {
+    let table = match after_round {
+        Some(round) => t.crosstable_after(round)?,
+        None => t.crosstable()?,
+    };
+    let slots = usize::from(table.games_per_pair.max(1));
+    let rounds_per_cycle = (t.round_count() / table.games_per_pair.max(1)).max(1);
+    let lines = table
+        .rows
+        .iter()
+        .map(|row| {
+            let cells = row
+                .cells
+                .iter()
+                .map(|games| {
+                    let mut cell = vec![None; slots];
+                    for g in games {
+                        let slot = usize::from((g.round - 1) / rounds_per_cycle).min(slots - 1);
+                        cell[slot] = Some(CrossResult {
+                            round: g.round,
+                            color: g.color,
+                            points: g.points,
+                            forfeit: g.forfeit,
+                        });
+                    }
+                    cell
+                })
+                .collect();
+            Ok(CrossLine {
+                place: row.standing.place,
+                place_to: row.standing.place_to,
+                player: player(t, row.standing.player)?,
+                cells,
+                points: row.standing.points,
+                tiebreaks: row.standing.tiebreaks.iter().map(|tb| tb.value).collect(),
+                byes: row.byes.clone(),
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
+    Ok(CrosstableSheet {
+        header: header(t),
+        after_round: table.after_round,
+        round_count: t.round_count(),
+        games_per_pair: table.games_per_pair,
+        tiebreaks: t.settings().tiebreaks().as_slice().to_vec(),
+        lines,
+        annulled: players(t, &table.annulled)?,
+    })
+}

@@ -1,6 +1,7 @@
 //! Tauri commands: validate input → call crates → return result. No business logic here.
 
 pub mod players;
+pub mod print;
 pub mod rounds;
 pub mod settings;
 pub mod tournaments;
@@ -46,6 +47,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::get_crosstable,
         rounds::get_rating_reports,
         rounds::set_k_factor,
+        print::print_pairings,
+        print::print_result_slips,
+        print::print_standings,
+        print::print_crosstable,
     ])
 }
 

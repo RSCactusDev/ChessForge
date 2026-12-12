@@ -16,6 +16,7 @@ tauri-build.workspace = true
 [dependencies]
 chessforge-domain = { workspace = true, features = ["specta"] }
 chessforge-pairing.workspace = true
+chessforge-reports = { workspace = true, features = ["specta"] }
 chessforge-storage.workspace = true
 serde.workspace = true
 thiserror.workspace = true

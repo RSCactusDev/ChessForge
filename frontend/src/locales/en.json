@@ -417,5 +417,62 @@
     },
     "showInStandings": "Show rating change",
     "changeColumn": "±Rtg"
+  },
+  "print": {
+    "button": "Print…",
+    "dialogTitle": "Print",
+    "dialogDescription": "Choose what to print and in which language. The print dialog can also save a PDF.",
+    "what": "Printout",
+    "language": "Language",
+    "open": "Open printout",
+    "print": "Print",
+    "back": "Back",
+    "landscapeHint": "This crosstable is wide, so it is set to print in landscape. If it comes out upright, choose landscape in the print dialog.",
+    "kinds": {
+      "pairings": "Round pairings",
+      "slips": "Result slips",
+      "standings": "Standings",
+      "crosstable": "Crosstable"
+    },
+    "withResults": "Include results",
+    "withRatingChange": "Include rating change",
+    "round": "Round {{number}}",
+    "roundOf": "Round {{number}} of {{count}}",
+    "standingsAfter": "Standings after round {{number}}",
+    "standingsFinal": "Final standings",
+    "standingsBefore": "Standings before round 1",
+    "crosstableAfter": "Crosstable after round {{number}}",
+    "crosstableFinal": "Final crosstable",
+    "columns": {
+      "board": "Bd.",
+      "startNumber": "No.",
+      "white": "White",
+      "black": "Black",
+      "result": "Result",
+      "points": "Pts",
+      "place": "Pl.",
+      "name": "Name",
+      "rating": "Rtg",
+      "club": "Club",
+      "ratingChange": "±Rtg"
+    },
+    "bye": "Bye",
+    "notPlayed": "not played",
+    "withdrawn": "withdrawn",
+    "annulled": "Withdrawn, games annulled (not ranked)",
+    "byeRounds": "bye: {{rounds}}",
+    "legend": "1 win, ½ draw, 0 loss, + / - forfeit. Shaded: played with Black.",
+    "printedAt": "Printed {{date}}",
+    "slip": {
+      "title": "Result slip",
+      "board": "Board {{board}}",
+      "white": "White",
+      "black": "Black",
+      "result": "Result (circle one)",
+      "signatures": "Signatures",
+      "whiteSignature": "White",
+      "blackSignature": "Black"
+    },
+    "noSlips": "No games to play in this round."
   }
 }

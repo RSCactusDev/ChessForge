@@ -387,6 +387,7 @@ version = "0.1.0"
 dependencies = [
  "chessforge-domain",
  "chessforge-pairing",
+ "chessforge-reports",
  "chessforge-storage",
  "serde",
  "serde_json",
@@ -422,6 +423,12 @@ dependencies = [
 [[package]]
 name = "chessforge-reports"
 version = "0.1.0"
+dependencies = [
+ "chessforge-domain",
+ "insta",
+ "serde",
+ "specta",
+]
 
 [[package]]
 name = "chessforge-storage"

@@ -60,3 +60,43 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* ---- Print views: always black on white, A4 ---- */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: white;
+    color: black;
+  }
+  .no-print {
+    display: none;
+  }
+}
+
+.print-sheet {
+  background: white;
+  color: black;
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+.print-sheet table {
+  border-collapse: collapse;
+}
+.print-sheet thead {
+  /* Repeat the column header on every printed page. */
+  display: table-header-group;
+}
+.print-sheet tr {
+  break-inside: avoid;
+}
+.print-page-break {
+  break-after: page;
+}

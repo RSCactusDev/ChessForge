@@ -422,5 +422,62 @@
     },
     "showInStandings": "Rodyti reitingo pokytį",
     "changeColumn": "±Rtg"
+  },
+  "print": {
+    "button": "Spausdinti…",
+    "dialogTitle": "Spausdinti",
+    "dialogDescription": "Pasirinkite, ką ir kokia kalba spausdinti. Spausdinimo lange galima išsaugoti ir PDF.",
+    "what": "Spaudinys",
+    "language": "Kalba",
+    "open": "Atidaryti spaudinį",
+    "print": "Spausdinti",
+    "back": "Atgal",
+    "landscapeHint": "Ši kryžminė lentelė plati, todėl spausdinama gulsčiame lape. Jei išspausdinama stačiai, spausdinimo lange pasirinkite gulsčią lapą.",
+    "kinds": {
+      "pairings": "Rato poros",
+      "slips": "Rezultatų lapeliai",
+      "standings": "Turnyrinė lentelė",
+      "crosstable": "Kryžminė lentelė"
+    },
+    "withResults": "Su rezultatais",
+    "withRatingChange": "Su reitingo pokyčiu",
+    "round": "{{number}} ratas",
+    "roundOf": "{{number}} ratas iš {{count}}",
+    "standingsAfter": "Turnyrinė lentelė po {{number}} rato",
+    "standingsFinal": "Galutinė turnyrinė lentelė",
+    "standingsBefore": "Turnyrinė lentelė prieš 1 ratą",
+    "crosstableAfter": "Kryžminė lentelė po {{number}} rato",
+    "crosstableFinal": "Galutinė kryžminė lentelė",
+    "columns": {
+      "board": "Lnt.",
+      "startNumber": "Nr.",
+      "white": "Baltieji",
+      "black": "Juodieji",
+      "result": "Rezultatas",
+      "points": "Tšk.",
+      "place": "Vt.",
+      "name": "Vardas, pavardė",
+      "rating": "Rtg",
+      "club": "Klubas",
+      "ratingChange": "±Rtg"
+    },
+    "bye": "Laisvas ratas",
+    "notPlayed": "nežaista",
+    "withdrawn": "pasitraukė",
+    "annulled": "Pasitraukė, partijos anuliuotos (neįskaitomi)",
+    "byeRounds": "laisvas: {{rounds}}",
+    "legend": "1 pergalė, ½ lygiosios, 0 pralaimėjimas, + / - be žaidimo. Užtamsinta: juodaisiais.",
+    "printedAt": "Išspausdinta {{date}}",
+    "slip": {
+      "title": "Rezultato lapelis",
+      "board": "{{board}} lenta",
+      "white": "Baltieji",
+      "black": "Juodieji",
+      "result": "Rezultatas (apibraukite)",
+      "signatures": "Parašai",
+      "whiteSignature": "Baltieji",
+      "blackSignature": "Juodieji"
+    },
+    "noSlips": "Šiame rate nėra žaidžiamų partijų."
   }
 }

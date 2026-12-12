@@ -5,6 +5,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { PlayersPage } from "@/pages/PlayersPage";
+import { PrintPage } from "@/pages/PrintPage";
 import { RatingsPage } from "@/pages/RatingsPage";
 import { RoundPage } from "@/pages/RoundPage";
 import { StandingsPage } from "@/pages/StandingsPage";
@@ -32,6 +33,8 @@ const router = createHashRouter([
       { path: "players", element: <PlayersPage /> },
     ],
   },
+  // Printouts: outside the app layout, so only the sheet is printed.
+  { path: "print/tournaments/:id/:kind", element: <PrintPage /> },
 ]);
 
 /** Waits for the saved language before showing the app, so it never flashes in the wrong language. */

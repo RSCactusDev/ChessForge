@@ -49,6 +49,36 @@ export function useRatingReports(id: TournamentId, afterRound: number | null, en
   });
 }
 
+// ---- Print data (`round`: the round for pairings and slips; counted up to, null = latest, otherwise) ----
+
+export function usePrintPairings(id: TournamentId, round: number) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "pairings", round],
+    queryFn: () => commands.printPairings(id, round),
+  });
+}
+
+export function usePrintSlips(id: TournamentId, round: number) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "slips", round],
+    queryFn: () => commands.printResultSlips(id, round),
+  });
+}
+
+export function usePrintStandings(id: TournamentId, afterRound: number | null) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "standings", afterRound],
+    queryFn: () => commands.printStandings(id, afterRound),
+  });
+}
+
+export function usePrintCrosstable(id: TournamentId, afterRound: number | null) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "crosstable", afterRound],
+    queryFn: () => commands.printCrosstable(id, afterRound),
+  });
+}
+
 export function useWithdrawalSuggestion(id: TournamentId, player: TournamentPlayerId | null) {
   return useQuery({
     queryKey: [...tournamentKey(id), "withdrawalSuggestion", player],

@@ -7,6 +7,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDialog";
 import { RoundBoards } from "@/features/tournaments/components/RoundBoards";
+import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useCloseRound,
   useMoveBoard,
@@ -97,7 +98,12 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
             {t(`rounds.status.${status}`)}
           </span>
         </div>
-        <nav className="flex gap-1">
+        <nav className="flex flex-wrap items-center gap-1">
+          <PrintButton
+            tournament={tournament.id}
+            kinds={["pairings", "slips"]}
+            defaults={{ round: number, results: status === "closed", ratingChange: false }}
+          />
           <Button variant="ghost" size="sm" asChild>
             {number > 1 ? (
               <Link to={`/tournaments/${tournament.id}/rounds/${number - 1}`}>
