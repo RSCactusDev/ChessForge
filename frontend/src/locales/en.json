@@ -334,5 +334,44 @@
       "withdrawnAnnul": "Withdrawn, games annulled",
       "withdrawnForfeit": "Withdrawn, remaining games forfeited"
     }
+  },
+  "standings": {
+    "title": "Standings",
+    "open": "Standings and crosstable",
+    "afterRound": "After round",
+    "latest": "Latest closed round ({{number}})",
+    "roundOption": "Round {{number}}",
+    "counting": "Counts closed rounds 1–{{number}}.",
+    "countingOne": "Counts round 1.",
+    "noneClosed": "No round is closed yet, so everyone is on 0.",
+    "view": {
+      "label": "View",
+      "table": "Standings",
+      "crosstable": "Crosstable"
+    },
+    "columns": {
+      "place": "Pl.",
+      "startNumber": "No.",
+      "title": "Title",
+      "name": "Name",
+      "rating": "Rating",
+      "points": "Pts"
+    },
+    "tiebreakShort": {
+      "directEncounter": "DE",
+      "sonnebornBerger": "SB",
+      "wins": "WIN",
+      "gamesWon": "WON",
+      "koya": "KS"
+    },
+    "withdrawn": "withdrawn",
+    "annulled": "Withdrawn, games annulled (not ranked)",
+    "legend": "1 win, ½ draw, 0 loss, + / - won or lost by forfeit. Shaded: played with Black.",
+    "byes": "Bye: round {{rounds}}",
+    "gameTitle": "Round {{round}}, {{color}}",
+    "color": {
+      "white": "White",
+      "black": "Black"
+    }
   }
 }

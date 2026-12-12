@@ -1,6 +1,6 @@
 use chessforge_domain::{
-    GameResult, RoundDetails, Standings, TournamentDetails, TournamentError, TournamentId,
-    TournamentPlayerId, WithdrawalTreatment,
+    Crosstable, GameResult, RoundDetails, Standings, TournamentDetails, TournamentError,
+    TournamentId, TournamentPlayerId, WithdrawalTreatment,
 };
 use chessforge_pairing::{Pairer, PairingError, PairingRequest, RoundRobinPairer};
 use tauri::State;
@@ -165,5 +165,19 @@ pub async fn get_standings(
     Ok(match after_round {
         Some(round) => t.standings_after(round)?,
         None => t.standings()?,
+    })
+}
+
+/// The crosstable after a closed round (`null`: after the last closed round).
+#[tauri::command]
+pub async fn get_crosstable(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    after_round: Option<u16>,
+) -> Result<Crosstable, ErrorCode> {
+    let t = state.storage.tournament(id).await?;
+    Ok(match after_round {
+        Some(round) => t.crosstable_after(round)?,
+        None => t.crosstable()?,
     })
 }

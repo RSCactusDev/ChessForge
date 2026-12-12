@@ -1,0 +1,88 @@
+import { useTranslation } from "react-i18next";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type {
+  Crosstable_Serialize as Crosstable,
+  Tiebreak,
+  TimeControl,
+  TournamentPlayer_Serialize as TournamentPlayer,
+  TournamentPlayerId,
+} from "@/lib/bindings";
+import { displayName } from "@/lib/names";
+import { formatPlace, formatPoints } from "@/lib/score";
+import { ratingFor } from "../lib";
+import { formatTiebreak } from "../standings";
+
+type Props = {
+  crosstable: Crosstable;
+  players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
+  tiebreaks: readonly Tiebreak[];
+  timeControl: TimeControl;
+  /** Players withdrawn with their remaining games forfeited (still ranked). */
+  withdrawn: ReadonlySet<TournamentPlayerId>;
+};
+
+/** Ranking with points and tiebreaks in the tournament's order. */
+export function StandingsTable({ crosstable, players, tiebreaks, timeControl, withdrawn }: Props) {
+  const { t } = useTranslation();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
+          <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
+          <TableHead>{t("standings.columns.title")}</TableHead>
+          <TableHead>{t("standings.columns.name")}</TableHead>
+          <TableHead className="text-right">{t("standings.columns.rating")}</TableHead>
+          <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
+          {tiebreaks.map((tb) => (
+            <TableHead key={tb} className="text-right">
+              <abbr title={t(`tournaments.tiebreak.${tb}`)} className="no-underline">
+                {t(`standings.tiebreakShort.${tb}`)}
+              </abbr>
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {crosstable.rows.map(({ standing }) => {
+          const p = players.get(standing.player);
+          return (
+            <TableRow key={standing.player}>
+              <TableCell className="text-right tabular-nums">
+                {formatPlace(standing.place, standing.placeTo)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>
+              <TableCell>{p?.title}</TableCell>
+              <TableCell className="font-medium">
+                {p && displayName(p)}
+                {withdrawn.has(standing.player) && (
+                  <span className="ml-2 font-normal text-muted-foreground text-xs">
+                    ({t("standings.withdrawn")})
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {p && ratingFor(p, timeControl)}
+              </TableCell>
+              <TableCell className="text-right font-semibold tabular-nums">
+                {formatPoints(standing.points)}
+              </TableCell>
+              {standing.tiebreaks.map((score) => (
+                <TableCell key={score.tiebreak} className="text-right tabular-nums">
+                  {formatTiebreak(score.value)}
+                </TableCell>
+              ))}
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}

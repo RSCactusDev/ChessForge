@@ -770,6 +770,142 @@ mod tests {
         );
     }
 
+    // ---- Crosstable ----
+
+    /// A cell as (round, color, half-points, forfeit) for the players with start
+    /// numbers `row` and `col`.
+    fn cell(c: &crate::Crosstable, row: u16, col: u16) -> Vec<(u16, Color, u32, bool)> {
+        let index = |n| {
+            c.rows
+                .iter()
+                .position(|r| r.standing.player == id(n))
+                .unwrap()
+        };
+        c.rows[index(row)].cells[index(col)]
+            .iter()
+            .map(|g| (g.round, g.color, g.points.half_points(), g.forfeit))
+            .collect()
+    }
+
+    #[test]
+    fn crosstable_follows_the_ranking_and_shows_both_sides() {
+        use GameResult::*;
+        let t = build(Setup {
+            // 1-4 1-0, 2-3 ½-½ | 4-3 0-1, 1-2 ½-½ | 2-4 +/-, 3-1 0-1
+            rounds: berger_4([
+                [WhiteWin, Draw],
+                [BlackWin, Draw],
+                [WhiteForfeitWin, BlackWin],
+            ]),
+            ..Default::default()
+        });
+        let c = t.crosstable().unwrap();
+        assert_eq!(c.after_round, 3);
+        assert_eq!(c.games_per_pair, 1);
+        let order: Vec<i64> = c.rows.iter().map(|r| r.standing.player.0 / 10).collect();
+        assert_eq!(
+            order,
+            t.standings()
+                .unwrap()
+                .ranked
+                .iter()
+                .map(|s| s.player.0 / 10)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(cell(&c, 1, 4), [(1, Color::White, 2, false)]);
+        assert_eq!(cell(&c, 4, 1), [(1, Color::Black, 0, false)]);
+        assert_eq!(cell(&c, 2, 4), [(3, Color::White, 2, true)]);
+        assert_eq!(cell(&c, 4, 2), [(3, Color::Black, 0, true)]);
+        assert_eq!(cell(&c, 1, 1), []);
+        // Each row's cells add up to the player's points (no byes here).
+        for row in &c.rows {
+            let sum: u32 = row
+                .cells
+                .iter()
+                .flatten()
+                .map(|g| g.points.half_points())
+                .sum();
+            assert_eq!(sum, row.standing.points.half_points());
+        }
+    }
+
+    #[test]
+    fn crosstable_after_an_earlier_round_and_with_corrections() {
+        use GameResult::*;
+        let t = build(Setup {
+            rounds: berger_4([[WhiteWin, Draw], [BlackWin, Draw], [WhiteWin, BlackWin]]),
+            corrections: vec![(
+                1,
+                Correction {
+                    board: 1,
+                    previous: WhiteWin,
+                    corrected: Draw,
+                    reason: "Slip".into(),
+                    at: "2026-12-12T10:00:00Z".parse().unwrap(),
+                },
+            )],
+            ..Default::default()
+        });
+        let c = t.crosstable_after(1).unwrap();
+        assert_eq!(c.after_round, 1);
+        assert_eq!(cell(&c, 1, 4), [(1, Color::White, 1, false)]);
+        assert_eq!(cell(&c, 1, 2), []); // played in round 2, not counted yet
+        assert_eq!(
+            t.crosstable_after(4).unwrap_err(),
+            TournamentError::RoundNotFound
+        );
+    }
+
+    #[test]
+    fn crosstable_double_round_robin_byes_and_annulled_players() {
+        use GameResult::*;
+        // 3 players, double round-robin: Berger for 3 (4 with a dummy), then reversed.
+        let first = [[(1, 4), (2, 3)], [(4, 3), (1, 2)], [(2, 4), (3, 1)]];
+        let rounds: Vec<RoundSpec> = first
+            .iter()
+            .chain(first.iter())
+            .zip(0..)
+            .map(|(pairs, i)| {
+                let (mut games, mut bye) = (Vec::new(), None);
+                for &(w, b) in pairs {
+                    let (w, b) = if i >= 3 { (b, w) } else { (w, b) };
+                    if w == 4 || b == 4 {
+                        bye = Some(if w == 4 { b } else { w });
+                    } else {
+                        games.push((w, b, Some(WhiteWin)));
+                    }
+                }
+                (games, bye)
+            })
+            .collect();
+        let t = build(Setup {
+            players: 3,
+            system: PairingSystem::DoubleRoundRobin,
+            rounds,
+            ..Default::default()
+        });
+        let c = t.crosstable().unwrap();
+        assert_eq!(c.games_per_pair, 2);
+        // 1 met 2 in round 2 as White (won) and in round 5 as Black (lost): White wins every game.
+        assert_eq!(
+            cell(&c, 1, 2),
+            [(2, Color::White, 2, false), (5, Color::Black, 0, false)]
+        );
+        let row1 = c.rows.iter().find(|r| r.standing.player == id(1)).unwrap();
+        assert_eq!(row1.byes, [1, 4]);
+
+        let mut annulled = t.clone();
+        annulled.withdrawals.push(Withdrawal {
+            player: id(3),
+            treatment: WithdrawalTreatment::Annul,
+            from_round: 7,
+        });
+        let c = annulled.crosstable().unwrap();
+        assert_eq!(c.rows.len(), 2);
+        assert_eq!(c.rows[0].cells.len(), 2);
+        assert_eq!(c.annulled, [id(3)]);
+    }
+
     #[test]
     fn serializes_tiebreak_values_with_their_unit() {
         let json = serde_json::to_string(&TiebreakValue::QuarterPoints(259)).unwrap();

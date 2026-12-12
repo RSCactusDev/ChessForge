@@ -65,6 +65,8 @@ export const commands = {
 	getRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<RoundDetails_Serialize>("get_round", { id, round }, options),
 	/** Standings after a closed round (`null`: after the last closed round). */
 	getStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Standings_Serialize>("get_standings", { id, afterRound }, options),
+	/** The crosstable after a closed round (`null`: after the last closed round). */
+	getCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Crosstable_Serialize>("get_crosstable", { id, afterRound }, options),
 };
 
 /** Built-in Tauri events */
@@ -148,6 +150,9 @@ export type BoardState_Serialize = {
  */
 export type ByePoints = "zero" | "half" | "one";
 
+/**  Which side of the board. */
+export type Color = "white" | "black";
+
 /**  A change to a result in a closed round. */
 export type Correction = {
 	/**  1-based board number in the round. */
@@ -156,6 +161,73 @@ export type Correction = {
 	corrected: GameResult,
 	reason: string,
 	at: UtcTimestamp,
+};
+
+/**  One game in a crosstable cell, from the row player's point of view. */
+export type CrossGame = {
+	round: number,
+	/**  The row player's color. */
+	color: Color,
+	/**  Points the row player scored. */
+	points: Points,
+	/**  Decided by forfeit (shown as `+` or `-`), not over the board. */
+	forfeit: boolean,
+};
+
+/**  The crosstable after a round. */
+export type Crosstable = Crosstable_Serialize | Crosstable_Deserialize;
+
+/**  A row: the player's standing and their games against each column player. */
+export type CrosstableRow = CrosstableRow_Serialize | CrosstableRow_Deserialize;
+
+/**  A row: the player's standing and their games against each column player. */
+export type CrosstableRow_Deserialize = {
+	standing: Standing_Deserialize,
+	/**
+	 *  One cell per column, in the same order as the rows. Each cell lists the games
+	 *  against that opponent in round order (empty on the diagonal and for games not
+	 *  yet counted).
+	 */
+	cells: CrossGame[][],
+	/**  Rounds in which the player had a bye. */
+	byes: number[],
+};
+
+/**  A row: the player's standing and their games against each column player. */
+export type CrosstableRow_Serialize = {
+	standing: Standing_Serialize,
+	/**
+	 *  One cell per column, in the same order as the rows. Each cell lists the games
+	 *  against that opponent in round order (empty on the diagonal and for games not
+	 *  yet counted).
+	 */
+	cells: CrossGame[][],
+	/**  Rounds in which the player had a bye. */
+	byes: number[],
+};
+
+/**  The crosstable after a round. */
+export type Crosstable_Deserialize = {
+	/**  The last round counted; 0 before any round is closed. */
+	afterRound: number,
+	/**  Games per pair: 1 for single round-robin, 2 for double (two cells per opponent). */
+	gamesPerPair: number,
+	/**  In ranking order; columns follow the same order. */
+	rows: CrosstableRow_Deserialize[],
+	/**  Players withdrawn with their games annulled: not in the grid, listed below. */
+	annulled: TournamentPlayerId[],
+};
+
+/**  The crosstable after a round. */
+export type Crosstable_Serialize = {
+	/**  The last round counted; 0 before any round is closed. */
+	afterRound: number,
+	/**  Games per pair: 1 for single round-robin, 2 for double (two cells per opponent). */
+	gamesPerPair: number,
+	/**  In ranking order; columns follow the same order. */
+	rows: CrosstableRow_Serialize[],
+	/**  Players withdrawn with their games annulled: not in the grid, listed below. */
+	annulled: TournamentPlayerId[],
 };
 
 /**

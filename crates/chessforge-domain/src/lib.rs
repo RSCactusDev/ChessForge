@@ -4,6 +4,7 @@
 //! Anything like that is passed in as an argument.
 
 mod collation;
+mod crosstable;
 mod date;
 mod language;
 mod lifecycle;
@@ -21,6 +22,7 @@ mod timestamp;
 mod tournament;
 
 pub use collation::compare_lt;
+pub use crosstable::{CrossGame, Crosstable, CrosstableRow};
 pub use date::{Date, InvalidDate};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;

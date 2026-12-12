@@ -43,6 +43,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::suggest_withdrawal_treatment,
         rounds::get_round,
         rounds::get_standings,
+        rounds::get_crosstable,
     ])
 }
 

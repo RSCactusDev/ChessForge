@@ -338,5 +338,44 @@
       "withdrawnAnnul": "Pasitraukė, partijos anuliuotos",
       "withdrawnForfeit": "Pasitraukė, likusios partijos pralaimėtos be žaidimo"
     }
+  },
+  "standings": {
+    "title": "Turnyrinė lentelė",
+    "open": "Turnyrinė lentelė ir kryžminė lentelė",
+    "afterRound": "Po rato",
+    "latest": "Paskutinis uždarytas ratas ({{number}})",
+    "roundOption": "{{number}} ratas",
+    "counting": "Skaičiuojami uždaryti ratai 1–{{number}}.",
+    "countingOne": "Skaičiuojamas 1 ratas.",
+    "noneClosed": "Dar neuždarytas nė vienas ratas, todėl visi turi 0 taškų.",
+    "view": {
+      "label": "Rodinys",
+      "table": "Turnyrinė lentelė",
+      "crosstable": "Kryžminė lentelė"
+    },
+    "columns": {
+      "place": "Vt.",
+      "startNumber": "Nr.",
+      "title": "Titulas",
+      "name": "Vardas, pavardė",
+      "rating": "Reitingas",
+      "points": "Tšk."
+    },
+    "tiebreakShort": {
+      "directEncounter": "DE",
+      "sonnebornBerger": "SB",
+      "wins": "WIN",
+      "gamesWon": "WON",
+      "koya": "KS"
+    },
+    "withdrawn": "pasitraukė",
+    "annulled": "Pasitraukė, partijos anuliuotos (neįskaitomi)",
+    "legend": "1 pergalė, ½ lygiosios, 0 pralaimėjimas, + / - laimėta ar pralaimėta be žaidimo. Užtamsinta: žaista juodaisiais.",
+    "byes": "Laisvas ratas: {{rounds}}",
+    "gameTitle": "{{round}} ratas, {{color}}",
+    "color": {
+      "white": "baltieji",
+      "black": "juodieji"
+    }
   }
 }

@@ -31,6 +31,15 @@ export function useRound(id: TournamentId, round: number) {
   });
 }
 
+/** Crosstable (with standings) after a closed round; `null` = the last closed round. */
+export function useCrosstable(id: TournamentId, afterRound: number | null) {
+  return useQuery({
+    // Under the rounds key, so result changes refresh it.
+    queryKey: [...roundsKey(id), "crosstable", afterRound],
+    queryFn: () => commands.getCrosstable(id, afterRound),
+  });
+}
+
 export function useWithdrawalSuggestion(id: TournamentId, player: TournamentPlayerId | null) {
   return useQuery({
     queryKey: [...tournamentKey(id), "withdrawalSuggestion", player],
