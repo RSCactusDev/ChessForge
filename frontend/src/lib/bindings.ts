@@ -138,6 +138,39 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  A player left out of a round's pairing. */
+export type Absence = {
+	player: TournamentPlayerId,
+	kind: AbsenceKind,
+};
+
+/**
+ *  Why a player isn't paired in a round, decided before pairing (Swiss).
+ *  The pairing-allocated bye is separate: [`Round::bye`].
+ */
+export type AbsenceKind = 
+/**  A bye the player asked for: ½ point, not rated (TRF `H`). */
+"halfPointBye" | 
+/**  A known absence: 0 points, not rated (TRF `Z`). */
+"zeroPointBye";
+
+/**  A player left out of a round by request (½ point) or absence (0). */
+export type AbsenceLine = AbsenceLine_Serialize | AbsenceLine_Deserialize;
+
+/**  A player left out of a round by request (½ point) or absence (0). */
+export type AbsenceLine_Deserialize = {
+	player: PrintPlayer_Deserialize,
+	pointsBefore?: Points | null,
+	kind: AbsenceKind,
+};
+
+/**  A player left out of a round by request (½ point) or absence (0). */
+export type AbsenceLine_Serialize = {
+	player: PrintPlayer_Serialize,
+	pointsBefore: Points | null,
+	kind: AbsenceKind,
+};
+
 /**  Errors from the app itself and storage. */
 export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing";
 
@@ -268,8 +301,10 @@ export type CrossLine_Deserialize = {
 	cells: ((CrossResult | null)[])[],
 	points: Points,
 	tiebreaks: (TiebreakValue | null)[],
-	/**  Rounds with a bye. */
+	/**  Rounds with the pairing-allocated bye. */
 	byes: number[],
+	/**  Rounds left out by request or absence. */
+	absences: RoundAbsence[],
 };
 
 /**  A crosstable row. */
@@ -284,8 +319,10 @@ export type CrossLine_Serialize = {
 	cells: ((CrossResult | null)[])[],
 	points: Points,
 	tiebreaks: (TiebreakValue | null)[],
-	/**  Rounds with a bye. */
+	/**  Rounds with the pairing-allocated bye. */
 	byes: number[],
+	/**  Rounds left out by request or absence. */
+	absences: RoundAbsence[],
 };
 
 /**  One game in a crosstable cell, from the row player's side. */
@@ -311,8 +348,10 @@ export type CrosstableRow_Deserialize = {
 	 *  yet counted).
 	 */
 	cells: CrossGame[][],
-	/**  Rounds in which the player had a bye. */
+	/**  Rounds in which the player had the pairing-allocated bye. */
 	byes: number[],
+	/**  Rounds the player was left out by request or absence, in round order. */
+	absences: RoundAbsence[],
 };
 
 /**  A row: the player's standing and their games against each column player. */
@@ -324,8 +363,10 @@ export type CrosstableRow_Serialize = {
 	 *  yet counted).
 	 */
 	cells: CrossGame[][],
-	/**  Rounds in which the player had a bye. */
+	/**  Rounds in which the player had the pairing-allocated bye. */
 	byes: number[],
+	/**  Rounds the player was left out by request or absence, in round order. */
+	absences: RoundAbsence[],
 };
 
 /**  The crosstable after a round. */
@@ -517,6 +558,8 @@ export type PairingsSheet_Deserialize = {
 	status: RoundStatus,
 	boards: PairingLine_Deserialize[],
 	bye?: ByeLine_Deserialize | null,
+	/**  In start-number order. */
+	absences: AbsenceLine_Deserialize[],
 };
 
 /**  Round pairings. */
@@ -527,6 +570,8 @@ export type PairingsSheet_Serialize = {
 	status: RoundStatus,
 	boards: PairingLine_Serialize[],
 	bye: ByeLine_Serialize | null,
+	/**  In start-number order. */
+	absences: AbsenceLine_Serialize[],
 };
 
 /**  A player in the shared player database. */
@@ -835,8 +880,20 @@ export type ResultSlips_Serialize = {
 /**  One round of a tournament. */
 export type Round = Round_Serialize | Round_Deserialize;
 
+/**  A round a player was left out by request (½ point) or absence (0). */
+export type RoundAbsence = {
+	round: number,
+	kind: AbsenceKind,
+};
+
 /**  What a player had in one round. */
-export type RoundColor = "white" | "black" | "bye" | 
+export type RoundColor = "white" | "black" | 
+/**  Pairing-allocated bye. */
+"bye" | 
+/**  A bye the player asked for (½ point). */
+"halfPointBye" | 
+/**  A known absence (0 points). */
+"zeroPointBye" | 
 /**  Not paired, or the game was annulled by a withdrawal. */
 "none";
 
@@ -851,6 +908,8 @@ export type RoundDetails_Deserialize = {
 	bye?: TournamentPlayerId | null,
 	/**  What the bye scores in this tournament. */
 	byePoints: Points,
+	/**  Players left out by request (½ point) or absence (0), in start-number order. */
+	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
 	/**
@@ -870,6 +929,8 @@ export type RoundDetails_Serialize = {
 	bye: TournamentPlayerId | null,
 	/**  What the bye scores in this tournament. */
 	byePoints: Points,
+	/**  Players left out by request (½ point) or absence (0), in start-number order. */
+	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
 	/**
@@ -894,7 +955,10 @@ export type Round_Deserialize = {
 	number: number,
 	status: RoundStatus,
 	games: Game_Deserialize[],
+	/**  The pairing-allocated bye (odd number of players). */
 	bye?: TournamentPlayerId | null,
+	/**  Players left out of the pairing by request or absence, in start-number order. */
+	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
 };
@@ -904,7 +968,10 @@ export type Round_Serialize = {
 	number: number,
 	status: RoundStatus,
 	games: Game_Serialize[],
+	/**  The pairing-allocated bye (odd number of players). */
 	bye: TournamentPlayerId | null,
+	/**  Players left out of the pairing by request or absence, in start-number order. */
+	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
 };

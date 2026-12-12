@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::{GameResult, Tournament, TournamentPlayerId};
+use crate::{AbsenceKind, GameResult, Tournament, TournamentPlayerId};
 
 /// What a player had in one round.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -12,7 +12,12 @@ use crate::{GameResult, Tournament, TournamentPlayerId};
 pub enum RoundColor {
     White,
     Black,
+    /// Pairing-allocated bye.
     Bye,
+    /// A bye the player asked for (½ point).
+    HalfPointBye,
+    /// A known absence (0 points).
+    ZeroPointBye,
     /// Not paired, or the game was annulled by a withdrawal.
     None,
 }
@@ -84,6 +89,15 @@ impl Tournament {
                 };
                 if round.bye() == Some(player) {
                     return cell(RoundColor::Bye, false);
+                }
+                match round.absence_of(player) {
+                    Some(AbsenceKind::HalfPointBye) => {
+                        return cell(RoundColor::HalfPointBye, false);
+                    }
+                    Some(AbsenceKind::ZeroPointBye) => {
+                        return cell(RoundColor::ZeroPointBye, false);
+                    }
+                    None => {}
                 }
                 let found = (1u16..)
                     .zip(round.games())

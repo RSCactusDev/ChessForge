@@ -3,8 +3,8 @@
 //! forgotten.
 
 use chessforge_domain::{
-    ByePoints, DoubleRoundRobinOrder, GameResult, PairingSystem, RoundStatus, Sex, Tiebreak,
-    TimeControl, Title, TournamentStatus, WithdrawalTreatment,
+    AbsenceKind, ByePoints, DoubleRoundRobinOrder, GameResult, PairingSystem, RoundStatus, Sex,
+    Tiebreak, TimeControl, Title, TournamentStatus, WithdrawalTreatment,
 };
 
 macro_rules! codes {
@@ -171,3 +171,8 @@ mod tests {
         assert_eq!(time_control_from_code("classic"), None);
     }
 }
+
+codes!(absence_kind_code, absence_kind_from_code, AbsenceKind {
+    AbsenceKind::HalfPointBye => "halfPointBye",
+    AbsenceKind::ZeroPointBye => "zeroPointBye",
+});

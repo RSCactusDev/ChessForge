@@ -70,6 +70,14 @@ export function PairingsSheet({ sheet, withResults, p }: Props) {
           {formatPoints(sheet.bye.byePoints)}
         </p>
       )}
+      {sheet.absences.map((a) => (
+        <p key={a.player.id} className={sheet.bye ? undefined : "mt-3"}>
+          <span className="font-semibold">{t(`print.${a.kind}`)}:</span> {a.player.startNumber}.{" "}
+          <PlayerName player={a.player} />
+          {a.pointsBefore !== null && ` (${formatPoints(a.pointsBefore)})`}
+          {a.kind === "halfPointBye" && " +½"}
+        </p>
+      ))}
     </>
   );
 }

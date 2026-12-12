@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::round::{Correction, RoundStatus};
+use crate::round::{Absence, Correction, RoundStatus};
 use crate::{GameResult, Points, Tournament, TournamentError, TournamentPlayerId};
 
 /// One board of a round.
@@ -45,6 +45,8 @@ pub struct RoundDetails {
     pub bye: Option<TournamentPlayerId>,
     /// What the bye scores in this tournament.
     pub bye_points: Points,
+    /// Players left out by request (½ point) or absence (0), in start-number order.
+    pub absences: Vec<Absence>,
     /// In the order they were made.
     pub corrections: Vec<Correction>,
     /// Scores after the previous round, for ranked players (players whose games
@@ -114,6 +116,7 @@ impl Tournament {
             status: round.status(),
             boards,
             bye: round.bye(),
+            absences: round.absences().to_vec(),
             bye_points: self.settings().bye_points().points(),
             corrections: round.corrections().to_vec(),
             scores_before,

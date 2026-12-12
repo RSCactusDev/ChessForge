@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{GameResult, TournamentPlayerId, UtcTimestamp};
+use crate::{GameResult, Points, TournamentPlayerId, UtcTimestamp};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -47,6 +47,36 @@ pub struct Correction {
     pub at: UtcTimestamp,
 }
 
+/// Why a player isn't paired in a round, decided before pairing (Swiss).
+/// The pairing-allocated bye is separate: [`Round::bye`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum AbsenceKind {
+    /// A bye the player asked for: ½ point, not rated (TRF `H`).
+    HalfPointBye,
+    /// A known absence: 0 points, not rated (TRF `Z`).
+    ZeroPointBye,
+}
+
+impl AbsenceKind {
+    pub fn points(self) -> Points {
+        match self {
+            AbsenceKind::HalfPointBye => Points::HALF,
+            AbsenceKind::ZeroPointBye => Points::ZERO,
+        }
+    }
+}
+
+/// A player left out of a round's pairing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct Absence {
+    pub player: TournamentPlayerId,
+    pub kind: AbsenceKind,
+}
+
 /// One round of a tournament.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -55,7 +85,10 @@ pub struct Round {
     pub(crate) number: u16,
     pub(crate) status: RoundStatus,
     pub(crate) games: Vec<Game>,
+    /// The pairing-allocated bye (odd number of players).
     pub(crate) bye: Option<TournamentPlayerId>,
+    /// Players left out of the pairing by request or absence, in start-number order.
+    pub(crate) absences: Vec<Absence>,
     /// In the order they were made.
     pub(crate) corrections: Vec<Correction>,
 }
@@ -74,8 +107,15 @@ impl Round {
             status,
             games,
             bye,
+            absences: Vec::new(),
             corrections,
         }
+    }
+
+    /// Adds the absences of a round loaded from storage.
+    pub fn with_absences(mut self, absences: Vec<Absence>) -> Self {
+        self.absences = absences;
+        self
     }
 
     pub fn number(&self) -> u16 {
@@ -89,6 +129,16 @@ impl Round {
     }
     pub fn bye(&self) -> Option<TournamentPlayerId> {
         self.bye
+    }
+    pub fn absences(&self) -> &[Absence] {
+        &self.absences
+    }
+    /// Whether `player` is left out of this round by request or absence.
+    pub fn absence_of(&self, player: TournamentPlayerId) -> Option<AbsenceKind> {
+        self.absences
+            .iter()
+            .find(|a| a.player == player)
+            .map(|a| a.kind)
     }
     pub fn corrections(&self) -> &[Correction] {
         &self.corrections

@@ -10,7 +10,7 @@ import type {
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
-import { formatTiebreak } from "../../standings";
+import { formatTiebreak, unpairedNote } from "../../standings";
 import { chunk, crosstableNeedsLandscape, SLIPS_PER_PAGE, showsResult } from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
 import type { PrintT } from "../usePrintT";
@@ -102,6 +102,14 @@ export function PairingsPdf({
             {` +${formatPoints(sheet.bye.byePoints)}`}
           </Text>
         )}
+        {sheet.absences.map((a) => (
+          <Text key={a.player.id}>
+            <Text style={s.bold}>{t(`print.${a.kind}`)}: </Text>
+            {`${n(a.player.startNumber)}. ${playerName(a.player)}`}
+            {a.pointsBefore !== null ? ` (${formatPoints(a.pointsBefore)})` : ""}
+            {a.kind === "halfPointBye" ? " +½" : ""}
+          </Text>
+        ))}
         <PdfPageNumbers />
       </Page>
     </Document>
@@ -301,8 +309,8 @@ export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT 
             <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
             <Text style={[s.td, { flex: 1 }]}>
               {`${row + 1}. ${playerName(l.player)}`}
-              {l.byes.length > 0
-                ? `  (${t("print.byeRounds", { rounds: l.byes.join(", ") })})`
+              {l.byes.length > 0 || l.absences.length > 0
+                ? `  (${unpairedNote(t, "print", l.byes, l.absences)})`
                 : ""}
             </Text>
             <Text style={[s.td, s.right, { width: 30 }]}>{n(l.player.rating)}</Text>

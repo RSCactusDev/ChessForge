@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 
 use chessforge_domain::{
-    Color, Date, GameResult, PairingSystem, Sex, Title, Tournament, TournamentPlayerId,
-    TournamentStatus, WithdrawalTreatment,
+    AbsenceKind, Color, Date, GameResult, PairingSystem, Sex, Title, Tournament,
+    TournamentPlayerId, TournamentStatus, WithdrawalTreatment,
 };
 
 use crate::{TrfColor, TrfFile, TrfLine, TrfPlayer, TrfResult, TrfRound};
@@ -23,7 +23,8 @@ pub enum ExportError {
 ///
 /// - Results are written with corrections applied; forfeits from withdrawals as
 ///   `+` / `-`.
-/// - A round-robin bye is written as `U` (pairing-allocated).
+/// - The pairing-allocated bye is written as `U`; a requested ½-point bye as `H`
+///   and a known absence as `Z`.
 /// - A player who withdrew with their games annulled is written as not paired
 ///   (`0000 - Z`) from that round on, and so are their opponents in those rounds.
 ///   Their earlier games stay as played.
@@ -72,6 +73,16 @@ pub fn export(tournament: &Tournament) -> Result<TrfFile, ExportError> {
             });
             let entry = if annulled {
                 not_paired
+            } else if let Some(kind) = round.absence_of(player.id) {
+                half_points += kind.points().half_points();
+                TrfRound {
+                    opponent: None,
+                    color: None,
+                    result: Some(match kind {
+                        AbsenceKind::HalfPointBye => TrfResult::HalfPointBye,
+                        AbsenceKind::ZeroPointBye => TrfResult::ZeroPointBye,
+                    }),
+                }
             } else if round.bye() == Some(player.id) {
                 half_points += bye_half_points;
                 TrfRound {

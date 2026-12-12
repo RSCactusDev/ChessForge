@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO round_absences (round_id, player_id, kind) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "d5bd5581b3fd55bf33a6e65247901155b2b0c52530322f5905b51236a78bf043"
+}

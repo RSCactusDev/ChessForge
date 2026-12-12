@@ -300,6 +300,8 @@
       "actions": "Veiksmai"
     },
     "bye": "Laisvas ratas: {{name}} ({{points}})",
+    "halfPointBye": "Laisvas ratas už ½ taško: {{name}} (paprašė)",
+    "zeroPointBye": "Nedalyvauja: {{name}} (0)",
     "result": {
       "whiteWin": "Laimi baltieji",
       "draw": "Lygiosios",
@@ -400,6 +402,8 @@
     "annulled": "Pasitraukė, partijos anuliuotos (neįskaitomi)",
     "legend": "1 pergalė, ½ lygiosios, 0 pralaimėjimas, + / - laimėta ar pralaimėta be žaidimo. Užtamsinta: žaista juodaisiais.",
     "byes": "Laisvas ratas: {{rounds}}",
+    "halfByes": "Laisvas ratas už ½: {{rounds}}",
+    "absentRounds": "Nedalyvavo: {{rounds}}",
     "gameTitle": "{{round}} ratas, {{color}}",
     "color": {
       "white": "baltieji",
@@ -416,6 +420,8 @@
       "white": "{{round}} ratas: baltieji",
       "black": "{{round}} ratas: juodieji",
       "bye": "{{round}} ratas: laisvas",
+      "halfPointBye": "{{round}} ratas: laisvas už ½",
+      "zeroPointBye": "{{round}} ratas: nedalyvavo",
       "notPlayed": "{{round}} ratas: nežaista",
       "forfeit": "{{color}}, be žaidimo",
       "longRun": "Ta pati spalva tris ar daugiau kartų iš eilės",
@@ -424,7 +430,7 @@
       "longRunCount_many": "{{count}} žaidėjo turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
       "longRunCount_other": "{{count}} žaidėjų turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
       "noLongRun": "Nė vienas žaidėjas neturi tos pačios spalvos tris kartus iš eilės.",
-      "legend": "○ baltieji, ● juodieji, + laisvas ratas, – nežaista. Blyškiai: be žaidimo."
+      "legend": "○ baltieji, ● juodieji, + laisvas ratas, ½ laisvas už ½, 0 nedalyvavo, – nežaista. Blyškiai: be žaidimo."
     }
   },
   "ratings": {
@@ -511,10 +517,14 @@
       "ratingChange": "±Rtg"
     },
     "bye": "Laisvas ratas",
+    "halfPointBye": "Laisvas ratas už ½",
+    "zeroPointBye": "Nedalyvauja",
     "notPlayed": "nežaista",
     "withdrawn": "pasitraukė",
     "annulled": "Pasitraukė, partijos anuliuotos (neįskaitomi)",
     "byeRounds": "laisvas: {{rounds}}",
+    "halfByeRounds": "½: {{rounds}}",
+    "absentRounds": "nedalyvavo: {{rounds}}",
     "legend": "1 pergalė, ½ lygiosios, 0 pralaimėjimas, + / - be žaidimo. Užtamsinta: juodaisiais.",
     "printedAt": "Išspausdinta {{date}}",
     "slip": {

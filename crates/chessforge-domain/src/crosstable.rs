@@ -3,7 +3,9 @@
 use serde::Serialize;
 
 use crate::round::RoundStatus;
-use crate::{Color, Points, Standing, Tournament, TournamentError, TournamentPlayerId};
+use crate::{
+    AbsenceKind, Color, Points, Standing, Tournament, TournamentError, TournamentPlayerId,
+};
 
 /// One game in a crosstable cell, from the row player's point of view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -29,8 +31,19 @@ pub struct CrosstableRow {
     /// against that opponent in round order (empty on the diagonal and for games not
     /// yet counted).
     pub cells: Vec<Vec<CrossGame>>,
-    /// Rounds in which the player had a bye.
+    /// Rounds in which the player had the pairing-allocated bye.
     pub byes: Vec<u16>,
+    /// Rounds the player was left out by request or absence, in round order.
+    pub absences: Vec<RoundAbsence>,
+}
+
+/// A round a player was left out by request (½ point) or absence (0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct RoundAbsence {
+    pub round: u16,
+    pub kind: AbsenceKind,
 }
 
 /// The crosstable after a round.
@@ -69,6 +82,7 @@ impl Tournament {
                 standing,
                 cells: vec![Vec::new(); order.len()],
                 byes: Vec::new(),
+                absences: Vec::new(),
             })
             .collect();
 
@@ -97,6 +111,14 @@ impl Tournament {
             }
             if let Some(bye) = round.bye().and_then(column) {
                 rows[bye].byes.push(round.number());
+            }
+            for absence in round.absences() {
+                if let Some(row) = column(absence.player) {
+                    rows[row].absences.push(RoundAbsence {
+                        round: round.number(),
+                        kind: absence.kind,
+                    });
+                }
             }
         }
 

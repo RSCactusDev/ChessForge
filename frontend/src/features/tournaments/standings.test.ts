@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { CrossGame } from "@/lib/bindings";
+import i18next from "@/lib/i18n";
 import { formatPlace, formatQuarterPoints } from "@/lib/score";
 import en from "@/locales/en.json";
 import lt from "@/locales/lt.json";
 import { TIEBREAKS } from "./lib";
-import { cellSlots, colorSymbol, crossSymbol, formatTiebreak } from "./standings";
+import {
+  absenceRounds,
+  cellSlots,
+  colorSymbol,
+  crossSymbol,
+  formatTiebreak,
+  unpairedNote,
+} from "./standings";
 
 const game = (round: number, points: number, forfeit = false): CrossGame => ({
   round,
@@ -63,14 +71,31 @@ describe("crosstable cells", () => {
   });
 });
 
+describe("crosstable notes", () => {
+  it("lists byes, ½-point byes and absences after the name", () => {
+    const enT = i18next.getFixedT("en");
+    const ltT = i18next.getFixedT("lt");
+    const absences = [
+      { round: 3, kind: "halfPointBye" as const },
+      { round: 5, kind: "zeroPointBye" as const },
+      { round: 6, kind: "halfPointBye" as const },
+    ];
+    expect(absenceRounds(absences, "halfPointBye")).toEqual([3, 6]);
+    expect(unpairedNote(enT, "standings", [2], absences)).toBe(
+      "Bye: round 2; ½-point bye: round 3, 6; Absent: round 5",
+    );
+    expect(unpairedNote(ltT, "print", [], absences)).toBe("½: 3, 6; nedalyvavo: 5");
+    expect(unpairedNote(enT, "print", [], [])).toBe("");
+  });
+});
+
 describe("colors table", () => {
   it("shows each round's color as a symbol", () => {
-    expect(["white", "black", "bye", "none"].map((c) => colorSymbol(c as never))).toEqual([
-      "○",
-      "●",
-      "+",
-      "–",
-    ]);
+    expect(
+      ["white", "black", "bye", "halfPointBye", "zeroPointBye", "none"].map((c) =>
+        colorSymbol(c as never),
+      ),
+    ).toEqual(["○", "●", "+", "½", "0", "–"]);
   });
 
   it("has the view name and column letters in both languages", () => {

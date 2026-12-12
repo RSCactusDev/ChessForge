@@ -292,6 +292,8 @@
       "actions": "Actions"
     },
     "bye": "Bye: {{name}} ({{points}})",
+    "halfPointBye": "½-point bye: {{name}} (asked for)",
+    "zeroPointBye": "Absent: {{name}} (0)",
     "result": {
       "whiteWin": "White wins",
       "draw": "Draw",
@@ -390,6 +392,8 @@
     "annulled": "Withdrawn, games annulled (not ranked)",
     "legend": "1 win, ½ draw, 0 loss, + / - won or lost by forfeit. Shaded: played with Black.",
     "byes": "Bye: round {{rounds}}",
+    "halfByes": "½-point bye: round {{rounds}}",
+    "absentRounds": "Absent: round {{rounds}}",
     "gameTitle": "Round {{round}}, {{color}}",
     "color": {
       "white": "White",
@@ -406,13 +410,15 @@
       "white": "Round {{round}}: White",
       "black": "Round {{round}}: Black",
       "bye": "Round {{round}}: bye",
+      "halfPointBye": "Round {{round}}: ½-point bye",
+      "zeroPointBye": "Round {{round}}: absent",
       "notPlayed": "Round {{round}}: not played",
       "forfeit": "{{color}}, decided by forfeit",
       "longRun": "Same color three or more times in a row",
       "longRunCount_one": "{{count}} player has the same color three or more times in a row.",
       "longRunCount_other": "{{count}} players have the same color three or more times in a row.",
       "noLongRun": "No player has the same color three times in a row.",
-      "legend": "○ White, ● Black, + bye, – not played. Faded: decided by forfeit."
+      "legend": "○ White, ● Black, + bye, ½ ½-point bye, 0 absent, – not played. Faded: decided by forfeit."
     }
   },
   "ratings": {
@@ -497,10 +503,14 @@
       "ratingChange": "±Rtg"
     },
     "bye": "Bye",
+    "halfPointBye": "½-point bye",
+    "zeroPointBye": "Absent",
     "notPlayed": "not played",
     "withdrawn": "withdrawn",
     "annulled": "Withdrawn, games annulled (not ranked)",
     "byeRounds": "bye: {{rounds}}",
+    "halfByeRounds": "½: {{rounds}}",
+    "absentRounds": "absent: {{rounds}}",
     "legend": "1 win, ½ draw, 0 loss, + / - forfeit. Shaded: played with Black.",
     "printedAt": "Printed {{date}}",
     "slip": {

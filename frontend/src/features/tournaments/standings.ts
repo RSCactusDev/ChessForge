@@ -1,4 +1,11 @@
-import type { CrossGame, RoundColor, TiebreakValue } from "@/lib/bindings";
+import type { TFunction } from "i18next";
+import type {
+  AbsenceKind,
+  CrossGame,
+  RoundAbsence,
+  RoundColor,
+  TiebreakValue,
+} from "@/lib/bindings";
 import { formatPoints, formatQuarterPoints } from "@/lib/score";
 
 /** A tiebreak value in its own unit; `null` (doesn't apply) shows as empty. */
@@ -38,7 +45,10 @@ export function cellSlots(
   return out;
 }
 
-/** A round in the colors table: ○ White, ● Black, + bye, – not played. */
+/**
+ * A round in the colors table: ○ White, ● Black, + pairing bye, ½ requested
+ * ½-point bye, 0 absent, – not played.
+ */
 export function colorSymbol(color: RoundColor): string {
   switch (color) {
     case "white":
@@ -47,7 +57,42 @@ export function colorSymbol(color: RoundColor): string {
       return "●";
     case "bye":
       return "+";
+    case "halfPointBye":
+      return "½";
+    case "zeroPointBye":
+      return "0";
     case "none":
       return "–";
   }
+}
+
+/** Rounds of one absence kind, in round order. */
+export function absenceRounds(absences: readonly RoundAbsence[], kind: AbsenceKind): number[] {
+  return absences.filter((a) => a.kind === kind).map((a) => a.round);
+}
+
+/**
+ * The note after a player's name in a crosstable: rounds with the pairing bye,
+ * a ½-point bye and an absence, e.g. "Bye: round 3; Absent: round 5".
+ * `keys` picks the screen texts (`standings`) or the shorter print texts (`print`).
+ */
+export function unpairedNote(
+  t: TFunction,
+  keys: "standings" | "print",
+  byes: readonly number[],
+  absences: readonly RoundAbsence[],
+): string {
+  const [byeKey, halfKey, absentKey] =
+    keys === "standings"
+      ? (["standings.byes", "standings.halfByes", "standings.absentRounds"] as const)
+      : (["print.byeRounds", "print.halfByeRounds", "print.absentRounds"] as const);
+  const parts: [string, number[]][] = [
+    [byeKey, [...byes]],
+    [halfKey, absenceRounds(absences, "halfPointBye")],
+    [absentKey, absenceRounds(absences, "zeroPointBye")],
+  ];
+  return parts
+    .filter(([, rounds]) => rounds.length > 0)
+    .map(([key, rounds]) => t(key, { rounds: rounds.join(", ") }))
+    .join("; ");
 }

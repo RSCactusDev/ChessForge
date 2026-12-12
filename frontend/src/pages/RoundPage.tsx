@@ -187,6 +187,11 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
           {t("rounds.bye", { name: name(details.bye), points: formatPoints(details.byePoints) })}
         </p>
       )}
+      {details.absences.map((a) => (
+        <p key={a.player} className="text-sm">
+          {t(`rounds.${a.kind}`, { name: name(a.player) })}
+        </p>
+      ))}
 
       {status === "pending" && (
         <Button className="w-fit" onClick={() => setDialog("publish")}>

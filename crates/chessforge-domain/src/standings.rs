@@ -198,6 +198,14 @@ impl<'a> Calculation<'a> {
                     calc.wins[player] += 1;
                 }
             }
+            // Requested ½-point byes and absences: points without a game, never a win.
+            for absence in &round.absences {
+                if let Some(&player) = index.get(&absence.player) {
+                    let points = absence.kind.points().half_points();
+                    calc.points[player] += points;
+                    possible[player] += points;
+                }
+            }
         }
         calc.max_points = possible.into_iter().max().unwrap_or(0);
         calc
@@ -918,6 +926,8 @@ mod tests {
                 (crate::RoundColor::White, true) => 'w',
                 (crate::RoundColor::Black, true) => 'b',
                 (crate::RoundColor::Bye, _) => '+',
+                (crate::RoundColor::HalfPointBye, _) => 'H',
+                (crate::RoundColor::ZeroPointBye, _) => 'Z',
                 (crate::RoundColor::None, _) => '.',
             })
             .collect();

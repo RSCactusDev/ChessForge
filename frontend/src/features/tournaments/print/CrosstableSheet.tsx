@@ -1,6 +1,6 @@
 import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { formatTiebreak } from "../standings";
+import { formatTiebreak, unpairedNote } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
@@ -52,9 +52,9 @@ export function CrosstableSheet({ sheet, p }: Props) {
               <td className={`${td} whitespace-nowrap`}>
                 <span className="mr-1 tabular-nums">{row + 1}.</span>
                 <PlayerName player={l.player} />
-                {l.byes.length > 0 && (
+                {(l.byes.length > 0 || l.absences.length > 0) && (
                   <span className="ml-2 text-[8pt]">
-                    ({t("print.byeRounds", { rounds: l.byes.join(", ") })})
+                    ({unpairedNote(t, "print", l.byes, l.absences)})
                   </span>
                 )}
               </td>

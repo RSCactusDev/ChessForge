@@ -6,15 +6,15 @@
 use std::collections::HashMap;
 
 use chessforge_domain::{
-    Correction, Game, Round, RoundStatus, Tournament, TournamentId, TournamentPlayerId,
+    Absence, Correction, Game, Round, RoundStatus, Tournament, TournamentId, TournamentPlayerId,
     UtcTimestamp, Withdrawal,
 };
 use sqlx::SqliteConnection;
 
 use crate::StorageError;
 use crate::codes::{
-    result_code, result_from_code, round_status_code, round_status_from_code, treatment_code,
-    treatment_from_code,
+    absence_kind_code, absence_kind_from_code, result_code, result_from_code, round_status_code,
+    round_status_from_code, treatment_code, treatment_from_code,
 };
 
 /// Reads a tournament's rounds (in order) and withdrawals.
@@ -74,13 +74,31 @@ pub(crate) async fn load(
         })
         .collect::<Result<Vec<_>, StorageError>>()?;
 
-        rounds.push(Round::from_parts(
-            u16::try_from(row.number).map_err(|_| invalid())?,
-            round_status_from_code(&row.status).ok_or_else(invalid)?,
-            games,
-            row.bye_player_id.map(TournamentPlayerId),
-            corrections,
-        ));
+        let absences = sqlx::query!(
+            "SELECT player_id, kind FROM round_absences WHERE round_id = ? ORDER BY rowid",
+            row.id
+        )
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|a| {
+            Ok(Absence {
+                player: TournamentPlayerId(a.player_id),
+                kind: absence_kind_from_code(&a.kind).ok_or_else(invalid)?,
+            })
+        })
+        .collect::<Result<Vec<_>, StorageError>>()?;
+
+        rounds.push(
+            Round::from_parts(
+                u16::try_from(row.number).map_err(|_| invalid())?,
+                round_status_from_code(&row.status).ok_or_else(invalid)?,
+                games,
+                row.bye_player_id.map(TournamentPlayerId),
+                corrections,
+            )
+            .with_absences(absences),
+        );
     }
 
     let withdrawals = sqlx::query!(
@@ -102,7 +120,7 @@ pub(crate) async fn load(
     Ok((rounds, withdrawals))
 }
 
-/// Saves what may have changed: open rounds (games, status, bye), new
+/// Saves what may have changed: open rounds (games, absences, status, bye), new
 /// corrections and new withdrawals.
 pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), StorageError> {
     let tournament_id = t.id().0;
@@ -177,6 +195,20 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
                     game.white.0,
                     game.black.0,
                     result
+                )
+                .execute(&mut *conn)
+                .await?;
+            }
+            sqlx::query!("DELETE FROM round_absences WHERE round_id = ?", round_id)
+                .execute(&mut *conn)
+                .await?;
+            for absence in round.absences() {
+                let kind = absence_kind_code(absence.kind);
+                sqlx::query!(
+                    "INSERT INTO round_absences (round_id, player_id, kind) VALUES (?, ?, ?)",
+                    round_id,
+                    absence.player.0,
+                    kind
                 )
                 .execute(&mut *conn)
                 .await?;
@@ -523,6 +555,74 @@ mod tests {
             assert!(err.to_string().contains("immutable"), "{sql}: {err}");
         }
         assert_eq!(storage.tournament(t.id()).await.unwrap(), t);
+    }
+
+    #[tokio::test]
+    async fn absences_round_trip_and_are_protected_once_closed() {
+        use chessforge_domain::{Absence, AbsenceKind};
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut t, ids) = started(&storage).await;
+        let pairings = RoundPairings {
+            games: vec![
+                BoardPairing {
+                    white: ids[0],
+                    black: ids[3],
+                },
+                BoardPairing {
+                    white: ids[1],
+                    black: ids[2],
+                },
+            ],
+            bye: None,
+        };
+        let absences = vec![Absence {
+            player: ids[4],
+            kind: AbsenceKind::HalfPointBye,
+        }];
+        step(&storage, &mut t, |t, _| {
+            Ok(
+                t.add_round_with_absences(pairings.clone(), absences.clone())
+                    .map(|_| ())?,
+            )
+        })
+        .await;
+        assert_eq!(
+            storage
+                .tournament(t.id())
+                .await
+                .unwrap()
+                .round(1)
+                .unwrap()
+                .absences(),
+            absences
+        );
+        step(&storage, &mut t, |t, _| {
+            t.publish_round(1)?;
+            t.set_result(1, 1, Some(GameResult::Draw))?;
+            t.set_result(1, 2, Some(GameResult::WhiteWin))?;
+            Ok(t.close_round(1)?)
+        })
+        .await;
+
+        let pool = &storage.pool;
+        for sql in [
+            "UPDATE round_absences SET kind = 'zeroPointBye'",
+            "DELETE FROM round_absences",
+            "INSERT INTO round_absences (round_id, player_id, kind) \
+             SELECT id, (SELECT MIN(id) FROM tournament_players), 'zeroPointBye' FROM rounds",
+        ] {
+            let err = sqlx::query(sql).execute(pool).await.unwrap_err();
+            assert!(err.to_string().contains("immutable"), "{sql}: {err}");
+        }
+        assert_eq!(storage.tournament(t.id()).await.unwrap(), t);
+
+        // Deleting the tournament removes them with it.
+        storage.delete_tournament(t.id()).await.unwrap();
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM round_absences")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        assert_eq!(left, 0);
     }
 
     #[tokio::test]

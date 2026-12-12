@@ -76,7 +76,7 @@ function expectPdf(pdf: Buffer) {
 }
 
 describe("PDF printouts", () => {
-  it("renders round pairings with a bye", async () => {
+  it("renders round pairings with a bye and absences", async () => {
     const sheet: PairingsSheet = {
       header,
       round: 3,
@@ -105,6 +105,10 @@ describe("PDF printouts", () => {
         },
       ],
       bye: { player: player(5), pointsBefore: 1, byePoints: 2 },
+      absences: [
+        { player: player(6), pointsBefore: 1, kind: "halfPointBye" },
+        { player: player(7), pointsBefore: 0, kind: "zeroPointBye" },
+      ],
     };
     for (const p of [lt, en]) {
       const pdf = await renderToBuffer(<PairingsPdf sheet={sheet} withResults={false} p={p} />);
@@ -171,6 +175,7 @@ describe("PDF printouts", () => {
       points: 20 - r,
       tiebreaks: [null],
       byes: r === 0 ? [4] : [],
+      absences: r === 1 ? [{ round: 5, kind: "halfPointBye" as const }] : [],
     }));
     const sheet: CrosstableSheet = {
       header,

@@ -7,7 +7,7 @@ import type {
 } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { cellSlots, crossSymbol, formatTiebreak } from "../standings";
+import { cellSlots, crossSymbol, formatTiebreak, unpairedNote } from "../standings";
 
 type Props = {
   crosstable: Crosstable;
@@ -62,9 +62,9 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle }: Props) {
                 <td className={cn(cellBase, "whitespace-nowrap text-left")}>
                   <span className="mr-1.5 text-muted-foreground">{r + 1}.</span>
                   {p && displayName(p)}
-                  {row.byes.length > 0 && (
+                  {(row.byes.length > 0 || row.absences.length > 0) && (
                     <span className="ml-2 text-muted-foreground text-xs">
-                      {t("standings.byes", { rounds: row.byes.join(", ") })}
+                      {unpairedNote(t, "standings", row.byes, row.absences)}
                     </span>
                   )}
                 </td>

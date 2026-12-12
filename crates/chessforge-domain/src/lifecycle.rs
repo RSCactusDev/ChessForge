@@ -3,7 +3,9 @@
 
 use std::collections::HashMap;
 
-use crate::round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment};
+use crate::round::{
+    Absence, Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment,
+};
 use crate::{
     GameResult, RoundPairings, Tournament, TournamentError, TournamentPlayerId, TournamentStatus,
     UtcTimestamp,
@@ -51,6 +53,16 @@ impl Tournament {
     /// (in double round-robin, never twice with the same colors), and at most one bye
     /// per cycle. Games of withdrawn players get their result straight away.
     pub fn add_round(&mut self, pairings: RoundPairings) -> Result<&Round, TournamentError> {
+        self.add_round_with_absences(pairings, Vec::new())
+    }
+
+    /// Pairs the next round with some players left out by request or absence
+    /// (½-point and zero-point byes). Every other player must be in the pairings.
+    pub fn add_round_with_absences(
+        &mut self,
+        pairings: RoundPairings,
+        mut absences: Vec<Absence>,
+    ) -> Result<&Round, TournamentError> {
         self.check_started()?;
         if self
             .rounds
@@ -64,7 +76,14 @@ impl Tournament {
         if number > self.round_count() {
             return Err(TournamentError::AllRoundsPaired);
         }
-        self.check_pairings(&pairings)?;
+        self.check_absences(&absences)?;
+        self.check_pairings(&pairings, &absences)?;
+        let start_number = |a: &Absence| {
+            self.player(a.player)
+                .and_then(|p| p.start_number)
+                .map_or(u16::MAX, |n| n.get())
+        };
+        absences.sort_by_key(start_number);
 
         let games = pairings
             .games
@@ -80,6 +99,7 @@ impl Tournament {
             status: RoundStatus::Pending,
             games,
             bye: pairings.bye,
+            absences,
             corrections: Vec::new(),
         });
         Ok(&self.rounds[self.rounds.len() - 1])
@@ -338,15 +358,34 @@ impl Tournament {
         }
     }
 
-    fn check_pairings(&self, pairings: &RoundPairings) -> Result<(), TournamentError> {
+    /// Absences name players of this tournament, each at most once.
+    fn check_absences(&self, absences: &[Absence]) -> Result<(), TournamentError> {
+        let mut seen = std::collections::HashSet::new();
+        for a in absences {
+            if self.player(a.player).is_none() {
+                return Err(TournamentError::PlayerNotInTournament);
+            }
+            if !seen.insert(a.player) {
+                return Err(TournamentError::InvalidPairings);
+            }
+        }
+        Ok(())
+    }
+
+    fn check_pairings(
+        &self,
+        pairings: &RoundPairings,
+        absences: &[Absence],
+    ) -> Result<(), TournamentError> {
         let invalid = Err(TournamentError::InvalidPairings);
 
-        // Every player exactly once, nobody else.
+        // Every player exactly once (in a game, the bye or an absence), nobody else.
         let mut seen: Vec<TournamentPlayerId> = pairings
             .games
             .iter()
             .flat_map(|g| [g.white, g.black])
             .chain(pairings.bye)
+            .chain(absences.iter().map(|a| a.player))
             .collect();
         seen.sort_unstable();
         let mut everyone: Vec<TournamentPlayerId> = self.players.iter().map(|p| p.id).collect();
@@ -354,7 +393,8 @@ impl Tournament {
         if seen != everyone {
             return invalid;
         }
-        if pairings.bye.is_some() != (self.players.len() % 2 == 1) {
+        // A pairing bye only when the players to pair are odd in number.
+        if pairings.bye.is_some() != ((self.players.len() - absences.len()) % 2 == 1) {
             return invalid;
         }
 
@@ -1020,6 +1060,173 @@ mod tests {
         assert_eq!(
             Tournament::from_parts(draft_with_rounds).unwrap_err(),
             TournamentError::InconsistentRounds
+        );
+    }
+
+    // ---- Absences (requested ½-point byes and known absences) ----
+
+    fn absent(n: u16, kind: crate::AbsenceKind) -> Absence {
+        Absence {
+            player: id(n),
+            kind,
+        }
+    }
+
+    /// A 5-player event: round 1 with player 5 on a ½-point bye, round 2 with
+    /// player 2 absent (0), both closed.
+    fn with_absences() -> Tournament {
+        use crate::AbsenceKind::*;
+        let mut t = started(5, PairingSystem::SingleRoundRobin);
+        t.add_round_with_absences(
+            pairings(&[(1, 4), (2, 3)], None),
+            vec![absent(5, HalfPointBye)],
+        )
+        .unwrap();
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.set_result(1, 2, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+        t.add_round_with_absences(
+            pairings(&[(5, 1), (3, 4)], None),
+            vec![absent(2, ZeroPointBye)],
+        )
+        .unwrap();
+        t.publish_round(2).unwrap();
+        t.set_result(2, 1, Some(WhiteWin)).unwrap();
+        t.set_result(2, 2, Some(BlackWin)).unwrap();
+        t.close_round(2).unwrap();
+        t
+    }
+
+    #[test]
+    fn absent_players_are_left_out_of_the_pairing() {
+        use crate::AbsenceKind::*;
+        let t = with_absences();
+        let round = t.round(1).unwrap();
+        assert_eq!(round.absence_of(id(5)), Some(HalfPointBye));
+        assert_eq!(round.absence_of(id(1)), None);
+        assert_eq!(round.bye(), None);
+        assert_eq!(t.round(2).unwrap().absences(), [absent(2, ZeroPointBye)]);
+        // Kept in start-number order whatever order they're given in.
+        let mut u = started(6, PairingSystem::SingleRoundRobin);
+        u.add_round_with_absences(
+            pairings(&[(1, 2), (3, 4)], None),
+            vec![absent(6, ZeroPointBye), absent(5, HalfPointBye)],
+        )
+        .unwrap();
+        assert_eq!(
+            u.round(1).unwrap().absences(),
+            [absent(5, HalfPointBye), absent(6, ZeroPointBye)]
+        );
+    }
+
+    #[test]
+    fn every_player_once_per_round_with_absences() {
+        use crate::AbsenceKind::*;
+        let try_round = |games: &[(u16, u16)], bye, absences| {
+            let mut t = started(5, PairingSystem::SingleRoundRobin);
+            t.add_round_with_absences(pairings(games, bye), absences)
+                .map(|_| ())
+        };
+        let invalid = Err(TournamentError::InvalidPairings);
+        // Absent and paired at once.
+        assert_eq!(
+            try_round(&[(1, 4), (2, 3)], Some(5), vec![absent(1, HalfPointBye)]),
+            invalid
+        );
+        // Absent twice.
+        assert_eq!(
+            try_round(
+                &[(1, 4)],
+                None,
+                vec![
+                    absent(2, HalfPointBye),
+                    absent(2, ZeroPointBye),
+                    absent(3, ZeroPointBye)
+                ]
+            ),
+            invalid
+        );
+        // Two absent: the other three are paired with a pairing bye…
+        assert_eq!(
+            try_round(
+                &[(1, 4)],
+                Some(2),
+                vec![absent(5, HalfPointBye), absent(3, ZeroPointBye)]
+            ),
+            Ok(())
+        );
+        // …and can't all be paired without one.
+        assert_eq!(
+            try_round(
+                &[(1, 4)],
+                None,
+                vec![absent(5, HalfPointBye), absent(3, ZeroPointBye)]
+            ),
+            invalid
+        );
+        // One absent: the other four are paired without a bye.
+        assert_eq!(
+            try_round(&[(1, 4), (2, 3)], None, vec![absent(5, HalfPointBye)]),
+            Ok(())
+        );
+        assert_eq!(
+            try_round(&[(1, 4), (2, 3)], None, vec![absent(9, HalfPointBye)]),
+            Err(TournamentError::PlayerNotInTournament)
+        );
+    }
+
+    #[test]
+    fn absences_score_without_a_game() {
+        let t = with_absences();
+        let s = t.standings().unwrap();
+        let of = |n| s.ranked.iter().find(|r| r.player == id(n)).unwrap();
+        // Player 5: ½ (bye asked for) + 1 (beat player 1).
+        assert_eq!(of(5).points, crate::Points::from_half_points(3));
+        // Player 2: ½ (draw) + 0 (absent).
+        assert_eq!(of(2).points, crate::Points::HALF);
+        // A ½-point bye is not a win.
+        let wins = |n: u16| {
+            of(n)
+                .tiebreaks
+                .iter()
+                .find(|tb| tb.tiebreak == crate::Tiebreak::Wins)
+                .and_then(|tb| tb.value)
+        };
+        assert_eq!(wins(5), Some(crate::TiebreakValue::Count(1)));
+    }
+
+    #[test]
+    fn absences_show_in_colors_crosstable_and_round_details() {
+        use crate::AbsenceKind::*;
+        use crate::RoundColor;
+        let t = with_absences();
+        let colors = t.color_history();
+        let row = |n| colors.rows.iter().find(|r| r.player == id(n)).unwrap();
+        let of = |n: u16| row(n).cells.iter().map(|c| c.color).collect::<Vec<_>>();
+        assert_eq!(of(5), [RoundColor::HalfPointBye, RoundColor::White]);
+        assert_eq!(of(2), [RoundColor::White, RoundColor::ZeroPointBye]);
+
+        let table = t.crosstable().unwrap();
+        let line = |n| {
+            table
+                .rows
+                .iter()
+                .find(|r| r.standing.player == id(n))
+                .unwrap()
+        };
+        assert_eq!(
+            line(5).absences,
+            [crate::RoundAbsence {
+                round: 1,
+                kind: HalfPointBye
+            }]
+        );
+        assert!(line(5).byes.is_empty());
+
+        assert_eq!(
+            t.round_details(2).unwrap().absences,
+            [absent(2, ZeroPointBye)]
         );
     }
 }

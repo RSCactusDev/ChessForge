@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT player_id, kind FROM round_absences WHERE round_id = ? ORDER BY rowid",
+  "describe": {
+    "columns": [
+      {
+        "name": "player_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "round_absences",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "round_absences",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "c89ce684d16a359ec900c6f5045b9026b77797485735ac827d2105505f4ce511"
+}

@@ -350,3 +350,73 @@ fn reads_the_swiss_example() {
     assert!(text.contains("\r\nXXR 5\r\n"));
     assert!(text.lines().any(|l| l.starts_with("132 ")));
 }
+
+/// Requested ½-point byes are written as H, known absences as Z, and count in
+/// the points column.
+#[test]
+fn absences_are_written_as_h_and_z() {
+    use chessforge_domain::{Absence, AbsenceKind};
+    let players: Vec<PlayerInput> = (1..=5)
+        .map(|n| PlayerInput {
+            surname: format!("Žaidėjas {n}"),
+            first_name: "Jonas".into(),
+            ..Default::default()
+        })
+        .collect();
+    let mut t = draft(
+        settings("Absences", PairingSystem::SingleRoundRobin),
+        &players,
+    );
+    start(&mut t);
+    let pair = |games: &[(u16, u16)]| RoundPairings {
+        games: games
+            .iter()
+            .map(|&(w, b)| BoardPairing {
+                white: tid(w),
+                black: tid(b),
+            })
+            .collect(),
+        bye: None,
+    };
+    t.add_round_with_absences(
+        pair(&[(1, 4), (2, 3)]),
+        vec![Absence {
+            player: tid(5),
+            kind: AbsenceKind::HalfPointBye,
+        }],
+    )
+    .unwrap();
+    t.publish_round(1).unwrap();
+    t.set_result(1, 1, Some(GameResult::WhiteWin)).unwrap();
+    t.set_result(1, 2, Some(GameResult::Draw)).unwrap();
+    t.close_round(1).unwrap();
+    t.add_round_with_absences(
+        pair(&[(5, 1), (3, 4)]),
+        vec![Absence {
+            player: tid(2),
+            kind: AbsenceKind::ZeroPointBye,
+        }],
+    )
+    .unwrap();
+    t.publish_round(2).unwrap();
+    t.set_result(2, 1, Some(GameResult::Draw)).unwrap();
+    t.set_result(2, 2, Some(GameResult::BlackWin)).unwrap();
+    t.close_round(2).unwrap();
+
+    let trf = export(&t).unwrap();
+    let p: Vec<_> = trf.players().collect();
+    let codes = |n: usize| -> String {
+        p[n].rounds
+            .iter()
+            .map(|r| r.result.map_or(' ', TrfResult::code))
+            .collect()
+    };
+    assert_eq!(codes(4), "H=");
+    assert_eq!(codes(1), "=Z");
+    assert_eq!(p[4].rounds[0].opponent, None);
+    // Player 5: ½ (bye) + ½ (draw); player 2: ½ (draw) + 0 (absent).
+    assert_eq!(p[4].points_tenths, Some(10));
+    assert_eq!(p[1].points_tenths, Some(5));
+    // Read back unchanged.
+    assert_eq!(TrfFile::parse(&trf.to_string()).unwrap(), trf);
+}

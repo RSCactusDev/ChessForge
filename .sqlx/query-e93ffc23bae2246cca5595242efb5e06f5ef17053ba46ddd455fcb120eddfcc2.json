@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM round_absences WHERE round_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "e93ffc23bae2246cca5595242efb5e06f5ef17053ba46ddd455fcb120eddfcc2"
+}

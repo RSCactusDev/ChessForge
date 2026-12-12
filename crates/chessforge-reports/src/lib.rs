@@ -3,8 +3,9 @@
 //! numbers and dates in the printout's language.
 
 use chessforge_domain::{
-    Color, Date, GameResult, Points, Rating, RoundStatus, Tiebreak, TiebreakValue, TimeControl,
-    Title, Tournament, TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment,
+    AbsenceKind, Color, Date, GameResult, Points, Rating, RoundAbsence, RoundStatus, Tiebreak,
+    TiebreakValue, TimeControl, Title, Tournament, TournamentError, TournamentPlayer,
+    TournamentPlayerId, WithdrawalTreatment,
 };
 use serde::Serialize;
 
@@ -66,6 +67,16 @@ pub struct ByeLine {
     pub bye_points: Points,
 }
 
+/// A player left out of a round by request (½ point) or absence (0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct AbsenceLine {
+    pub player: PrintPlayer,
+    pub points_before: Option<Points>,
+    pub kind: AbsenceKind,
+}
+
 /// Round pairings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -77,6 +88,8 @@ pub struct PairingsSheet {
     pub status: RoundStatus,
     pub boards: Vec<PairingLine>,
     pub bye: Option<ByeLine>,
+    /// In start-number order.
+    pub absences: Vec<AbsenceLine>,
 }
 
 /// One slip: a board for the players to fill in and sign.
@@ -154,8 +167,10 @@ pub struct CrossLine {
     pub cells: Vec<Vec<Option<CrossResult>>>,
     pub points: Points,
     pub tiebreaks: Vec<Option<TiebreakValue>>,
-    /// Rounds with a bye.
+    /// Rounds with the pairing-allocated bye.
     pub byes: Vec<u16>,
+    /// Rounds left out by request or absence.
+    pub absences: Vec<RoundAbsence>,
 }
 
 /// The crosstable after a round.
@@ -245,6 +260,17 @@ pub fn pairings(t: &Tournament, round: u16) -> Result<PairingsSheet, TournamentE
             })
         })
         .transpose()?;
+    let absences = details
+        .absences
+        .iter()
+        .map(|a| {
+            Ok(AbsenceLine {
+                player: player(t, a.player)?,
+                points_before: score(a.player),
+                kind: a.kind,
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
     Ok(PairingsSheet {
         header: header(t),
         round,
@@ -252,6 +278,7 @@ pub fn pairings(t: &Tournament, round: u16) -> Result<PairingsSheet, TournamentE
         status: details.status,
         boards,
         bye,
+        absences,
     })
 }
 
@@ -361,6 +388,7 @@ pub fn crosstable(
                 points: row.standing.points,
                 tiebreaks: row.standing.tiebreaks.iter().map(|tb| tb.value).collect(),
                 byes: row.byes.clone(),
+                absences: row.absences.clone(),
             })
         })
         .collect::<Result<_, TournamentError>>()?;
