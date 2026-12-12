@@ -389,6 +389,7 @@ dependencies = [
  "chessforge-pairing",
  "chessforge-reports",
  "chessforge-storage",
+ "chessforge-trf",
  "serde",
  "serde_json",
  "specta",
@@ -446,6 +447,11 @@ dependencies = [
 [[package]]
 name = "chessforge-trf"
 version = "0.1.0"
+dependencies = [
+ "chessforge-domain",
+ "insta",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "chrono"

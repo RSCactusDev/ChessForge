@@ -5,6 +5,7 @@ pub mod print;
 pub mod rounds;
 pub mod settings;
 pub mod tournaments;
+pub mod trf;
 
 use tauri_specta::{Builder, collect_commands};
 
@@ -55,6 +56,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         print::print_standings,
         print::print_crosstable,
         print::save_pdf,
+        trf::export_trf,
     ])
 }
 

@@ -57,18 +57,29 @@ pub async fn save_pdf(path: String, bytes: Vec<u8>) -> Result<(), ErrorCode> {
     if !is_pdf_path(&path) || !bytes.starts_with(b"%PDF") {
         return Err(AppError::NotPdfFile.into());
     }
+    write_file(path, bytes).await
+}
+
+fn is_pdf_path(path: &std::path::Path) -> bool {
+    has_extension(path, &["pdf"])
+}
+
+/// An absolute path ending in one of `extensions` (any letter case).
+pub(crate) fn has_extension(path: &std::path::Path, extensions: &[&str]) -> bool {
+    path.is_absolute()
+        && path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| extensions.iter().any(|e| ext.eq_ignore_ascii_case(e)))
+}
+
+/// Writes a file off the async runtime's threads.
+pub(crate) async fn write_file(path: std::path::PathBuf, bytes: Vec<u8>) -> Result<(), ErrorCode> {
     tauri::async_runtime::spawn_blocking(move || std::fs::write(&path, bytes))
         .await
         .ok()
         .and_then(Result::ok)
         .ok_or_else(|| AppError::FileNotSaved.into())
-}
-
-fn is_pdf_path(path: &std::path::Path) -> bool {
-    path.is_absolute()
-        && path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
 }
 
 #[cfg(test)]

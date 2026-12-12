@@ -63,6 +63,7 @@
     "invalidKFactor": "K-factor must be a whole number from 1 to 40.",
     "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation.",
     "notPdfFile": "Only .pdf files can be saved.",
+    "notTrfFile": "Only .trf or .txt files can be saved.",
     "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again."
   },
   "common": {
@@ -197,7 +198,11 @@
       "back": "All tournaments",
       "settings": "Settings",
       "delete": "Delete",
-      "notFound": "Tournament not found."
+      "notFound": "Tournament not found.",
+      "exportTrf": "Export TRF",
+      "exportTrfDialogTitle": "Save TRF file",
+      "exportTrfSaving": "Saving…",
+      "exportTrfSaved": "Saved: {{file}}"
     },
     "deleteDialog": {
       "title": "Delete tournament?",

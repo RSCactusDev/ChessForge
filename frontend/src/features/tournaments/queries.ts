@@ -181,3 +181,10 @@ export const useSetKFactor = (id: TournamentId) =>
     ({ player, kFactor }: { player: TournamentPlayerId; kFactor: number | null }) =>
       commands.setKFactor(id, player, kFactor),
   );
+
+/** Writes the tournament's TRF file to `path` (chosen in the save dialog). */
+export function useExportTrf() {
+  return useMutation({
+    mutationFn: ({ id, path }: { id: TournamentId; path: string }) => commands.exportTrf(id, path),
+  });
+}

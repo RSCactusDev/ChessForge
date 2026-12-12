@@ -38,6 +38,8 @@ pub enum AppError {
     InvalidKFactor,
     #[error("only .pdf files can be saved")]
     NotPdfFile,
+    #[error("only .trf or .txt files can be saved")]
+    NotTrfFile,
     #[error("the file could not be saved")]
     FileNotSaved,
 }
@@ -67,6 +69,20 @@ impl From<StorageError> for ErrorCode {
                 AppError::InvalidStoredData
             }
         })
+    }
+}
+
+impl From<chessforge_trf::ExportError> for ErrorCode {
+    fn from(err: chessforge_trf::ExportError) -> Self {
+        match err {
+            chessforge_trf::ExportError::NotStarted => {
+                ErrorCode::Tournament(TournamentError::NotStarted)
+            }
+            // Every player of a started tournament has a start number.
+            chessforge_trf::ExportError::MissingStartNumber => {
+                ErrorCode::App(AppError::InvalidStoredData)
+            }
+        }
     }
 }
 

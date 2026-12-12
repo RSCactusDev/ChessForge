@@ -94,6 +94,11 @@ export const commands = {
 	 * dialog. Only `.pdf` paths are accepted.
 	 */
 	savePdf: (path: string, bytes: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("save_pdf", { path, bytes }, options),
+	/**
+	 * Writes the tournament's TRF file (closed rounds only) to the path the arbiter
+	 * chose in the save dialog. Only `.trf` and `.txt` paths are accepted.
+	 */
+	exportTrf: (id: TournamentId, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_trf", { id, path }, options),
 };
 
 /** Built-in Tauri events */
@@ -134,7 +139,7 @@ export const tauriEvents = {
 
 /* Types */
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "fileNotSaved";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;

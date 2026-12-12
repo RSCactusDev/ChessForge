@@ -63,6 +63,7 @@
     "invalidKFactor": "K koeficientas turi būti sveikas skaičius nuo 1 iki 40.",
     "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo.",
     "notPdfFile": "Galima išsaugoti tik .pdf failus.",
+    "notTrfFile": "Galima išsaugoti tik .trf arba .txt failus.",
     "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą."
   },
   "common": {
@@ -201,7 +202,11 @@
       "back": "Visi turnyrai",
       "settings": "Nustatymai",
       "delete": "Ištrinti",
-      "notFound": "Turnyras nerastas."
+      "notFound": "Turnyras nerastas.",
+      "exportTrf": "Eksportuoti TRF",
+      "exportTrfDialogTitle": "Išsaugoti TRF failą",
+      "exportTrfSaving": "Išsaugoma…",
+      "exportTrfSaved": "Išsaugota: {{file}}"
     },
     "deleteDialog": {
       "title": "Ištrinti turnyrą?",

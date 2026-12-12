@@ -63,6 +63,11 @@ export function showsResult(
 
 /** A safe file name from its parts: "Vilniaus taurė - Rato poros - 3 ratas.pdf". */
 export function pdfFileName(parts: readonly string[]): string {
+  return safeFileName(parts, "pdf");
+}
+
+/** A file name from `parts` joined with " - ", safe on macOS and Windows. */
+export function safeFileName(parts: readonly string[], extension: string): string {
   const name = parts
     .map((part) => part.trim())
     .filter(Boolean)
@@ -71,5 +76,5 @@ export function pdfFileName(parts: readonly string[]): string {
     .replace(/[/\\:*?"<>|]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
-  return `${name || "ChessForge"}.pdf`;
+  return `${name || "ChessForge"}.${extension}`;
 }

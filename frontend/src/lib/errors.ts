@@ -49,6 +49,7 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   tournamentNotFound: true,
   invalidKFactor: true,
   notPdfFile: true,
+  notTrfFile: true,
   fileNotSaved: true,
 };
 

@@ -18,6 +18,7 @@ chessforge-domain = { workspace = true, features = ["specta"] }
 chessforge-pairing.workspace = true
 chessforge-reports = { workspace = true, features = ["specta"] }
 chessforge-storage.workspace = true
+chessforge-trf.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tauri.workspace = true

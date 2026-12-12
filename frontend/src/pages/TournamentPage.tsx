@@ -8,6 +8,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { EntriesTable } from "@/features/tournaments/components/EntriesTable";
+import { ExportTrfButton } from "@/features/tournaments/components/ExportTrfButton";
 import { RoundsStrip } from "@/features/tournaments/components/RoundsStrip";
 import { SeedingSection } from "@/features/tournaments/components/SeedingSection";
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
@@ -87,7 +88,8 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           </div>
           <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          {!draft && <ExportTrfButton id={tournament.id} name={settings.name} />}
           <Button variant="outline" onClick={() => setDialog("settings")}>
             <Settings />
             {t("tournaments.page.settings")}

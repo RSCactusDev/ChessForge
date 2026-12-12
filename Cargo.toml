@@ -18,6 +18,7 @@ publish = false
 [workspace.dependencies]
 # Workspace crates (add the others here when something depends on them)
 chessforge-domain = { path = "crates/chessforge-domain" }
+chessforge-trf = { path = "crates/chessforge-trf" }
 chessforge-pairing = { path = "crates/chessforge-pairing" }
 chessforge-reports = { path = "crates/chessforge-reports" }
 chessforge-storage = { path = "crates/chessforge-storage" }
