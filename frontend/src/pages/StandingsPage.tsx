@@ -44,7 +44,12 @@ function Standings({ tournament }: { tournament: Tournament }) {
   const [search, setSearch] = useSearchParams();
   const view = search.get("view") === "crosstable" ? "crosstable" : "table";
   const { data: language = "lt" } = useLanguage();
-  const [afterRound, setAfterRound] = useState<number | null>(null);
+  // `?round=n` opens the table after that closed round (e.g. from a round page); else the latest.
+  const [afterRound, setAfterRound] = useState<number | null>(() => {
+    const round = Number(search.get("round"));
+    const closed = tournament.rounds.some((r) => r.number === round && r.status === "closed");
+    return closed ? round : null;
+  });
   const [showChange, setShowChange] = useState(false);
   const crosstable = useCrosstable(tournament.id, afterRound);
   const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");

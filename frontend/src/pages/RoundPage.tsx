@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Grid3x3,
   Lock,
   Megaphone,
   Swords,
@@ -85,6 +86,14 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
   const navigate = useNavigate();
   // Once this round is closed, the next one can be paired from here.
   const pairNext = status === "closed" && tournament.nextRound === number + 1;
+  const lastClosed = tournament.rounds.filter((r) => r.status === "closed").at(-1)?.number;
+  const standingsLink = (view: "table" | "crosstable") => {
+    const search = new URLSearchParams();
+    if (view === "crosstable") search.set("view", view);
+    if (number !== lastClosed) search.set("round", String(number));
+    const query = search.toString();
+    return `/tournaments/${tournament.id}/standings${query ? `?${query}` : ""}`;
+  };
   const lastRound =
     status === "closed" && tournament.status === "finished" && number === tournament.roundCount;
   const [dialog, setDialog] = useState<"publish" | "close" | null>(null);
@@ -227,13 +236,20 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
           )}
         </div>
       )}
-      {lastRound && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-muted-foreground text-sm">{t("rounds.finished")}</p>
+      {lastRound && <p className="text-muted-foreground text-sm">{t("rounds.finished")}</p>}
+      {status === "closed" && (
+        // Standings and crosstable after this round (the latest one opens on "latest").
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <Link to={`/tournaments/${tournament.id}/standings`}>
+            <Link to={standingsLink("table")}>
               <Trophy />
-              {t("standings.open")}
+              {t("standings.view.table")}
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={standingsLink("crosstable")}>
+              <Grid3x3 />
+              {t("standings.view.crosstable")}
             </Link>
           </Button>
         </div>
