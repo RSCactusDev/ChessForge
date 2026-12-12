@@ -49,6 +49,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::get_crosstable,
         rounds::get_rating_reports,
         rounds::set_k_factor,
+        rounds::get_color_history,
         print::print_pairings,
         print::print_result_slips,
         print::print_standings,

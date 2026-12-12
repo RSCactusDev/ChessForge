@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 use chessforge_domain::{
     Color, DoubleRoundRobinOrder, GameResult, PairingSystem, Player, PlayerDetails, PlayerId,
-    PlayerInput, Points, SeededPlayer, SeedingRequest, SettingsInput, StartNumber, Tiebreak,
-    TiebreakOrder, TiebreakValue, TimeControl, Title, Tournament, TournamentId, TournamentPlayerId,
-    TournamentSettings, TournamentStatus,
+    PlayerInput, Points, RoundColor, SeededPlayer, SeedingRequest, SettingsInput, StartNumber,
+    Tiebreak, TiebreakOrder, TiebreakValue, TimeControl, Title, Tournament, TournamentId,
+    TournamentPlayerId, TournamentSettings, TournamentStatus,
 };
 use chessforge_pairing::{Pairer, PairingRequest, RoundRobinPairer};
 
@@ -415,4 +415,36 @@ fn rating_changes_and_performance_match_chess_results() {
             ranking.start_number
         );
     }
+}
+
+#[test]
+fn color_history_shows_the_triples_of_the_plain_berger_order() {
+    let t = play_event(&parse());
+    let h = t.color_history();
+    let mut text = String::new();
+    for row in &h.rows {
+        let player = t.player(row.player).unwrap();
+        let letters: String = row
+            .cells
+            .iter()
+            .map(|c| match (c.color, c.in_long_run) {
+                (RoundColor::White, false) => 'W',
+                (RoundColor::Black, false) => 'B',
+                (RoundColor::White, true) => 'w',
+                (RoundColor::Black, true) => 'b',
+                _ => '.',
+            })
+            .collect();
+        text.push_str(&format!(
+            "{:>2} {:<15} {} {} | {}W {}B longest {}\n",
+            player.start_number.unwrap().get(),
+            player.surname,
+            &letters[..7],
+            &letters[7..],
+            row.whites,
+            row.blacks,
+            row.longest_run
+        ));
+    }
+    insta::assert_snapshot!(text);
 }

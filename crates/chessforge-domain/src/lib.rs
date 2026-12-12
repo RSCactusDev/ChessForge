@@ -4,6 +4,7 @@
 //! Anything like that is passed in as an argument.
 
 mod collation;
+mod colors;
 mod crosstable;
 mod date;
 mod language;
@@ -23,6 +24,7 @@ mod timestamp;
 mod tournament;
 
 pub use collation::compare_lt;
+pub use colors::{ColorCell, ColorHistory, ColorRow, LONG_RUN, RoundColor};
 pub use crosstable::{CrossGame, Crosstable, CrosstableRow};
 pub use date::{Date, InvalidDate};
 pub use language::{Language, UnknownLanguage};

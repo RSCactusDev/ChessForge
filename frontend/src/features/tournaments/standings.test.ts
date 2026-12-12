@@ -4,7 +4,7 @@ import { formatPlace, formatQuarterPoints } from "@/lib/score";
 import en from "@/locales/en.json";
 import lt from "@/locales/lt.json";
 import { TIEBREAKS } from "./lib";
-import { cellSlots, crossSymbol, formatTiebreak } from "./standings";
+import { cellSlots, colorSymbol, crossSymbol, formatTiebreak } from "./standings";
 
 const game = (round: number, points: number, forfeit = false): CrossGame => ({
   round,
@@ -60,5 +60,24 @@ describe("crosstable cells", () => {
     expect(cellSlots([game(4, 1)], 2, 3)).toEqual([null, game(4, 1)]);
     expect(cellSlots([], 2, 3)).toEqual([null, null]);
     expect(cellSlots([game(3, 2)], 1, 3)).toEqual([game(3, 2)]);
+  });
+});
+
+describe("colors table", () => {
+  it("shows each round's color as a symbol", () => {
+    expect(["white", "black", "bye", "none"].map((c) => colorSymbol(c as never))).toEqual([
+      "○",
+      "●",
+      "+",
+      "–",
+    ]);
+  });
+
+  it("has the view name and column letters in both languages", () => {
+    expect(en.standings.view.colors).toBe("Colors");
+    expect(lt.standings.view.colors).toBe("Spalvos");
+    // Lithuanian letters: B = baltieji (White), J = juodieji (Black).
+    expect([lt.standings.colors.whites, lt.standings.colors.blacks]).toEqual(["B", "J"]);
+    expect([en.standings.colors.whites, en.standings.colors.blacks]).toEqual(["W", "B"]);
   });
 });

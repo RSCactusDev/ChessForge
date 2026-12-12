@@ -1,0 +1,12 @@
+---
+source: crates/chessforge-pairing/tests/candidates_2026.rs
+expression: text
+---
+ 1 Sindarov        WWBWBWb bbWBWBW | 7W 7B longest 3
+ 2 Bluebaum        WBWWBWB BWBBWBW | 7W 7B longest 2
+ 3 Praggnanandhaa  WBWBWWB BWBWBBW | 7W 7B longest 2
+ 4 Caruana         WBWBWBW BWBWBWB | 7W 7B longest 1
+ 5 Nakamura        BBWBWBw wwBWBWB | 7W 7B longest 3
+ 6 Giri            BWBBWBW WBWWBWB | 7W 7B longest 2
+ 7 Wei             BWBWBBW WBWBWWB | 7W 7B longest 2
+ 8 Esipenko        BWBWBWB WBWBWBW | 7W 7B longest 1

@@ -906,6 +906,83 @@ mod tests {
         assert_eq!(c.annulled, [id(3)]);
     }
 
+    /// (round, color letter, forfeit, in a long run) for one player.
+    fn colors_of(h: &crate::ColorHistory, n: u16) -> (String, u16, u16, u16, Vec<u16>) {
+        let row = h.rows.iter().find(|r| r.player == id(n)).unwrap();
+        let letters = row
+            .cells
+            .iter()
+            .map(|c| match (c.color, c.forfeit) {
+                (crate::RoundColor::White, false) => 'W',
+                (crate::RoundColor::Black, false) => 'B',
+                (crate::RoundColor::White, true) => 'w',
+                (crate::RoundColor::Black, true) => 'b',
+                (crate::RoundColor::Bye, _) => '+',
+                (crate::RoundColor::None, _) => '.',
+            })
+            .collect();
+        let flagged = row
+            .cells
+            .iter()
+            .filter(|c| c.in_long_run)
+            .map(|c| c.round)
+            .collect();
+        (letters, row.whites, row.blacks, row.longest_run, flagged)
+    }
+
+    #[test]
+    fn color_history_flags_three_in_a_row() {
+        use GameResult::*;
+        // Player 1 has White in all three rounds.
+        let t = build(Setup {
+            rounds: vec![
+                played(&[(1, 2, Draw), (3, 4, Draw)], None),
+                played(&[(1, 3, Draw), (4, 2, Draw)], None),
+                played(&[(1, 4, Draw), (2, 3, Draw)], None),
+            ],
+            ..Default::default()
+        });
+        let h = t.color_history();
+        assert_eq!(h.rounds, 3);
+        assert_eq!(
+            h.rows.iter().map(|r| r.player).collect::<Vec<_>>(),
+            [id(1), id(2), id(3), id(4)]
+        );
+        assert_eq!(colors_of(&h, 1), ("WWW".into(), 3, 0, 3, vec![1, 2, 3]));
+        assert_eq!(colors_of(&h, 2), ("BBW".into(), 1, 2, 2, vec![]));
+        assert_eq!(colors_of(&h, 3), ("WBB".into(), 1, 2, 2, vec![]));
+        assert_eq!(colors_of(&h, 4), ("BWB".into(), 1, 2, 1, vec![]));
+    }
+
+    #[test]
+    fn color_history_skips_forfeits_and_byes() {
+        use GameResult::*;
+        // Round 2's 1-3 is forfeited: player 1's games over the board are W, W.
+        let t = build(Setup {
+            players: 5,
+            rounds: vec![
+                played(&[(1, 2, Draw), (3, 4, Draw)], Some(5)),
+                played(&[(1, 3, WhiteForfeitWin), (5, 2, Draw)], Some(4)),
+                played(&[(1, 4, Draw), (2, 3, Draw)], Some(5)),
+            ],
+            ..Default::default()
+        });
+        let h = t.color_history();
+        assert_eq!(colors_of(&h, 1), ("WwW".into(), 2, 0, 2, vec![]));
+        assert_eq!(colors_of(&h, 5), ("+W+".into(), 1, 0, 1, vec![]));
+        assert_eq!(colors_of(&h, 4), ("B+B".into(), 0, 2, 2, vec![]));
+    }
+
+    #[test]
+    fn color_history_counts_paired_rounds_not_yet_closed() {
+        let t = build(Setup {
+            rounds: vec![(vec![(1, 2, None), (3, 4, None)], None)],
+            ..Default::default()
+        });
+        let h = t.color_history();
+        assert_eq!(colors_of(&h, 1), ("W".into(), 1, 0, 1, vec![]));
+    }
+
     #[test]
     fn serializes_tiebreak_values_with_their_unit() {
         let json = serde_json::to_string(&TiebreakValue::QuarterPoints(259)).unwrap();

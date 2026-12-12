@@ -32,11 +32,21 @@ export function useRound(id: TournamentId, round: number) {
 }
 
 /** Crosstable (with standings) after a closed round; `null` = the last closed round. */
-export function useCrosstable(id: TournamentId, afterRound: number | null) {
+export function useCrosstable(id: TournamentId, afterRound: number | null, enabled = true) {
   return useQuery({
     // Under the rounds key, so result changes refresh it.
     queryKey: [...roundsKey(id), "crosstable", afterRound],
     queryFn: () => commands.getCrosstable(id, afterRound),
+    enabled,
+  });
+}
+
+/** Each player's colors in every paired round, runs of three or more flagged. */
+export function useColorHistory(id: TournamentId) {
+  return useQuery({
+    // Under the rounds key: pairing a round or swapping colors refreshes it.
+    queryKey: [...roundsKey(id), "colors"],
+    queryFn: () => commands.getColorHistory(id),
   });
 }
 

@@ -351,7 +351,8 @@
     "view": {
       "label": "View",
       "table": "Standings",
-      "crosstable": "Crosstable"
+      "crosstable": "Crosstable",
+      "colors": "Colors"
     },
     "columns": {
       "place": "Pl.",
@@ -376,6 +377,25 @@
     "color": {
       "white": "White",
       "black": "Black"
+    },
+    "colors": {
+      "hint": "Each player's color in every paired round. Runs of three or more games with the same color are highlighted; byes, forfeits and annulled games don't count towards a run.",
+      "none": "No round is paired yet.",
+      "whites": "W",
+      "blacks": "B",
+      "longest": "Longest run",
+      "whitesTitle": "Games with White",
+      "blacksTitle": "Games with Black",
+      "white": "Round {{round}}: White",
+      "black": "Round {{round}}: Black",
+      "bye": "Round {{round}}: bye",
+      "notPlayed": "Round {{round}}: not played",
+      "forfeit": "{{color}}, decided by forfeit",
+      "longRun": "Same color three or more times in a row",
+      "longRunCount_one": "{{count}} player has the same color three or more times in a row.",
+      "longRunCount_other": "{{count}} players have the same color three or more times in a row.",
+      "noLongRun": "No player has the same color three times in a row.",
+      "legend": "○ White, ● Black, + bye, – not played. Faded: decided by forfeit."
     }
   },
   "ratings": {

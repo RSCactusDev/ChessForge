@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLanguage } from "@/features/settings/queries";
+import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
@@ -39,10 +40,12 @@ export function StandingsPage() {
   );
 }
 
+const VIEWS = ["table", "crosstable", "colors"] as const;
+
 function Standings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
   const [search, setSearch] = useSearchParams();
-  const view = search.get("view") === "crosstable" ? "crosstable" : "table";
+  const view = VIEWS.find((v) => v === search.get("view")) ?? "table";
   const { data: language = "lt" } = useLanguage();
   // `?round=n` opens the table after that closed round (e.g. from a round page); else the latest.
   const [afterRound, setAfterRound] = useState<number | null>(() => {
@@ -51,7 +54,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
     return closed ? round : null;
   });
   const [showChange, setShowChange] = useState(false);
-  const crosstable = useCrosstable(tournament.id, afterRound);
+  const crosstable = useCrosstable(tournament.id, afterRound, view !== "colors");
   const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");
   const changes = useMemo(
     () =>
@@ -81,23 +84,26 @@ function Standings({ tournament }: { tournament: Tournament }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-semibold text-2xl">{t("standings.title")}</h1>
         <div className="flex flex-wrap items-end gap-4">
-          <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
-          <PrintButton
-            // Remounted per view, so the dialog preselects the printout on screen.
-            key={view}
-            tournament={tournament.id}
-            kinds={view === "table" ? ["standings", "crosstable"] : ["crosstable", "standings"]}
-            defaults={{ round: afterRound, results: false, ratingChange: showChange }}
-          />
+          {view !== "colors" && (
+            <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
+          )}
+          {view !== "colors" && (
+            <PrintButton
+              // Remounted per view, so the dialog preselects the printout on screen.
+              key={view}
+              tournament={tournament.id}
+              kinds={view === "table" ? ["standings", "crosstable"] : ["crosstable", "standings"]}
+              defaults={{ round: afterRound, results: false, ratingChange: showChange }}
+            />
+          )}
           <ToggleGroup
             type="single"
             variant="outline"
             aria-label={t("standings.view.label")}
             value={view}
             onValueChange={(value) => {
-              if (value === "table" || value === "crosstable") {
-                setSearch(value === "table" ? {} : { view: value }, { replace: true });
-              }
+              const next = VIEWS.find((v) => v === value);
+              if (next) setSearch(next === "table" ? {} : { view: next }, { replace: true });
             }}
           >
             <ToggleGroupItem value="table" className="px-3">
@@ -106,17 +112,23 @@ function Standings({ tournament }: { tournament: Tournament }) {
             <ToggleGroupItem value="crosstable" className="px-3">
               {t("standings.view.crosstable")}
             </ToggleGroupItem>
+            <ToggleGroupItem value="colors" className="px-3">
+              {t("standings.view.colors")}
+            </ToggleGroupItem>
           </ToggleGroup>
         </div>
       </header>
 
-      {crosstable.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
-      {crosstable.isError && (
+      {view === "colors" && <ColorsTable tournament={tournament} players={players} />}
+      {view !== "colors" && crosstable.isPending && (
+        <p className="text-muted-foreground">{t("app.loading")}</p>
+      )}
+      {view !== "colors" && crosstable.isError && (
         <p role="alert" className="text-destructive">
           {errorMessage(t, crosstable.error)}
         </p>
       )}
-      {crosstable.data && (
+      {view !== "colors" && crosstable.data && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CountedRounds afterRound={counted} />

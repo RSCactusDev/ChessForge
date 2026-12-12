@@ -78,6 +78,8 @@ export const commands = {
 	 * Allowed at any time: it only changes the rating estimate.
 	 */
 	setKFactor: (id: TournamentId, player: TournamentPlayerId, kFactor: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_k_factor", { id, player, kFactor }, options),
+	/** Each player's colors round by round, with runs of three or more flagged. */
+	getColorHistory: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<ColorHistory>("get_color_history", { id }, options),
 	printPairings: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<PairingsSheet_Serialize>("print_pairings", { id, round }, options),
 	printResultSlips: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<ResultSlips_Serialize>("print_result_slips", { id, round }, options),
 	/** `after_round`: `null` = after the last closed round. */
@@ -188,6 +190,34 @@ export type ByePoints = "zero" | "half" | "one";
 
 /**  Which side of the board. */
 export type Color = "white" | "black";
+
+/**  One round in a player's color history. */
+export type ColorCell = {
+	round: number,
+	color: RoundColor,
+	/**  Decided by forfeit, not played over the board: not counted in runs. */
+	forfeit: boolean,
+	/**  Part of a run of three or more games with the same color. */
+	inLongRun: boolean,
+};
+
+/**  Colors of every player, by start number. */
+export type ColorHistory = {
+	/**  Rounds paired so far (open ones included: their colors are already known). */
+	rounds: number,
+	rows: ColorRow[],
+};
+
+/**  A player's colors in every paired round. */
+export type ColorRow = {
+	player: TournamentPlayerId,
+	cells: ColorCell[],
+	/**  Games with White / Black played over the board. */
+	whites: number,
+	blacks: number,
+	/**  The longest run of one color over the board. */
+	longestRun: number,
+};
 
 /**  A change to a result in a closed round. */
 export type Correction = {
@@ -791,6 +821,11 @@ export type ResultSlips_Serialize = {
 
 /**  One round of a tournament. */
 export type Round = Round_Serialize | Round_Deserialize;
+
+/**  What a player had in one round. */
+export type RoundColor = "white" | "black" | "bye" | 
+/**  Not paired, or the game was annulled by a withdrawal. */
+"none";
 
 /**  A round with everything its screen shows. */
 export type RoundDetails = RoundDetails_Serialize | RoundDetails_Deserialize;

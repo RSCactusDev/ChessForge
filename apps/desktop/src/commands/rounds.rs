@@ -208,3 +208,12 @@ pub async fn set_k_factor(
     let k_factor = k_factor.map(KFactor::new).transpose()?;
     change!(state, id, |t, _ctx| t.set_k_factor(player, k_factor)?)
 }
+
+/// Each player's colors round by round, with runs of three or more flagged.
+#[tauri::command]
+pub async fn get_color_history(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<chessforge_domain::ColorHistory, ErrorCode> {
+    Ok(state.storage.tournament(id).await?.color_history())
+}

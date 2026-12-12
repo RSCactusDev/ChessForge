@@ -359,7 +359,8 @@
     "view": {
       "label": "Rodinys",
       "table": "Turnyrinė lentelė",
-      "crosstable": "Kryžminė lentelė"
+      "crosstable": "Kryžminė lentelė",
+      "colors": "Spalvos"
     },
     "columns": {
       "place": "Vt.",
@@ -384,6 +385,27 @@
     "color": {
       "white": "baltieji",
       "black": "juodieji"
+    },
+    "colors": {
+      "hint": "Kiekvieno žaidėjo spalva kiekviename suporuotame rate. Paryškinta, kai ta pati spalva būna tris ar daugiau partijų iš eilės; laisvi ratai, pralaimėjimai be žaidimo ir anuliuotos partijos į seką neįskaičiuojami.",
+      "none": "Dar nesuporuotas nė vienas ratas.",
+      "whites": "B",
+      "blacks": "J",
+      "longest": "Ilgiausia seka",
+      "whitesTitle": "Partijos baltaisiais",
+      "blacksTitle": "Partijos juodaisiais",
+      "white": "{{round}} ratas: baltieji",
+      "black": "{{round}} ratas: juodieji",
+      "bye": "{{round}} ratas: laisvas",
+      "notPlayed": "{{round}} ratas: nežaista",
+      "forfeit": "{{color}}, be žaidimo",
+      "longRun": "Ta pati spalva tris ar daugiau kartų iš eilės",
+      "longRunCount_one": "{{count}} žaidėjas turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
+      "longRunCount_few": "{{count}} žaidėjai turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
+      "longRunCount_many": "{{count}} žaidėjo turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
+      "longRunCount_other": "{{count}} žaidėjų turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
+      "noLongRun": "Nė vienas žaidėjas neturi tos pačios spalvos tris kartus iš eilės.",
+      "legend": "○ baltieji, ● juodieji, + laisvas ratas, – nežaista. Blyškiai: be žaidimo."
     }
   },
   "ratings": {

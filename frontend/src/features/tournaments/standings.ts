@@ -1,4 +1,4 @@
-import type { CrossGame, TiebreakValue } from "@/lib/bindings";
+import type { CrossGame, RoundColor, TiebreakValue } from "@/lib/bindings";
 import { formatPoints, formatQuarterPoints } from "@/lib/score";
 
 /** A tiebreak value in its own unit; `null` (doesn't apply) shows as empty. */
@@ -36,4 +36,18 @@ export function cellSlots(
     out[index] = game;
   }
   return out;
+}
+
+/** A round in the colors table: ○ White, ● Black, + bye, – not played. */
+export function colorSymbol(color: RoundColor): string {
+  switch (color) {
+    case "white":
+      return "○";
+    case "black":
+      return "●";
+    case "bye":
+      return "+";
+    case "none":
+      return "–";
+  }
 }
