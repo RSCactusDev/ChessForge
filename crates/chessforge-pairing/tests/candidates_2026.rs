@@ -215,6 +215,7 @@ fn play_event(f: &Fixture) -> Tournament {
             .pair_round(&PairingRequest {
                 round: number,
                 players: &seeded,
+                trf: None,
             })
             .unwrap();
         let paired: Vec<(TournamentPlayerId, TournamentPlayerId)> =

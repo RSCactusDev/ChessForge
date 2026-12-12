@@ -64,6 +64,9 @@
     "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo.",
     "notPdfFile": "Galima išsaugoti tik .pdf failus.",
     "notTrfFile": "Galima išsaugoti tik .trf arba .txt failus.",
+    "pairingProgramMissing": "Programoje trūksta poravimo programos (bbpPairings). Įdiekite ChessForge iš naujo.",
+    "pairingProgramFailed": "Poravimo programai nepavyko suporuoti šio rato. Niekas neišsaugota.",
+    "noValidPairing": "Pagal FIDE taisykles šio rato suporuoti neįmanoma. Patikrinkite laisvus ratus ir pasitraukusius žaidėjus.",
     "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą."
   },
   "common": {

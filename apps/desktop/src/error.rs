@@ -42,6 +42,12 @@ pub enum AppError {
     NotTrfFile,
     #[error("the file could not be saved")]
     FileNotSaved,
+    #[error("the pairing program can't be found")]
+    PairingProgramMissing,
+    #[error("the pairing program failed")]
+    PairingProgramFailed,
+    #[error("no valid pairing exists for this round")]
+    NoValidPairing,
 }
 
 impl From<InvalidKFactor> for ErrorCode {
@@ -82,6 +88,26 @@ impl From<chessforge_trf::ExportError> for ErrorCode {
             chessforge_trf::ExportError::MissingStartNumber => {
                 ErrorCode::App(AppError::InvalidStoredData)
             }
+        }
+    }
+}
+
+impl From<chessforge_pairing::PairingError> for ErrorCode {
+    fn from(err: chessforge_pairing::PairingError) -> Self {
+        use chessforge_pairing::PairingError as E;
+        match err {
+            E::TooFewPlayers => TournamentError::TooFewPlayers.into(),
+            E::InvalidStartNumbers => TournamentError::InconsistentStartNumbers.into(),
+            E::RoundOutOfRange { .. } => TournamentError::AllRoundsPaired.into(),
+            E::NoValidPairing => AppError::NoValidPairing.into(),
+            E::PairingProgramMissing => AppError::PairingProgramMissing.into(),
+            // Our own TRF or the program's output is wrong: a bug, not the arbiter's
+            // doing. The details stay in the log.
+            E::MissingTournamentFile | E::InvalidTournamentFile | E::InvalidPairingOutput => {
+                eprintln!("pairing error: {err}");
+                AppError::PairingProgramFailed.into()
+            }
+            E::PairingProgramFailed => AppError::PairingProgramFailed.into(),
         }
     }
 }

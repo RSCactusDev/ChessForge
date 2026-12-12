@@ -1,6 +1,6 @@
 [package]
 name = "chessforge-pairing"
-description = "Pairing: the Pairer trait and its implementations (round-robin, later bbpPairings for Swiss)."
+description = "Pairing: the Pairer trait, round-robin (Berger tables) and FIDE Dutch Swiss via bbpPairings."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

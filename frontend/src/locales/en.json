@@ -64,6 +64,9 @@
     "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation.",
     "notPdfFile": "Only .pdf files can be saved.",
     "notTrfFile": "Only .trf or .txt files can be saved.",
+    "pairingProgramMissing": "The pairing program (bbpPairings) is missing from the app. Reinstall ChessForge.",
+    "pairingProgramFailed": "The pairing program couldn't pair this round. Nothing was saved.",
+    "noValidPairing": "No valid pairing exists for this round under the FIDE rules. Check the byes and withdrawals.",
     "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again."
   },
   "common": {

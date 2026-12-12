@@ -50,6 +50,9 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   invalidKFactor: true,
   notPdfFile: true,
   notTrfFile: true,
+  pairingProgramMissing: true,
+  pairingProgramFailed: true,
+  noValidPairing: true,
   fileNotSaved: true,
 };
 

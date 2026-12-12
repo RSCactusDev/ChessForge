@@ -141,7 +141,11 @@ mod tests {
 
     fn pair(pairer: RoundRobinPairer, players: &[SeededPlayer], round: u16) -> RoundPairings {
         pairer
-            .pair_round(&PairingRequest { round, players })
+            .pair_round(&PairingRequest {
+                round,
+                players,
+                trf: None,
+            })
             .unwrap()
     }
 
@@ -181,7 +185,11 @@ mod tests {
     fn rejects_bad_requests() {
         let err = |players: &[SeededPlayer], round| {
             single()
-                .pair_round(&PairingRequest { round, players })
+                .pair_round(&PairingRequest {
+                    round,
+                    players,
+                    trf: None,
+                })
                 .unwrap_err()
         };
         assert_eq!(err(&seeded(1), 1), PairingError::TooFewPlayers);

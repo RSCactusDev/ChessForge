@@ -2,7 +2,7 @@ use chessforge_domain::{
     Crosstable, GameResult, KFactor, RatingReport, RoundDetails, Standings, TournamentDetails,
     TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
 };
-use chessforge_pairing::{Pairer, PairingError, PairingRequest, RoundRobinPairer};
+use chessforge_pairing::{Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -37,12 +37,9 @@ pub async fn pair_next_round(
             .pair_round(&PairingRequest {
                 round,
                 players: &players,
+                trf: None,
             })
-            .map_err(|err| match err {
-                PairingError::TooFewPlayers => TournamentError::TooFewPlayers,
-                PairingError::InvalidStartNumbers => TournamentError::InconsistentStartNumbers,
-                PairingError::RoundOutOfRange { .. } => TournamentError::AllRoundsPaired,
-            })?;
+            .map_err(ErrorCode::from)?;
         t.add_round(pairings)?
     })
 }

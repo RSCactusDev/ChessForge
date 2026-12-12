@@ -139,7 +139,7 @@ export const tauriEvents = {
 
 /* Types */
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;

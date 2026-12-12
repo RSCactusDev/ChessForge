@@ -66,6 +66,7 @@ fn play(
             .pair_round(&PairingRequest {
                 round,
                 players: &players,
+                trf: None,
             })
             .unwrap();
         t.add_round(pairings).unwrap();

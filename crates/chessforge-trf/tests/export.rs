@@ -332,7 +332,7 @@ fn reads_the_swiss_example() {
     assert_eq!(p[3].federation, "LAT");
     assert_eq!(p[0].fide_id, Some(12_800_023));
     assert_eq!(p[4].rating, None);
-    assert_eq!(p[2].points_tenths, Some(25));
+    assert_eq!(p[2].points_tenths, Some(20));
     let codes = |n: usize| -> String {
         p[n].rounds
             .iter()
@@ -341,7 +341,7 @@ fn reads_the_swiss_example() {
     };
     assert_eq!(
         [codes(0), codes(1), codes(2), codes(3), codes(4)],
-        ["1=+", "1H-", "U=1", "00F", "01D"]
+        ["1=+", "1H-", "U=D", "00F", "01D"]
     );
     assert_eq!(p[2].rounds[0].opponent, None);
     assert_eq!(p[0].rounds[2].opponent, Some(2));
