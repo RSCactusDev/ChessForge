@@ -1,7 +1,6 @@
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocalPrintButton } from "@/features/local-ratings/components/LocalPrintButton";
 import { LocalRatingsTable } from "@/features/local-ratings/components/LocalRatingsTable";
@@ -22,13 +21,7 @@ export function LocalRatingsPage() {
 
   return (
     <section className="grid gap-5">
-      <Link
-        to="/players"
-        className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("localRatings.back")}
-      </Link>
+      <BackLink to="/players">{t("localRatings.back")}</BackLink>
       <div className="grid gap-1">
         <h1 className="font-semibold text-2xl">{t("localRatings.title")}</h1>
         <p className="max-w-3xl text-muted-foreground text-sm">{t("localRatings.intro")}</p>

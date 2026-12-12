@@ -1,7 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocalReportTable } from "@/features/local-ratings/components/LocalReportTable";
 import { useLocalRatingReports } from "@/features/local-ratings/queries";
@@ -23,13 +23,9 @@ export function RatingsPage() {
 
   return (
     <section className="grid gap-5">
-      <Link
-        to={`/tournaments/${id}`}
-        className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
+      <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
-      </Link>
+      </BackLink>
       {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {tournament.isError && (
         <p role="alert" className="text-destructive">

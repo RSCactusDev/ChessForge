@@ -1,7 +1,8 @@
-import { ArrowLeft, ListPlus, Plus, Settings, Trash2, X } from "lucide-react";
+import { ListPlus, Plus, Settings, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/ui/button";
 import { AddStageDialog } from "@/features/marathons/components/AddStageDialog";
 import { MarathonPrintButton } from "@/features/marathons/components/MarathonPrintButton";
@@ -43,15 +44,7 @@ export function MarathonPage() {
     if (!open) setDialog(null);
   };
 
-  const back = (
-    <Link
-      to="/marathons"
-      className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-    >
-      <ArrowLeft className="size-4" aria-hidden />
-      {t("marathons.page.back")}
-    </Link>
-  );
+  const back = <BackLink to="/marathons">{t("marathons.page.back")}</BackLink>;
 
   if (marathon.isPending) return <p className="text-muted-foreground">{t("app.loading")}</p>;
   if (marathon.isError) {

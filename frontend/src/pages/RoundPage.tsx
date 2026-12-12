@@ -1,15 +1,8 @@
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Grid3x3,
-  Lock,
-  Megaphone,
-  Trophy,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Grid3x3, Lock, Megaphone, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
@@ -48,13 +41,9 @@ export function RoundPage() {
 
   return (
     <section className="grid gap-5">
-      <Link
-        to={`/tournaments/${id}`}
-        className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
+      <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
-      </Link>
+      </BackLink>
       {(tournament.isPending || round.isPending) && !error && (
         <p className="text-muted-foreground">{t("app.loading")}</p>
       )}

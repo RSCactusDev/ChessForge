@@ -1,7 +1,8 @@
-import { ArrowLeft, Play, Plus, Settings, Trash2 } from "lucide-react";
+import { Play, Plus, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/ui/button";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
@@ -35,13 +36,7 @@ export function TournamentPage() {
 
   return (
     <section className="grid gap-6">
-      <Link
-        to="/tournaments"
-        className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("tournaments.page.back")}
-      </Link>
+      <BackLink to="/tournaments">{t("tournaments.page.back")}</BackLink>
       {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {tournament.isError && (
         <p role="alert" className="text-destructive">
