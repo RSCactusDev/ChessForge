@@ -30,7 +30,9 @@ pub use crosstable::{
     CrossGame, Crosstable, CrosstableRow, RoundAbsence, RoundCell, RoundCellKind,
 };
 pub use date::{Date, InvalidDate};
-pub use fide_list::{FideListInfo, FideListPlayer, search_key};
+pub use fide_list::{
+    FideListInfo, FideListPlayer, RatingUpdate, RatingUpdates, rating_updates, search_key,
+};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use pairing::{

@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use chessforge_domain::{FideListInfo, FideListPlayer};
+use chessforge_domain::{FideListInfo, FideListPlayer, PlayerId, RatingUpdates, rating_updates};
 use chessforge_storage::FideListImport;
 use chessforge_trf::FideListLayout;
 use serde::Serialize;
@@ -47,6 +47,43 @@ pub async fn search_fide_list(
     query: String,
 ) -> Result<Vec<FideListPlayer>, ErrorCode> {
     Ok(state.storage.search_fide_list(&query, SEARCH_LIMIT).await?)
+}
+
+/// What updating the club's players' ratings from the FIDE list would change.
+#[tauri::command]
+pub async fn preview_fide_rating_updates(
+    state: State<'_, AppState>,
+) -> Result<RatingUpdates, ErrorCode> {
+    compare_with_list(&state).await
+}
+
+/// Sets the chosen players' ratings to those in the FIDE list, all or none;
+/// returns how many changed. Compared again here, so a preview that is out of
+/// date can't write old numbers.
+#[tauri::command]
+pub async fn apply_fide_rating_updates(
+    state: State<'_, AppState>,
+    players: Vec<PlayerId>,
+) -> Result<u32, ErrorCode> {
+    let updates: Vec<_> = compare_with_list(&state)
+        .await?
+        .updates
+        .into_iter()
+        .filter(|u| players.contains(&u.player))
+        .map(|u| (u.player, u.after))
+        .collect();
+    state.storage.set_player_ratings(&updates).await?;
+    Ok(u32::try_from(updates.len()).unwrap_or(u32::MAX))
+}
+
+async fn compare_with_list(state: &AppState) -> Result<RatingUpdates, ErrorCode> {
+    let players = state.storage.players().await?;
+    let ids: Vec<u32> = players
+        .iter()
+        .filter_map(|p| p.details.fide_id().map(|id| id.get()))
+        .collect();
+    let list = state.storage.fide_list_players(&ids).await?;
+    Ok(rating_updates(&players, &list))
 }
 
 /// Replaces the FIDE list with the one in `path`: the zip from

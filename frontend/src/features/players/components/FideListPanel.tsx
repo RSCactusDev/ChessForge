@@ -1,10 +1,11 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { Download } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import { useFideListInfo, useImportFideList } from "../queries";
+import { RatingUpdatesDialog } from "./RatingUpdatesDialog";
 
 /** Where FIDE publishes the monthly list (shown as text: the app opens only GitHub). */
 const FIDE_DOWNLOAD = "ratings.fide.com/download";
@@ -18,6 +19,7 @@ export function FideListPanel({ locale }: { locale: string }) {
   const info = useFideListInfo();
   const [progress, setProgress] = useState(0);
   const importList = useImportFideList(setProgress);
+  const [updating, setUpdating] = useState(false);
 
   async function onImport() {
     importList.reset();
@@ -50,11 +52,25 @@ export function FideListPanel({ locale }: { locale: string }) {
               })
             : t("players.fide.none", { site: FIDE_DOWNLOAD })}
         </p>
-        <Button variant="outline" size="sm" onClick={onImport} disabled={importList.isPending}>
-          <Download />
-          {list ? t("players.fide.update") : t("players.fide.import")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {list && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUpdating(true)}
+              disabled={importList.isPending}
+            >
+              <RefreshCw />
+              {t("players.ratingUpdates.open")}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={onImport} disabled={importList.isPending}>
+            <Download />
+            {list ? t("players.fide.update") : t("players.fide.import")}
+          </Button>
+        </div>
       </div>
+      <RatingUpdatesDialog open={updating} onOpenChange={setUpdating} />
       {importList.isPending && (
         <div className="grid gap-1">
           <progress className="h-2 w-full accent-primary" max={1} value={progress} />

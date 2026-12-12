@@ -171,6 +171,12 @@ impl PlayerDetails {
     pub fn ratings(&self) -> Ratings {
         self.ratings
     }
+
+    /// The same details with other ratings (e.g. from the FIDE list).
+    pub fn with_ratings(mut self, ratings: Ratings) -> Self {
+        self.ratings = ratings;
+        self
+    }
     pub fn title(&self) -> Option<Title> {
         self.title
     }

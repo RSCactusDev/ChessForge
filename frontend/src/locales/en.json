@@ -158,6 +158,22 @@
       "ratings": "Std {{standard}} · Rpd {{rapid}} · Blz {{blitz}}",
       "inactive": "inactive",
       "alreadyInList": "already in your list"
+    },
+    "ratingUpdates": {
+      "open": "Update ratings",
+      "title": "Update ratings from the FIDE list",
+      "description": "Your players are matched to the imported list by FIDE ID. Untick anyone to leave them as they are. Tournaments keep the ratings they started with.",
+      "update": "Update",
+      "select": "Update {{name}}",
+      "upToDate": "Every player with a FIDE ID already has the list's ratings.",
+      "unchanged_one": "{{count}} player already has the list's ratings.",
+      "unchanged_other": "{{count}} players already have the list's ratings.",
+      "notInList_one": "{{count}} player's FIDE ID isn't in the list:",
+      "notInList_other": "{{count}} players' FIDE IDs aren't in the list:",
+      "apply_one": "Update {{count}} player",
+      "apply_other": "Update {{count}} players",
+      "done_one": "Updated {{count}} player.",
+      "done_other": "Updated {{count}} players."
     }
   },
   "tournaments": {

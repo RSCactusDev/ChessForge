@@ -31,6 +31,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         fide_list::get_fide_list_info,
         fide_list::search_fide_list,
         fide_list::import_fide_list,
+        fide_list::preview_fide_rating_updates,
+        fide_list::apply_fide_rating_updates,
         tournaments::list_tournaments,
         tournaments::get_tournament,
         tournaments::create_tournament,

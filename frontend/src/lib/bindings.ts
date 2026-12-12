@@ -32,6 +32,14 @@ export const commands = {
 	 * ratings.fide.com/download, or the TXT inside it. Sends progress as it reads.
 	 */
 	importFideList: (path: string, onProgress: Channel<FideImportProgress>, options?: InvokeOptions) => __TAURI_INVOKE<FideListInfo>("import_fide_list", { path, onProgress }, options),
+	/** What updating the club's players' ratings from the FIDE list would change. */
+	previewFideRatingUpdates: (options?: InvokeOptions) => __TAURI_INVOKE<RatingUpdates_Serialize>("preview_fide_rating_updates", undefined, options),
+	/**
+	 * Sets the chosen players' ratings to those in the FIDE list, all or none;
+	 * returns how many changed. Compared again here, so a preview that is out of
+	 * date can't write old numbers.
+	 */
+	applyFideRatingUpdates: (players: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<number>("apply_fide_rating_updates", { players }, options),
 	/** All tournaments, newest first. */
 	listTournaments: (options?: InvokeOptions) => __TAURI_INVOKE<TournamentSummary_Serialize[]>("list_tournaments", undefined, options),
 	/** One tournament with its players. */
@@ -942,6 +950,48 @@ export type RatingReport_Serialize = {
 	change: number | null,
 	/**  Ra + dp (see [`Tournament::rating_reports`]). `None` without rated games. */
 	performance: number | null,
+};
+
+/**  A player whose ratings differ from the FIDE list. */
+export type RatingUpdate = RatingUpdate_Serialize | RatingUpdate_Deserialize;
+
+/**  A player whose ratings differ from the FIDE list. */
+export type RatingUpdate_Deserialize = {
+	player: PlayerId,
+	before: Ratings_Deserialize,
+	/**  As in the list: a rating the list doesn't have becomes unrated. */
+	after: Ratings_Deserialize,
+};
+
+/**  A player whose ratings differ from the FIDE list. */
+export type RatingUpdate_Serialize = {
+	player: PlayerId,
+	before: Ratings_Serialize,
+	/**  As in the list: a rating the list doesn't have becomes unrated. */
+	after: Ratings_Serialize,
+};
+
+/**  What updating ratings from the FIDE list would change. */
+export type RatingUpdates = RatingUpdates_Serialize | RatingUpdates_Deserialize;
+
+/**  What updating ratings from the FIDE list would change. */
+export type RatingUpdates_Deserialize = {
+	/**  Players whose ratings would change, in the order given. */
+	updates: RatingUpdate_Deserialize[],
+	/**  Players found in the list with the same ratings. */
+	unchanged: number,
+	/**  Players with a FIDE ID that the list doesn't have. */
+	notInList: PlayerId[],
+};
+
+/**  What updating ratings from the FIDE list would change. */
+export type RatingUpdates_Serialize = {
+	/**  Players whose ratings would change, in the order given. */
+	updates: RatingUpdate_Serialize[],
+	/**  Players found in the list with the same ratings. */
+	unchanged: number,
+	/**  Players with a FIDE ID that the list doesn't have. */
+	notInList: PlayerId[],
 };
 
 /**  A player's FIDE ratings. `None` = unrated in that time control. */

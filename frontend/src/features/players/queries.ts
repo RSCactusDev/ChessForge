@@ -64,3 +64,27 @@ export function useImportFideList(onProgress: (fraction: number) => void) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["fideList"] }),
   });
 }
+
+const ratingUpdatesKey = ["fideList", "ratingUpdates"] as const;
+
+/** What updating ratings from the FIDE list would change (only while `enabled`). */
+export function useRatingUpdates(enabled: boolean) {
+  return useQuery({
+    queryKey: ratingUpdatesKey,
+    queryFn: () => commands.previewFideRatingUpdates(),
+    enabled,
+  });
+}
+
+/** Sets the chosen players' ratings to the FIDE list's. */
+export function useApplyRatingUpdates() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (players: PlayerId[]) => commands.applyFideRatingUpdates(players),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: playersKey }),
+        queryClient.invalidateQueries({ queryKey: ratingUpdatesKey }),
+      ]),
+  });
+}

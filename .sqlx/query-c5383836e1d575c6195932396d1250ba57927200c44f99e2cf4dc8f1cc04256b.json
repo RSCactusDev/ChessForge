@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE players\n                   SET standard_rating = ?2, rapid_rating = ?3, blitz_rating = ?4,\n                       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n                   WHERE id = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "c5383836e1d575c6195932396d1250ba57927200c44f99e2cf4dc8f1cc04256b"
+}

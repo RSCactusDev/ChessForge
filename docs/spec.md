@@ -52,6 +52,10 @@ surname, "first name surname" or FIDE ID; case and accents ignored) fills in the
 the three ratings, title (open title before the women's title), birth year and sex. Names without
 a comma in the list go into the surname, and the first name is typed by hand. A FIDE ID already in
 the player list can't be picked again. Editing the shared player afterwards works as before.
+**Update ratings from the FIDE list:** players with a FIDE ID are matched to the imported list; a
+dialog shows every rating that would change (a rating missing from the list becomes unrated) and
+updates the ticked players in one transaction. Players whose FIDE ID isn't in the list are listed
+and left alone. Tournament snapshots don't change.
 
 ## 4. Tournaments
 

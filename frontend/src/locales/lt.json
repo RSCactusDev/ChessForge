@@ -164,6 +164,30 @@
       "ratings": "Kl. {{standard}} · Greit. {{rapid}} · Žaib. {{blitz}}",
       "inactive": "neaktyvus",
       "alreadyInList": "jau yra jūsų sąraše"
+    },
+    "ratingUpdates": {
+      "open": "Atnaujinti reitingus",
+      "title": "Atnaujinti reitingus pagal FIDE sąrašą",
+      "description": "Jūsų žaidėjai sutapatinami su importuotu sąrašu pagal FIDE ID. Nuimkite varnelę, jei žaidėjo keisti nenorite. Turnyrai išlaiko reitingus, su kuriais prasidėjo.",
+      "update": "Atnaujinti",
+      "select": "Atnaujinti: {{name}}",
+      "upToDate": "Visų žaidėjų su FIDE ID reitingai jau sutampa su sąrašu.",
+      "unchanged_one": "{{count}} žaidėjo reitingai jau sutampa su sąrašu.",
+      "unchanged_few": "{{count}} žaidėjų reitingai jau sutampa su sąrašu.",
+      "unchanged_many": "{{count}} žaidėjo reitingai jau sutampa su sąrašu.",
+      "unchanged_other": "{{count}} žaidėjų reitingai jau sutampa su sąrašu.",
+      "notInList_one": "{{count}} žaidėjo FIDE ID sąraše nėra:",
+      "notInList_few": "{{count}} žaidėjų FIDE ID sąraše nėra:",
+      "notInList_many": "{{count}} žaidėjo FIDE ID sąraše nėra:",
+      "notInList_other": "{{count}} žaidėjų FIDE ID sąraše nėra:",
+      "apply_one": "Atnaujinti {{count}} žaidėją",
+      "apply_few": "Atnaujinti {{count}} žaidėjus",
+      "apply_many": "Atnaujinti {{count}} žaidėjo",
+      "apply_other": "Atnaujinti {{count}} žaidėjų",
+      "done_one": "Atnaujintas {{count}} žaidėjas.",
+      "done_few": "Atnaujinti {{count}} žaidėjai.",
+      "done_many": "Atnaujinta {{count}} žaidėjo.",
+      "done_other": "Atnaujinta {{count}} žaidėjų."
     }
   },
   "tournaments": {

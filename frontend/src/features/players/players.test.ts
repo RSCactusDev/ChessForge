@@ -3,7 +3,7 @@ import type {
   FideListPlayer_Serialize as FideListPlayer,
   Player_Serialize as Player,
 } from "@/lib/bindings";
-import { compareNames, displayName, matchesSearch } from "./lib";
+import { compareNames, displayName, matchesSearch, ratingChange } from "./lib";
 import {
   emptyPlayerForm,
   fieldOfError,
@@ -210,5 +210,15 @@ describe("filling the form from the FIDE list", () => {
     const values = formValuesFromFide({ ...fide, firstName: "", title: null, sex: null });
     expect(values.title).toBe("none");
     expect(playerFormSchema.safeParse(values).success).toBe(false);
+  });
+});
+
+describe("rating changes", () => {
+  it("shows old → new, unrated as –, and a single number when unchanged", () => {
+    expect(ratingChange(1800, 1812)).toBe("1800 → 1812");
+    expect(ratingChange(null, 1750)).toBe("– → 1750");
+    expect(ratingChange(1990, null)).toBe("1990 → –");
+    expect(ratingChange(1900, 1900)).toBe("1900");
+    expect(ratingChange(null, null)).toBe("–");
   });
 });

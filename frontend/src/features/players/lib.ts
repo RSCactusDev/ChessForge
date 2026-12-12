@@ -23,3 +23,13 @@ export function matchesSearch(player: Player, search: string): boolean {
   const { surname, firstName, fideId, club } = player.details;
   return matchesWords([surname, firstName, fideId, club], search);
 }
+
+/** Which of a rating update's three ratings change, in display order. */
+export const RATING_KINDS = ["standard", "rapid", "blitz"] as const;
+export type RatingKind = (typeof RATING_KINDS)[number];
+
+/** "1800 → 1812", "– → 1750", or just "1900" when it stays the same. */
+export function ratingChange(before: number | null, after: number | null): string {
+  const text = (r: number | null) => (r === null ? "–" : String(r));
+  return before === after ? text(after) : `${text(before)} → ${text(after)}`;
+}

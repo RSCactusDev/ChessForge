@@ -4,7 +4,9 @@
 
 use serde::Serialize;
 
-use crate::{Sex, Title, UtcTimestamp};
+use std::collections::HashMap;
+
+use crate::{Player, PlayerId, Rating, Ratings, Sex, Title, UtcTimestamp};
 
 /// One player of the FIDE rating list, as the app keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -42,7 +44,72 @@ pub struct FideListInfo {
     pub skipped: u32,
 }
 
+/// A player whose ratings differ from the FIDE list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct RatingUpdate {
+    pub player: PlayerId,
+    pub before: Ratings,
+    /// As in the list: a rating the list doesn't have becomes unrated.
+    pub after: Ratings,
+}
+
+/// What updating ratings from the FIDE list would change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct RatingUpdates {
+    /// Players whose ratings would change, in the order given.
+    pub updates: Vec<RatingUpdate>,
+    /// Players found in the list with the same ratings.
+    pub unchanged: u32,
+    /// Players with a FIDE ID that the list doesn't have.
+    pub not_in_list: Vec<PlayerId>,
+}
+
+/// Compares `players` that have a FIDE ID with their entries in `list`
+/// (matched by FIDE ID). Players without a FIDE ID are left out.
+pub fn rating_updates(players: &[Player], list: &[FideListPlayer]) -> RatingUpdates {
+    let by_id: HashMap<u32, &FideListPlayer> = list.iter().map(|p| (p.fide_id, p)).collect();
+    let mut result = RatingUpdates {
+        updates: Vec::new(),
+        unchanged: 0,
+        not_in_list: Vec::new(),
+    };
+    for player in players {
+        let Some(fide_id) = player.details.fide_id() else {
+            continue;
+        };
+        let Some(entry) = by_id.get(&fide_id.get()) else {
+            result.not_in_list.push(player.id);
+            continue;
+        };
+        let (before, after) = (player.details.ratings(), entry.ratings());
+        if before == after {
+            result.unchanged = result.unchanged.saturating_add(1);
+        } else {
+            result.updates.push(RatingUpdate {
+                player: player.id,
+                before,
+                after,
+            });
+        }
+    }
+    result
+}
+
 impl FideListPlayer {
+    /// The list's three ratings.
+    pub fn ratings(&self) -> Ratings {
+        let rating = |r: Option<u16>| r.and_then(|r| Rating::new(r).ok());
+        Ratings {
+            standard: rating(self.standard_rating),
+            rapid: rating(self.rapid_rating),
+            blitz: rating(self.blitz_rating),
+        }
+    }
+
     /// The key a search matches against (see [`search_key`]).
     pub fn search_key(&self) -> String {
         search_key(&format!("{} {}", self.surname, self.first_name))
@@ -104,6 +171,94 @@ fn without_accent(c: char) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{PlayerDetails, PlayerInput};
+
+    fn entry(fide_id: u32, standard: Option<u16>, rapid: Option<u16>) -> FideListPlayer {
+        FideListPlayer {
+            fide_id,
+            surname: "Test".into(),
+            first_name: "Jonas".into(),
+            federation: "LTU".into(),
+            sex: Some(Sex::Male),
+            title: None,
+            standard_rating: standard,
+            rapid_rating: rapid,
+            blitz_rating: None,
+            birth_year: Some(2000),
+            inactive: false,
+        }
+    }
+
+    fn player(id: i64, fide_id: Option<u32>, standard: Option<u16>, rapid: Option<u16>) -> Player {
+        Player {
+            id: PlayerId(id),
+            details: PlayerDetails::new(PlayerInput {
+                surname: "Test".into(),
+                first_name: "Jonas".into(),
+                fide_id,
+                standard_rating: standard,
+                rapid_rating: rapid,
+                blitz_rating: None,
+                title: None,
+                club: Some("Šachmatų klubas".into()),
+                birth_year: Some(2000),
+                sex: Some(Sex::Male),
+            })
+            .unwrap(),
+        }
+    }
+
+    fn ratings(standard: Option<u16>, rapid: Option<u16>) -> Ratings {
+        entry(1, standard, rapid).ratings()
+    }
+
+    #[test]
+    fn compares_players_with_the_list_by_fide_id() {
+        let players = [
+            player(1, Some(100), Some(1800), None),       // changed
+            player(2, Some(200), Some(1900), Some(1850)), // the same
+            player(3, Some(300), Some(1700), None),       // not in the list
+            player(4, None, Some(1600), None),            // no FIDE ID: left out
+            player(5, Some(500), Some(2000), Some(1990)), // lost the rapid rating
+        ];
+        let list = [
+            entry(100, Some(1812), Some(1750)),
+            entry(200, Some(1900), Some(1850)),
+            entry(500, Some(2000), None),
+            entry(999, Some(2500), None),
+        ];
+        let result = rating_updates(&players, &list);
+        assert_eq!(
+            result.updates,
+            [
+                RatingUpdate {
+                    player: PlayerId(1),
+                    before: ratings(Some(1800), None),
+                    after: ratings(Some(1812), Some(1750)),
+                },
+                RatingUpdate {
+                    player: PlayerId(5),
+                    before: ratings(Some(2000), Some(1990)),
+                    after: ratings(Some(2000), None),
+                },
+            ]
+        );
+        assert_eq!(result.unchanged, 1);
+        assert_eq!(result.not_in_list, [PlayerId(3)]);
+    }
+
+    #[test]
+    fn new_ratings_keep_every_other_detail() {
+        let p = player(1, Some(100), Some(1800), None);
+        let updated = p
+            .details
+            .clone()
+            .with_ratings(ratings(Some(1812), Some(1750)));
+        assert_eq!(updated.ratings(), ratings(Some(1812), Some(1750)));
+        assert_eq!(updated.club(), Some("Šachmatų klubas"));
+        assert_eq!(updated.surname(), p.details.surname());
+        assert_eq!(updated.fide_id(), p.details.fide_id());
+    }
 
     #[test]
     fn search_keys_ignore_case_accents_and_punctuation() {

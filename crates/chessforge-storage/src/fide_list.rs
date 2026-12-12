@@ -1,6 +1,6 @@
 //! FIDE's rating list: imported as a whole, then searched when adding players.
 
-use chessforge_domain::{FideListInfo, FideListPlayer, search_key};
+use chessforge_domain::{FideListInfo, FideListPlayer, PlayerId, Ratings, search_key};
 use sqlx::{QueryBuilder, Sqlite, Transaction};
 
 use crate::codes::{sex_code, sex_from_code, title_code, title_from_code};
@@ -94,6 +94,67 @@ impl Storage {
             found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
         }
         Ok(found)
+    }
+
+    /// The list's entries for these FIDE IDs (those it has).
+    pub async fn fide_list_players(
+        &self,
+        fide_ids: &[u32],
+    ) -> Result<Vec<FideListPlayer>, StorageError> {
+        let mut conn = self.pool.acquire().await?;
+        let mut found = Vec::new();
+        for id in fide_ids {
+            let row = sqlx::query_as!(
+                Row,
+                r#"SELECT fide_id AS "fide_id: u32", surname, first_name, federation, sex, title,
+                          standard_rating AS "standard_rating: u16",
+                          rapid_rating AS "rapid_rating: u16",
+                          blitz_rating AS "blitz_rating: u16",
+                          birth_year AS "birth_year: u16", inactive AS "inactive: bool"
+                   FROM fide_players WHERE fide_id = ?"#,
+                id
+            )
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(row) = row {
+                found.push(row.into_player()?);
+            }
+        }
+        Ok(found)
+    }
+
+    /// Sets these players' ratings, all or none. Tournaments keep their own
+    /// snapshot, so they don't change.
+    pub async fn set_player_ratings(
+        &self,
+        updates: &[(PlayerId, Ratings)],
+    ) -> Result<(), StorageError> {
+        let mut tx = self.pool.begin().await?;
+        for (id, ratings) in updates {
+            let rating = |r: Option<chessforge_domain::Rating>| r.map(|r| i64::from(r.get()));
+            let (standard, rapid, blitz) = (
+                rating(ratings.standard),
+                rating(ratings.rapid),
+                rating(ratings.blitz),
+            );
+            let updated = sqlx::query!(
+                r#"UPDATE players
+                   SET standard_rating = ?2, rapid_rating = ?3, blitz_rating = ?4,
+                       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                   WHERE id = ?1"#,
+                id.0,
+                standard,
+                rapid,
+                blitz
+            )
+            .execute(&mut *tx)
+            .await?;
+            if updated.rows_affected() == 0 {
+                return Err(StorageError::PlayerNotFound);
+            }
+        }
+        tx.commit().await?;
+        Ok(())
     }
 
     async fn search_prefix(
@@ -308,6 +369,55 @@ mod tests {
 
         let found = storage.search_fide_list("1", 5).await.unwrap();
         assert_eq!(found, [player(1, "Sarke", "Ruta")]);
+    }
+
+    #[tokio::test]
+    async fn looks_up_entries_and_sets_ratings_all_or_none() {
+        use chessforge_domain::{PlayerDetails, PlayerInput, Rating, Ratings};
+
+        let storage = Storage::in_memory().await.unwrap();
+        import(
+            &storage,
+            &[player(1, "Sarke", "Ruta"), player(2, "Sarkis", "Aram")],
+        )
+        .await;
+        let found = storage.fide_list_players(&[2, 7, 1]).await.unwrap();
+        assert_eq!(ids(&found), [2, 1]);
+
+        let input = |fide_id| PlayerInput {
+            surname: "Test".into(),
+            first_name: "Ona".into(),
+            fide_id: Some(fide_id),
+            standard_rating: Some(1800),
+            rapid_rating: None,
+            blitz_rating: None,
+            title: None,
+            club: Some("Klubas".into()),
+            birth_year: None,
+            sex: None,
+        };
+        let ona = storage
+            .create_player(&PlayerDetails::new(input(1)).unwrap())
+            .await
+            .unwrap();
+        let new = Ratings {
+            standard: Some(Rating::new(2150).unwrap()),
+            rapid: None,
+            blitz: Some(Rating::new(2101).unwrap()),
+        };
+        storage.set_player_ratings(&[(ona.id, new)]).await.unwrap();
+        let saved = storage.player(ona.id).await.unwrap().unwrap();
+        assert_eq!(saved.details.ratings(), new);
+        assert_eq!(saved.details.club(), Some("Klubas"));
+
+        // An unknown player: nothing is saved, not even the valid first update.
+        let other = Ratings::default();
+        let result = storage
+            .set_player_ratings(&[(ona.id, other), (chessforge_domain::PlayerId(999), other)])
+            .await;
+        assert!(result.is_err());
+        let saved = storage.player(ona.id).await.unwrap().unwrap();
+        assert_eq!(saved.details.ratings(), new);
     }
 
     #[tokio::test]
