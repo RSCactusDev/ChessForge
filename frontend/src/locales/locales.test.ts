@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_CODES } from "@/lib/errors";
+import i18n from "@/lib/i18n";
 import en from "./en.json";
 import lt from "./lt.json";
 
@@ -52,9 +53,11 @@ describe("locales", () => {
     }
   });
 
-  it("Lithuanian plurals have all three forms (_one, _few, _many)", () => {
+  // Intl.PluralRules("lt") gives "other" for 0, 10–20, 30… and "many" only for fractions,
+  // so "_other" is needed too: without it "0 žaidėjų" showed the bare key.
+  it("Lithuanian plurals have every form (_one, _few, _many, _other)", () => {
     for (const [base, forms] of pluralForms(lt)) {
-      for (const form of ["one", "few", "many"]) {
+      for (const form of ["one", "few", "many", "other"]) {
         expect(forms, `${base}_${form} in lt.json`).toContain(form);
       }
     }
@@ -66,6 +69,20 @@ describe("locales", () => {
         expect(forms, `${base}_${form} in en.json`).toContain(form);
       }
     }
+  });
+
+  it("Lithuanian plurals resolve for every count", async () => {
+    await i18n.changeLanguage("lt");
+    for (const base of pluralForms(lt).keys()) {
+      for (const count of [0, 1, 2, 5, 10, 11, 15, 20, 21, 22, 100, 101]) {
+        const text = i18n.t(base, { count });
+        expect(text, `${base} with count ${count}`).not.toBe(base);
+        expect(text, `${base} with count ${count}`).not.toContain(base);
+      }
+    }
+    expect(i18n.t("tournaments.playerCount", { count: 0 })).toBe("0 žaidėjų");
+    expect(i18n.t("tournaments.playerCount", { count: 21 })).toBe("21 žaidėjas");
+    expect(i18n.t("tournaments.playerCount", { count: 12 })).toBe("12 žaidėjų");
   });
 
   it("has a translation for every Rust error code", () => {

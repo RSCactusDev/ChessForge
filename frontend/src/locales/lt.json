@@ -81,6 +81,7 @@
     "count_one": "{{count}} žaidėjas",
     "count_few": "{{count}} žaidėjai",
     "count_many": "{{count}} žaidėjų",
+    "count_other": "{{count}} žaidėjų",
     "empty": "Žaidėjų dar nėra. Pridėkite pirmąjį.",
     "noMatches": "Pagal paiešką žaidėjų nerasta.",
     "columns": {
@@ -130,6 +131,7 @@
     "playerCount_one": "{{count}} žaidėjas",
     "playerCount_few": "{{count}} žaidėjai",
     "playerCount_many": "{{count}} žaidėjų",
+    "playerCount_other": "{{count}} žaidėjų",
     "status": {
       "draft": "Juodraštis",
       "started": "Vyksta",
@@ -229,7 +231,8 @@
       "select": "Pasirinkti {{name}}",
       "add_one": "Pridėti {{count}} žaidėją",
       "add_few": "Pridėti {{count}} žaidėjus",
-      "add_many": "Pridėti {{count}} žaidėjų"
+      "add_many": "Pridėti {{count}} žaidėjų",
+      "add_other": "Pridėti {{count}} žaidėjų"
     },
     "seeding": {
       "title": "Starto numeriai",
@@ -304,6 +307,7 @@
       "missing_one": "Trūksta {{count}} rezultato",
       "missing_few": "Trūksta {{count}} rezultatų",
       "missing_many": "Trūksta {{count}} rezultatų",
+      "missing_other": "Trūksta {{count}} rezultatų",
       "complete": "Visi rezultatai įvesti.",
       "resultFor": "{{board}} lentos rezultatas",
       "setByWithdrawal": "Nustatė pasitraukimas",
@@ -389,6 +393,7 @@
     "unconfirmed_one": "{{count}} žaidėjo K koeficientas dar nepatvirtintas. Patikrinkite jį žaidėjo FIDE profilyje.",
     "unconfirmed_few": "{{count}} žaidėjų K koeficientai dar nepatvirtinti. Patikrinkite juos žaidėjų FIDE profiliuose.",
     "unconfirmed_many": "{{count}} žaidėjų K koeficientų dar nepatvirtinta. Patikrinkite juos žaidėjų FIDE profiliuose.",
+    "unconfirmed_other": "{{count}} žaidėjų K koeficientų dar nepatvirtinta. Patikrinkite juos žaidėjų FIDE profiliuose.",
     "allConfirmed": "Visi K koeficientai patvirtinti.",
     "columns": {
       "startNumber": "Nr.",
