@@ -6,7 +6,7 @@
 
 <p align="center">
   A free, open-source desktop app for running chess tournaments.<br>
-  Made for the arbiter at the board: works fully offline, in Lithuanian and English.
+  Made for local chess clubs and hobbyists: works fully offline, in Lithuanian and English.
 </p>
 
 <p align="center">
