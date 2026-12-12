@@ -1,7 +1,15 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Megaphone } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Megaphone,
+  Swords,
+  Trophy,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
@@ -11,6 +19,7 @@ import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useCloseRound,
   useMoveBoard,
+  usePairNextRound,
   usePublishRound,
   useRound,
   useSetResult,
@@ -72,6 +81,12 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
   const publish = usePublishRound(tournament.id, number);
   const setResult = useSetResult(tournament.id, number);
   const close = useCloseRound(tournament.id, number);
+  const pair = usePairNextRound(tournament.id);
+  const navigate = useNavigate();
+  // Once this round is closed, the next one can be paired from here.
+  const pairNext = status === "closed" && tournament.nextRound === number + 1;
+  const lastRound =
+    status === "closed" && tournament.status === "finished" && number === tournament.roundCount;
   const [dialog, setDialog] = useState<"publish" | "close" | null>(null);
   const [toSwap, setToSwap] = useState<BoardState | null>(null);
   const [toCorrect, setToCorrect] = useState<BoardState | null>(null);
@@ -188,6 +203,39 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
               ? t("rounds.published.missing", { count: details.missingResults })
               : t("rounds.published.complete")}
           </span>
+        </div>
+      )}
+
+      {pairNext && (
+        <div className="grid gap-2">
+          <Button
+            className="w-fit"
+            disabled={pair.isPending}
+            onClick={() =>
+              pair.mutate(undefined, {
+                onSuccess: (saved) => navigate(`/tournaments/${saved.id}/rounds/${number + 1}`),
+              })
+            }
+          >
+            <Swords />
+            {t("rounds.pair", { number: number + 1 })}
+          </Button>
+          {pair.isError && (
+            <p role="alert" className="text-destructive text-sm">
+              {errorMessage(t, pair.error)}
+            </p>
+          )}
+        </div>
+      )}
+      {lastRound && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-muted-foreground text-sm">{t("rounds.finished")}</p>
+          <Button variant="outline" asChild>
+            <Link to={`/tournaments/${tournament.id}/standings`}>
+              <Trophy />
+              {t("standings.open")}
+            </Link>
+          </Button>
         </div>
       )}
 
