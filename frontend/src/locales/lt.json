@@ -4,7 +4,10 @@
     "loading": "Įkeliama…"
   },
   "header": {
-    "language": "Kalba"
+    "language": "Kalba",
+    "theme": "Tema",
+    "toLight": "Perjungti į šviesią temą",
+    "toDark": "Perjungti į tamsią temą"
   },
   "languages": {
     "lt": "LT",

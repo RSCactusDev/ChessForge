@@ -1,8 +1,9 @@
-use chessforge_domain::Language;
+use chessforge_domain::{Language, Theme};
 
 use crate::{Storage, StorageError};
 
 const LANGUAGE_KEY: &str = "language";
+const THEME_KEY: &str = "theme";
 
 impl Storage {
     /// The saved UI language, or `None` if it was never set (first launch).
@@ -22,6 +23,25 @@ impl Storage {
     /// Saves the UI language.
     pub async fn set_language(&self, language: Language) -> Result<(), StorageError> {
         self.set_setting(LANGUAGE_KEY, language.code()).await
+    }
+
+    /// The saved color theme, or `None` if it was never set (first launch).
+    pub async fn theme(&self) -> Result<Option<Theme>, StorageError> {
+        let Some(value) = self.get_setting(THEME_KEY).await? else {
+            return Ok(None);
+        };
+        value
+            .parse()
+            .map(Some)
+            .map_err(|_| StorageError::InvalidSetting {
+                key: THEME_KEY,
+                value,
+            })
+    }
+
+    /// Saves the color theme.
+    pub async fn set_theme(&self, theme: Theme) -> Result<(), StorageError> {
+        self.set_setting(THEME_KEY, theme.code()).await
     }
 
     async fn get_setting(&self, key: &str) -> Result<Option<String>, StorageError> {
@@ -95,6 +115,31 @@ mod tests {
         assert!(matches!(
             err,
             StorageError::InvalidSetting { key: "language", ref value } if value == "xx"
+        ));
+    }
+
+    #[tokio::test]
+    async fn theme_is_unset_then_round_trips() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert_eq!(storage.theme().await.unwrap(), None);
+
+        storage.set_theme(Theme::Light).await.unwrap();
+        assert_eq!(storage.theme().await.unwrap(), Some(Theme::Light));
+        storage.set_theme(Theme::Dark).await.unwrap();
+        assert_eq!(storage.theme().await.unwrap(), Some(Theme::Dark));
+        // Independent of the language setting.
+        assert_eq!(storage.language().await.unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn corrupt_theme_value_is_an_error() {
+        let storage = Storage::in_memory().await.unwrap();
+        storage.set_setting(THEME_KEY, "purple").await.unwrap();
+
+        let err = storage.theme().await.unwrap_err();
+        assert!(matches!(
+            err,
+            StorageError::InvalidSetting { key: "theme", ref value } if value == "purple"
         ));
     }
 

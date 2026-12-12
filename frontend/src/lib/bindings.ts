@@ -11,6 +11,10 @@ export const commands = {
 	getLanguage: (options?: InvokeOptions) => __TAURI_INVOKE<Language | null>("get_language", undefined, options),
 	/** Saves the UI language. */
 	setLanguage: (language: Language, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_language", { language }, options),
+	/** The saved color theme; dark until one is chosen. */
+	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
+	/** Saves the color theme. */
+	setTheme: (theme: Theme, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_theme", { theme }, options),
 	/** All players in the shared player database. */
 	listPlayers: (options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize[]>("list_players", undefined, options),
 	/** Adds a player after checking the details. */
@@ -1029,6 +1033,11 @@ export type Standings_Serialize = {
 
 /**  A player's start number (1-based). In round-robin it picks their row in the Berger table. */
 export type StartNumber = number;
+
+/**  The app's color theme. Printouts are always black on white. */
+export type Theme = 
+/**  Dark — the default. */
+"dark" | "light";
 
 /**
  *  A tiebreak (FIDE Tiebreak Regulations, Handbook C.07, version of 1 March 2026).

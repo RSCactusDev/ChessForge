@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { commands, type Language } from "@/lib/bindings";
+import { commands, type Language, type Theme } from "@/lib/bindings";
 import { INTL_LOCALE, pickInitialLanguage } from "@/lib/language";
+import { applyTheme } from "@/lib/theme";
 
 const languageKey = ["settings", "language"] as const;
+const themeKey = ["settings", "theme"] as const;
 
 function applyLanguage(i18n: { changeLanguage: (lng: string) => unknown }, language: Language) {
   void i18n.changeLanguage(language);
@@ -42,6 +44,33 @@ export function useSetLanguage() {
     onSuccess: (language) => {
       applyLanguage(i18n, language);
       queryClient.setQueryData(languageKey, language);
+    },
+  });
+}
+
+/** The color theme: the saved one, dark until one is chosen. */
+export function useTheme() {
+  return useQuery({
+    queryKey: themeKey,
+    queryFn: async (): Promise<Theme> => {
+      const theme = await commands.getTheme();
+      applyTheme(theme);
+      return theme;
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSetTheme() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (theme: Theme) => {
+      await commands.setTheme(theme);
+      return theme;
+    },
+    onSuccess: (theme) => {
+      applyTheme(theme);
+      queryClient.setQueryData(themeKey, theme);
     },
   });
 }

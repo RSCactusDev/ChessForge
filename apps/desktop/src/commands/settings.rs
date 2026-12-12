@@ -1,4 +1,4 @@
-use chessforge_domain::Language;
+use chessforge_domain::{Language, Theme};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -14,4 +14,16 @@ pub async fn get_language(state: State<'_, AppState>) -> Result<Option<Language>
 #[tauri::command]
 pub async fn set_language(state: State<'_, AppState>, language: Language) -> Result<(), ErrorCode> {
     Ok(state.storage.set_language(language).await?)
+}
+
+/// The saved color theme; dark until one is chosen.
+#[tauri::command]
+pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
+    Ok(state.storage.theme().await?.unwrap_or_default())
+}
+
+/// Saves the color theme.
+#[tauri::command]
+pub async fn set_theme(state: State<'_, AppState>, theme: Theme) -> Result<(), ErrorCode> {
+    Ok(state.storage.set_theme(theme).await?)
 }

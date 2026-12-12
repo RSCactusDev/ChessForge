@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { createHashRouter, Navigate, RouterProvider } from "react-router";
-import { useLanguage } from "@/features/settings/queries";
+import { useLanguage, useTheme } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { PlayersPage } from "@/pages/PlayersPage";
@@ -37,18 +37,23 @@ const router = createHashRouter([
   { path: "print/tournaments/:id/:kind", element: <PrintPage /> },
 ]);
 
-/** Waits for the saved language before showing the app, so it never flashes in the wrong language. */
+/**
+ * Waits for the saved language and theme before showing the app, so it never
+ * flashes in the wrong language or colors.
+ */
 function LanguageGate() {
   const { t } = useTranslation();
   const language = useLanguage();
+  const theme = useTheme();
 
-  if (language.isPending) {
+  if (language.isPending || theme.isPending) {
     return <p className="p-6 text-muted-foreground">{t("app.loading")}</p>;
   }
-  if (language.isError) {
+  const error = language.error ?? theme.error;
+  if (error) {
     return (
       <p role="alert" className="p-6 text-destructive">
-        {errorMessage(t, language.error)}
+        {errorMessage(t, error)}
       </p>
     );
   }

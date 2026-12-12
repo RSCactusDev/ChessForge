@@ -64,7 +64,7 @@ function Ratings({ tournament }: { tournament: Tournament }) {
             afterRound={afterRound ?? tournament.rounds.filter((r) => r.status === "closed").length}
           />
           <p
-            className={unconfirmed > 0 ? "text-amber-400 text-sm" : "text-muted-foreground text-sm"}
+            className={unconfirmed > 0 ? "text-warning text-sm" : "text-muted-foreground text-sm"}
             aria-live="polite"
           >
             {unconfirmed > 0

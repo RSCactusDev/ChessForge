@@ -4,7 +4,10 @@
     "loading": "Loading…"
   },
   "header": {
-    "language": "Language"
+    "language": "Language",
+    "theme": "Theme",
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
   },
   "languages": {
     "lt": "LT",

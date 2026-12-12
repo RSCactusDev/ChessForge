@@ -20,6 +20,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         settings::get_language,
         settings::set_language,
+        settings::get_theme,
+        settings::set_theme,
         players::list_players,
         players::create_player,
         players::update_player,

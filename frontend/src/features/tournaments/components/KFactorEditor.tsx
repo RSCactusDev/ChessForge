@@ -38,7 +38,7 @@ export function KFactorEditor({ report, name, busy, onSet }: Props) {
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-semibold tabular-nums">{k}</span>
         <span
-          className={report.kConfirmed ? "text-muted-foreground text-xs" : "text-amber-400 text-xs"}
+          className={report.kConfirmed ? "text-muted-foreground text-xs" : "text-warning text-xs"}
         >
           {report.kConfirmed ? t("ratings.kConfirmed") : t("ratings.kSuggested")}
         </span>
