@@ -1,0 +1,735 @@
+//! The club's local ratings (spec §8a): one per time control, always recalculated
+//! from the finished tournaments marked "rated locally", in order of their end date.
+//!
+//! - FIDE Elo: change = K × (score − expected), expected from the FIDE table with the
+//!   400-point rule ([`expected_score`]). Each tournament is one rating period: its
+//!   games use the ratings from before it, and the change applies once it's over.
+//! - K (FIDE B.02 8.3.3, on local games): 40 for the first 30 local games, and for
+//!   juniors (to the end of the year they turn 18) rated under 2300; 10 once the local
+//!   rating has reached 2400; otherwise 20. Then the 700 cap ([`KFactor::capped`]).
+//! - A player's starting rating is their FIDE rating for the time control (rapid and
+//!   blitz fall back to standard) as entered in their first locally rated tournament,
+//!   else the club's default.
+//! - Only games played over the board count; forfeits, byes and games of a player
+//!   withdrawn with their games annulled don't.
+//! - Performance: as for FIDE ([`Tournament::rating_reports`]), against the
+//!   opponents' local ratings.
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+
+use crate::rating::{dp, round_hundredths};
+use crate::{
+    Color, Date, KFactor, PlayerId, Points, RatedGame, Rating, RoundStatus, TimeControl,
+    Tournament, TournamentError, TournamentId, TournamentPlayerId, TournamentStatus,
+    expected_score,
+};
+
+/// Local games after which K drops from 40.
+const NEW_PLAYER_GAMES: u32 = 30;
+
+/// One player's local rating state in one time control.
+#[derive(Debug, Clone, Copy)]
+struct State {
+    rating: Rating,
+    games: u32,
+    /// Has the rating ever reached 2400 (K 10 from then on).
+    reached_2400: bool,
+    start: Rating,
+    start_from_fide: bool,
+}
+
+impl State {
+    fn k_factor(&self, birth_year: Option<u16>, year: u16) -> KFactor {
+        let junior = birth_year.is_some_and(|born| year <= born.saturating_add(18));
+        if self.games < NEW_PLAYER_GAMES || (junior && self.rating.get() < 2300) {
+            KFactor::K40
+        } else if self.reached_2400 {
+            KFactor::K10
+        } else {
+            KFactor::K20
+        }
+    }
+}
+
+/// A player's local rating calculation for one tournament.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct LocalRatingReport {
+    pub player: TournamentPlayerId,
+    pub player_id: PlayerId,
+    /// The local rating before this tournament.
+    pub before: Rating,
+    /// This is the player's first locally rated tournament in its time control.
+    pub first: bool,
+    /// The starting rating came from the FIDE rating (else the club default).
+    pub start_from_fide: bool,
+    /// Local games played before this tournament.
+    pub games_before: u32,
+    /// K after the 700 cap, and before it.
+    pub k_factor: KFactor,
+    pub k_factor_before_cap: KFactor,
+    /// Games played over the board, in round order, against opponents' local ratings.
+    pub games: Vec<RatedGame>,
+    pub score: Points,
+    /// Sum of expected scores, in hundredths of a point.
+    pub expected: u32,
+    /// The rating change, rounded.
+    pub change: i32,
+    pub after: Rating,
+    /// Ra + dp against local ratings. `None` without games.
+    pub performance: Option<i32>,
+}
+
+/// One tournament in a player's local rating history.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct LocalRatingEvent {
+    pub tournament: TournamentId,
+    pub name: String,
+    pub end_date: Date,
+    pub report: LocalRatingReport,
+}
+
+/// A player's local rating in one time control, with its history (oldest first).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct LocalRating {
+    pub player: PlayerId,
+    /// The name as entered in the player's latest tournament.
+    pub surname: String,
+    pub first_name: String,
+    pub time_control: TimeControl,
+    pub rating: Rating,
+    pub start: Rating,
+    pub start_from_fide: bool,
+    pub games: u32,
+    pub history: Vec<LocalRatingEvent>,
+}
+
+/// Every player's local ratings, per time control (players with no locally rated
+/// tournament in it aren't listed), highest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct LocalRatings {
+    pub standard: Vec<LocalRating>,
+    pub rapid: Vec<LocalRating>,
+    pub blitz: Vec<LocalRating>,
+}
+
+/// Counted tournaments in rating order: finished, rated locally, by end date then ID.
+fn rating_order(tournaments: &[Tournament]) -> Vec<&Tournament> {
+    let mut counted: Vec<&Tournament> = tournaments
+        .iter()
+        .filter(|t| t.status() == TournamentStatus::Finished && t.settings().rated_locally())
+        .collect();
+    counted.sort_by_key(|t| (t.settings().end_date(), t.id()));
+    counted
+}
+
+type States = HashMap<(PlayerId, TimeControl), State>;
+
+/// Rates `t` counting its closed rounds, from the ratings in `states` (unchanged).
+fn rate(
+    t: &Tournament,
+    states: &States,
+    default_start: Rating,
+) -> Result<Vec<LocalRatingReport>, TournamentError> {
+    let time_control = t.settings().time_control();
+    let year = t.settings().end_date().year();
+    let annulled = t.standings()?.annulled;
+    let state_of = |player: TournamentPlayerId| -> Option<(PlayerId, State, bool)> {
+        let entry = t.player(player)?;
+        Some(match states.get(&(entry.player_id, time_control)) {
+            Some(state) => (entry.player_id, *state, false),
+            None => {
+                let fide = t.calculation_rating(entry);
+                let start = fide.unwrap_or(default_start);
+                let state = State {
+                    rating: start,
+                    games: 0,
+                    reached_2400: start.get() >= 2400,
+                    start,
+                    start_from_fide: fide.is_some(),
+                };
+                (entry.player_id, state, true)
+            }
+        })
+    };
+
+    let mut reports = Vec::with_capacity(t.players().len());
+    for entry in t.players() {
+        if annulled.contains(&entry.id) {
+            continue;
+        }
+        let Some((player_id, state, first)) = state_of(entry.id) else {
+            continue;
+        };
+        let mut games = Vec::new();
+        for round in t
+            .rounds()
+            .iter()
+            .filter(|r| r.status == RoundStatus::Closed)
+        {
+            let Some(board) = round.board_of(entry.id) else {
+                continue;
+            };
+            let (Some(game), Some(result)) = (round.game(board), round.result(board)) else {
+                continue;
+            };
+            if !result.is_played() {
+                continue;
+            }
+            let (color, opponent) = if game.white == entry.id {
+                (Color::White, game.black)
+            } else {
+                (Color::Black, game.white)
+            };
+            if annulled.contains(&opponent) {
+                continue;
+            }
+            let Some((_, opponent_state, _)) = state_of(opponent) else {
+                continue;
+            };
+            games.push(RatedGame {
+                round: round.number,
+                opponent,
+                opponent_rating: opponent_state.rating,
+                score: result.points(color),
+                expected: expected_score(state.rating, opponent_state.rating, time_control),
+                change: None,
+            });
+        }
+        // A player with no games over the board isn't rated in this tournament.
+        if games.is_empty() {
+            continue;
+        }
+
+        let count = u16::try_from(games.len()).unwrap_or(u16::MAX);
+        let before_cap = state.k_factor(entry.birth_year, year);
+        let k = before_cap.capped(count);
+        for g in &mut games {
+            let delta =
+                i32::try_from(g.score.half_points() * 50).unwrap_or(0) - i32::from(g.expected);
+            g.change = Some(delta * i32::from(k.get()));
+        }
+        let score: Points = games.iter().map(|g| g.score).sum();
+        let expected = games.iter().map(|g| u32::from(g.expected)).sum();
+        let change = round_hundredths(games.iter().filter_map(|g| g.change).sum());
+        let n = u32::from(count);
+        let total: u32 = games
+            .iter()
+            .map(|g| u32::from(g.opponent_rating.get()))
+            .sum();
+        let average = (2 * total + n) / (2 * n);
+        let p = (score.half_points() * 100 + n) / (2 * n);
+        reports.push(LocalRatingReport {
+            player: entry.id,
+            player_id,
+            before: state.rating,
+            first,
+            start_from_fide: state.start_from_fide,
+            games_before: state.games,
+            k_factor: k,
+            k_factor_before_cap: before_cap,
+            score,
+            expected,
+            change,
+            after: Rating::clamped(i32::from(state.rating.get()) + change),
+            performance: Some(i32::try_from(average).unwrap_or(0) + dp(p)),
+            games,
+        });
+    }
+    Ok(reports)
+}
+
+/// Applies a tournament's reports to the states.
+fn apply(states: &mut States, time_control: TimeControl, reports: &[LocalRatingReport]) {
+    for r in reports {
+        let state = states.entry((r.player_id, time_control)).or_insert(State {
+            rating: r.before,
+            games: 0,
+            reached_2400: r.before.get() >= 2400,
+            start: r.before,
+            start_from_fide: r.start_from_fide,
+        });
+        state.rating = r.after;
+        state.games += u32::try_from(r.games.len()).unwrap_or(u32::MAX);
+        state.reached_2400 |= r.after.get() >= 2400;
+    }
+}
+
+/// Every player's local ratings from `tournaments` (any order, any status: only
+/// finished ones marked "rated locally" count).
+pub fn local_ratings(
+    tournaments: &[Tournament],
+    default_start: Rating,
+) -> Result<LocalRatings, TournamentError> {
+    let mut states = States::new();
+    let mut ratings: HashMap<(PlayerId, TimeControl), LocalRating> = HashMap::new();
+    for t in rating_order(tournaments) {
+        let time_control = t.settings().time_control();
+        let reports = rate(t, &states, default_start)?;
+        apply(&mut states, time_control, &reports);
+        for report in reports {
+            let Some(entry) = t.player(report.player) else {
+                continue;
+            };
+            let state = states
+                .get(&(report.player_id, time_control))
+                .copied()
+                .ok_or(TournamentError::PlayerNotInTournament)?;
+            let line = ratings
+                .entry((report.player_id, time_control))
+                .or_insert_with(|| LocalRating {
+                    player: report.player_id,
+                    surname: String::new(),
+                    first_name: String::new(),
+                    time_control,
+                    rating: state.rating,
+                    start: state.start,
+                    start_from_fide: state.start_from_fide,
+                    games: 0,
+                    history: Vec::new(),
+                });
+            line.surname.clone_from(&entry.surname);
+            line.first_name.clone_from(&entry.first_name);
+            line.rating = state.rating;
+            line.games = state.games;
+            line.history.push(LocalRatingEvent {
+                tournament: t.id(),
+                name: t.settings().name().to_owned(),
+                end_date: t.settings().end_date(),
+                report,
+            });
+        }
+    }
+
+    let mut out = LocalRatings {
+        standard: Vec::new(),
+        rapid: Vec::new(),
+        blitz: Vec::new(),
+    };
+    for line in ratings.into_values() {
+        match line.time_control {
+            TimeControl::Standard => out.standard.push(line),
+            TimeControl::Rapid => out.rapid.push(line),
+            TimeControl::Blitz => out.blitz.push(line),
+        }
+    }
+    for list in [&mut out.standard, &mut out.rapid, &mut out.blitz] {
+        list.sort_by(|a, b| {
+            b.rating
+                .cmp(&a.rating)
+                .then_with(|| crate::compare_lt(&a.surname, &b.surname))
+                .then_with(|| crate::compare_lt(&a.first_name, &b.first_name))
+        });
+    }
+    Ok(out)
+}
+
+/// The local rating calculation for one tournament (also a running one, counting
+/// its closed rounds), from the ratings after every counted tournament rated before
+/// it. A finished, counted tournament gives the same figures as in the history.
+pub fn local_rating_reports(
+    tournaments: &[Tournament],
+    target: &Tournament,
+    default_start: Rating,
+) -> Result<Vec<LocalRatingReport>, TournamentError> {
+    if target.status() == TournamentStatus::Draft {
+        return Err(TournamentError::NotStarted);
+    }
+    let key = (target.settings().end_date(), target.id());
+    let mut states = States::new();
+    for t in rating_order(tournaments) {
+        if (t.settings().end_date(), t.id()) >= key {
+            break;
+        }
+        let reports = rate(t, &states, default_start)?;
+        apply(&mut states, t.settings().time_control(), &reports);
+    }
+    rate(target, &states, default_start)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::GameResult::{self, BlackWin, Draw, WhiteWin};
+    use crate::{
+        BoardPairing, PairingSystem, Player, PlayerDetails, PlayerInput, RoundPairings,
+        SeededPlayer, SeedingRequest, SettingsInput, StartNumber, TournamentSettings,
+    };
+
+    fn r(rating: u16) -> Rating {
+        Rating::new(rating).unwrap()
+    }
+
+    /// A finished round-robin tournament `id` ending on `date`, in `time_control`.
+    /// `players`: (shared player ID, standard FIDE rating, birth year). `rounds`: per
+    /// round, the games (white, black, result) by position in `players` (1-based).
+    fn tournament(
+        id: i64,
+        date: &str,
+        time_control: TimeControl,
+        players: &[(i64, Option<u16>, Option<u16>)],
+        rounds: &[&[(u16, u16, GameResult)]],
+    ) -> Tournament {
+        let settings = TournamentSettings::new(SettingsInput {
+            name: format!("Turnyras {id}"),
+            start_date: date.parse().unwrap(),
+            end_date: date.parse().unwrap(),
+            time_control,
+            pairing_system: if players.len() <= 2 {
+                PairingSystem::DoubleRoundRobin
+            } else {
+                PairingSystem::SingleRoundRobin
+            },
+            ..crate::settings::tests::input()
+        })
+        .unwrap();
+        let mut t = Tournament::new(TournamentId(id), settings);
+        let entry = |n: u16| TournamentPlayerId(id * 100 + i64::from(n));
+        for (n, &(player, rating, born)) in (1u16..).zip(players) {
+            let player = Player {
+                id: PlayerId(player),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("Žaidėjas {player}"),
+                    first_name: "Ona".into(),
+                    standard_rating: rating,
+                    birth_year: born,
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(entry(n), &player).unwrap();
+        }
+        let numbers = (1..=u16::try_from(players.len()).unwrap())
+            .map(|n| SeededPlayer {
+                id: entry(n),
+                start_number: StartNumber::new(n).unwrap(),
+            })
+            .collect();
+        t.assign_start_numbers(SeedingRequest::Manual { numbers })
+            .unwrap();
+        t.start().unwrap();
+        for (number, games) in (1u16..).zip(rounds) {
+            let paired: Vec<u16> = games.iter().flat_map(|&(w, b, _)| [w, b]).collect();
+            let bye = (1..=u16::try_from(players.len()).unwrap()).find(|n| !paired.contains(n));
+            t.add_round(RoundPairings {
+                games: games
+                    .iter()
+                    .map(|&(w, b, _)| BoardPairing {
+                        white: entry(w),
+                        black: entry(b),
+                    })
+                    .collect(),
+                bye: bye.map(entry),
+            })
+            .unwrap();
+            t.publish_round(number).unwrap();
+            for (board, &(_, _, result)) in (1u16..).zip(*games) {
+                t.set_result(number, board, Some(result)).unwrap();
+            }
+            t.close_round(number).unwrap();
+        }
+        assert_eq!(t.status(), TournamentStatus::Finished);
+        t
+    }
+
+    fn line(list: &[LocalRating], player: i64) -> &LocalRating {
+        list.iter().find(|l| l.player == PlayerId(player)).unwrap()
+    }
+
+    /// Two players, two games (double round-robin).
+    fn duel(
+        id: i64,
+        date: &str,
+        a: (i64, Option<u16>),
+        b: (i64, Option<u16>),
+        results: [GameResult; 2],
+    ) -> Tournament {
+        tournament(
+            id,
+            date,
+            TimeControl::Standard,
+            &[(a.0, a.1, None), (b.0, b.1, None)],
+            &[&[(1, 2, results[0])], &[(2, 1, results[1])]],
+        )
+    }
+
+    #[test]
+    fn starts_from_fide_or_the_default_and_applies_elo() {
+        // 1 (FIDE 1800) against 2 (no FIDE: 1200): 600 apart counts as 400 → expected
+        // .92 and .08. 1 scores 1½ of 2: (1.5 − 1.84) × 40 = −13.6 → −14.
+        // 2: (0.5 − 0.16) × 40 = +13.6 → +14.
+        let t = duel(
+            1,
+            "2026-01-10",
+            (1, Some(1800)),
+            (2, None),
+            [WhiteWin, Draw],
+        );
+        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        let one = line(&ratings.standard, 1);
+        assert_eq!(
+            (one.start, one.start_from_fide, one.rating, one.games),
+            (r(1800), true, r(1786), 2)
+        );
+        let two = line(&ratings.standard, 2);
+        assert_eq!(
+            (two.start, two.start_from_fide, two.rating, two.games),
+            (r(1200), false, r(1214), 2)
+        );
+        let report = &one.history[0].report;
+        assert_eq!(report.expected, 184);
+        assert_eq!(report.k_factor.get(), 40);
+        assert_eq!(report.performance, Some(1200 + 193)); // 75 % → dp 193
+        assert!(ratings.rapid.is_empty() && ratings.blitz.is_empty());
+    }
+
+    #[test]
+    fn later_tournaments_use_the_new_ratings_in_date_order() {
+        // Given out of order: the January duel is rated first.
+        let feb = duel(
+            2,
+            "2026-02-10",
+            (1, Some(1800)),
+            (2, None),
+            [WhiteWin, WhiteWin],
+        );
+        let jan = duel(
+            1,
+            "2026-01-10",
+            (1, Some(1800)),
+            (2, None),
+            [WhiteWin, Draw],
+        );
+        let ratings = local_ratings(&[feb, jan], r(1200)).unwrap();
+        let one = line(&ratings.standard, 1);
+        assert_eq!(
+            one.history
+                .iter()
+                .map(|e| e.tournament.0)
+                .collect::<Vec<_>>(),
+            [1, 2]
+        );
+        // February: 1786 v 1214 (572 → 400): expected .92 each game; 1 point and 0.
+        // White wins both: 1 scores 1 of 2 → (1 − 1.84) × 40 = −33.6 → −34.
+        let feb = &one.history[1].report;
+        assert_eq!(
+            (feb.before, feb.games_before, feb.change, feb.after),
+            (r(1786), 2, -34, r(1752))
+        );
+        assert!(!feb.first);
+        assert_eq!(line(&ratings.standard, 2).rating, r(1214 + 34));
+    }
+
+    #[test]
+    fn k_drops_after_thirty_games_and_juniors_keep_forty() {
+        // 16 players: 15 games each in a round-robin — two events make 30.
+        let players: Vec<(i64, Option<u16>, Option<u16>)> = (1..=16)
+            .map(|p| (p, Some(2000), if p == 1 { Some(2010) } else { None }))
+            .collect();
+        let rounds: Vec<Vec<(u16, u16, GameResult)>> = (0..15)
+            .map(|round| {
+                // Circle method: player 16 fixed, the rest rotate.
+                (0..8)
+                    .map(|i| {
+                        let a = if i == 0 { 16 } else { ((round + i) % 15) + 1 };
+                        let b = ((round + 15 - i) % 15) + 1;
+                        (u16::try_from(a).unwrap(), u16::try_from(b).unwrap(), Draw)
+                    })
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&[(u16, u16, GameResult)]> = rounds.iter().map(Vec::as_slice).collect();
+        let events: Vec<Tournament> = ["2026-01-10", "2026-02-10", "2026-03-10"]
+            .iter()
+            .zip(1..)
+            .map(|(date, id)| tournament(id, date, TimeControl::Standard, &players, &refs))
+            .collect();
+        let ratings = local_ratings(&events, r(1200)).unwrap();
+        let adult = line(&ratings.standard, 2);
+        let ks: Vec<(u32, u8, u8)> = adult
+            .history
+            .iter()
+            .map(|e| {
+                (
+                    e.report.games_before,
+                    e.report.k_factor_before_cap.get(),
+                    e.report.k_factor.get(),
+                )
+            })
+            .collect();
+        // 40 for the first 30 games (700 / 15 = 46 doesn't cap it), then 20.
+        assert_eq!(ks, [(0, 40, 40), (15, 40, 40), (30, 20, 20)]);
+        // Born 2010: a junior in 2026 (18 in 2028) under 2300 keeps 40.
+        let junior = line(&ratings.standard, 1);
+        assert_eq!(junior.history[2].report.k_factor.get(), 40);
+        // All draws between equals: nothing changes.
+        assert_eq!(adult.rating, r(2000));
+    }
+
+    #[test]
+    fn the_seven_hundred_cap_and_twenty_four_hundred() {
+        // A 2450 player without 30 local games still gets 40 (the new-player rule
+        // comes first), but 19 games make 40 × 19 = 760 > 700 → K 36.
+        let mut players = vec![(1, Some(2450), None)];
+        players.extend((2..=21).map(|p| (p, Some(2450), None)));
+        let rounds: Vec<Vec<(u16, u16, GameResult)>> = (0..19)
+            .map(|round| {
+                (0..10)
+                    .map(|i| {
+                        let a = if i == 0 { 20 } else { ((round + i) % 19) + 1 };
+                        let b = ((round + 19 - i) % 19) + 1;
+                        (u16::try_from(a).unwrap(), u16::try_from(b).unwrap(), Draw)
+                    })
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&[(u16, u16, GameResult)]> = rounds.iter().map(Vec::as_slice).collect();
+        let t = tournament(
+            1,
+            "2026-01-10",
+            TimeControl::Standard,
+            &players[..20],
+            &refs,
+        );
+        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        let report = &line(&ratings.standard, 1).history[0].report;
+        assert_eq!(report.games.len(), 19);
+        assert_eq!(
+            (report.k_factor_before_cap.get(), report.k_factor.get()),
+            (40, 36)
+        );
+    }
+
+    #[test]
+    fn forfeits_and_unfinished_or_unrated_events_dont_count() {
+        let t = duel(
+            1,
+            "2026-01-10",
+            (1, Some(1800)),
+            (2, Some(1700)),
+            [GameResult::WhiteForfeitWin, Draw],
+        );
+        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        // Only the draw counts.
+        assert_eq!(line(&ratings.standard, 1).games, 1);
+
+        let mut off = duel(
+            2,
+            "2026-02-10",
+            (1, Some(1800)),
+            (2, Some(1700)),
+            [WhiteWin, WhiteWin],
+        );
+        // Switched off after it finished: allowed, and it no longer counts.
+        let settings = off.settings().clone().with_rated_locally(false);
+        off.update_settings(settings).unwrap();
+        let ratings = local_ratings(&[off], r(1200)).unwrap();
+        assert!(ratings.standard.is_empty());
+    }
+
+    #[test]
+    fn each_time_control_has_its_own_rating_and_rapid_falls_back_to_standard() {
+        let rapid = tournament(
+            1,
+            "2026-01-10",
+            TimeControl::Rapid,
+            &[(1, Some(1800), None), (2, None, None)],
+            &[&[(1, 2, BlackWin)], &[(2, 1, Draw)]],
+        );
+        let ratings = local_ratings(&[rapid], r(1200)).unwrap();
+        assert!(ratings.standard.is_empty());
+        let one = line(&ratings.rapid, 1);
+        assert_eq!((one.start, one.start_from_fide), (r(1800), true));
+    }
+
+    #[test]
+    fn a_tournament_report_matches_its_history_and_estimates_a_running_one() {
+        let jan = duel(
+            1,
+            "2026-01-10",
+            (1, Some(1800)),
+            (2, None),
+            [WhiteWin, Draw],
+        );
+        let feb = duel(
+            2,
+            "2026-02-10",
+            (1, Some(1800)),
+            (2, None),
+            [WhiteWin, WhiteWin],
+        );
+        let all = [jan.clone(), feb.clone()];
+        let history = local_ratings(&all, r(1200)).unwrap();
+        let reports = local_rating_reports(&all, &feb, r(1200)).unwrap();
+        let one = reports.iter().find(|r| r.player_id == PlayerId(1)).unwrap();
+        assert_eq!(one, &line(&history.standard, 1).history[1].report);
+
+        // A draft can't be rated; a running one counts its closed rounds.
+        let mut running = Tournament::new(TournamentId(3), jan.settings().clone());
+        assert_eq!(
+            local_rating_reports(&all, &running, r(1200)).unwrap_err(),
+            TournamentError::NotStarted
+        );
+        running = jan.clone();
+        assert_eq!(
+            local_rating_reports(&[], &running, r(1200)).unwrap().len(),
+            2
+        );
+    }
+
+    fn result(n: u8) -> GameResult {
+        match n % 4 {
+            0 => WhiteWin,
+            1 => BlackWin,
+            2 => Draw,
+            _ => GameResult::WhiteForfeitWin,
+        }
+    }
+
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+        #[test]
+        fn every_history_adds_up(
+            events in proptest::collection::vec((0u8..4, 0u8..4, 1u8..4, 1u8..4), 1..6),
+            fide in proptest::option::of(1000u16..2700),
+        ) {
+            // Duels among players 1–3 on successive days.
+            let tournaments: Vec<Tournament> = events
+                .iter()
+                .zip(1i64..)
+                .map(|(&(a, b, x, y), id)| {
+                    let (x, y) = (i64::from(x), if x == y { i64::from(y % 3 + 1) } else { i64::from(y) });
+                    let date = format!("2026-01-{id:02}");
+                    duel(id, &date, (x, fide), (y, None), [result(a), result(b)])
+                })
+                .collect();
+            let ratings = local_ratings(&tournaments, r(1200)).unwrap();
+            for line in &ratings.standard {
+                let mut rating = line.start;
+                let mut games = 0;
+                for event in &line.history {
+                    proptest::prop_assert_eq!(event.report.before, rating);
+                    proptest::prop_assert_eq!(event.report.games_before, games);
+                    proptest::prop_assert_eq!(
+                        i32::from(event.report.after.get()),
+                        i32::from(rating.get()) + event.report.change
+                    );
+                    rating = event.report.after;
+                    games += u32::try_from(event.report.games.len()).unwrap();
+                }
+                proptest::prop_assert_eq!(line.rating, rating);
+                proptest::prop_assert_eq!(line.games, games);
+            }
+        }
+    }
+}

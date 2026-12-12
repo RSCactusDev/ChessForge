@@ -117,6 +117,7 @@ fn settings(name: &str, system: PairingSystem) -> SettingsInput {
             Tiebreak::Koya,
         ],
         swiss: Default::default(),
+        rated_locally: true,
     }
 }
 

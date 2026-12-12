@@ -228,6 +228,13 @@ pub struct SettingsInput {
     /// Missing in older input: the defaults.
     #[serde(default)]
     pub swiss: SwissSettings,
+    /// Counts for the club's local ratings once finished (spec §8a). Missing: yes.
+    #[serde(default = "yes")]
+    pub rated_locally: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// Validated tournament settings. Only constructed through [`TournamentSettings::new`].
@@ -246,6 +253,7 @@ pub struct TournamentSettings {
     bye_points: ByePoints,
     tiebreaks: TiebreakOrder,
     swiss: SwissSettings,
+    rated_locally: bool,
 }
 
 impl TournamentSettings {
@@ -280,6 +288,7 @@ impl TournamentSettings {
             bye_points: input.bye_points,
             tiebreaks: TiebreakOrder::new(input.tiebreaks)?,
             swiss: input.swiss,
+            rated_locally: input.rated_locally,
         })
     }
 
@@ -315,6 +324,16 @@ impl TournamentSettings {
     }
     pub fn swiss(&self) -> SwissSettings {
         self.swiss
+    }
+    /// Whether it counts for the local ratings. Can change at any time: the local
+    /// ratings are always recalculated.
+    pub fn rated_locally(&self) -> bool {
+        self.rated_locally
+    }
+    /// The same settings, counted for the local ratings or not.
+    pub fn with_rated_locally(mut self, rated_locally: bool) -> Self {
+        self.rated_locally = rated_locally;
+        self
     }
 
     /// Total rounds: the Swiss setting, or the round-robin count for `players`.
@@ -390,6 +409,7 @@ pub(crate) mod tests {
             bye_points: ByePoints::Zero,
             tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
             swiss: SwissSettings::default(),
+            rated_locally: true,
         }
     }
 

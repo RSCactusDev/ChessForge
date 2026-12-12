@@ -176,6 +176,7 @@ fn play_event(f: &Fixture) -> Tournament {
         bye_points: Default::default(),
         tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
         swiss: Default::default(),
+        rated_locally: true,
     })
     .unwrap();
     let mut t = Tournament::new(TournamentId(2026), settings);

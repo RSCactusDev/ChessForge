@@ -1,8 +1,12 @@
-import { Plus, Search } from "lucide-react";
+import { ChartLine, Plus, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { localRatingByPlayer, TIME_CONTROLS } from "@/features/local-ratings/lib";
+import { useLocalRatings } from "@/features/local-ratings/queries";
 import { DeletePlayerDialog } from "@/features/players/components/DeletePlayerDialog";
 import { FideListPanel } from "@/features/players/components/FideListPanel";
 import { PlayerFormDialog } from "@/features/players/components/PlayerFormDialog";
@@ -10,7 +14,7 @@ import { PlayersTable } from "@/features/players/components/PlayersTable";
 import { matchesSearch } from "@/features/players/lib";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
-import type { Player_Serialize as Player } from "@/lib/bindings";
+import type { Player_Serialize as Player, TimeControl } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 
@@ -24,6 +28,18 @@ export function PlayersPage() {
     player: null,
   });
   const [toDelete, setToDelete] = useState<Player | null>(null);
+  const localRatings = useLocalRatings();
+  const [localControl, setLocalControl] = useState<TimeControl>("standard");
+  const local = useMemo(() => {
+    if (!localRatings.data) return undefined;
+    const byPlayer = localRatingByPlayer(localRatings.data, localControl);
+    return {
+      header: t("players.columns.local", {
+        timeControl: t(`tournaments.timeControl.${localControl}`),
+      }),
+      get: (p: Player) => byPlayer.get(p.id) ?? null,
+    };
+  }, [localRatings.data, localControl, t]);
 
   const visible = useMemo(
     () => (players.data ?? []).filter((p) => matchesSearch(p, search)),
@@ -36,10 +52,18 @@ export function PlayersPage() {
     <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-semibold text-2xl">{t("players.title")}</h1>
-        <Button onClick={() => setForm({ open: true, player: null })}>
-          <Plus />
-          {t("players.add")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/local-ratings">
+              <ChartLine />
+              {t("localRatings.open")}
+            </Link>
+          </Button>
+          <Button onClick={() => setForm({ open: true, player: null })}>
+            <Plus />
+            {t("players.add")}
+          </Button>
+        </div>
       </div>
 
       <FideListPanel locale={INTL_LOCALE[language]} />
@@ -72,12 +96,31 @@ export function PlayersPage() {
             <span className="text-muted-foreground text-sm">
               {t("players.count", { count: visible.length })}
             </span>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              aria-label={t("players.localColumn")}
+              value={localControl}
+              onValueChange={(value) => {
+                const found = TIME_CONTROLS.find((tc) => tc === value);
+                if (found) setLocalControl(found);
+              }}
+            >
+              {TIME_CONTROLS.map((tc) => (
+                <ToggleGroupItem key={tc} value={tc} className="px-2.5">
+                  {t(`tournaments.timeControl.${tc}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
           {visible.length === 0 ? (
             <p className="text-muted-foreground">{t("players.noMatches")}</p>
           ) : (
             <PlayersTable
               players={visible}
+              local={local}
               locale={INTL_LOCALE[language]}
               onEdit={onEdit}
               onDelete={onDelete}

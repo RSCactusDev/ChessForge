@@ -37,11 +37,13 @@ function plain(locale: string) {
 type Props = {
   players: Player[];
   locale: string;
+  /** An extra column, e.g. the local rating, supplied by the page. */
+  local?: { header: string; get: (p: Player) => number | null };
   onEdit: (player: Player) => void;
   onDelete: (player: Player) => void;
 };
 
-export function PlayersTable({ players, locale, onEdit, onDelete }: Props) {
+export function PlayersTable({ players, locale, local, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
@@ -69,6 +71,7 @@ export function PlayersTable({ players, locale, onEdit, onDelete }: Props) {
       numeric("standard", t("players.columns.standard"), (p) => p.details.ratings.standard),
       numeric("rapid", t("players.columns.rapid"), (p) => p.details.ratings.rapid),
       numeric("blitz", t("players.columns.blitz"), (p) => p.details.ratings.blitz),
+      ...(local ? [numeric("local", local.header, local.get)] : []),
       helper.accessor((p) => p.details.club ?? "", {
         id: "club",
         header: t("players.columns.club"),
@@ -102,7 +105,7 @@ export function PlayersTable({ players, locale, onEdit, onDelete }: Props) {
         ),
       }),
     ]);
-  }, [t, locale, onEdit, onDelete]);
+  }, [t, locale, local, onEdit, onDelete]);
 
   const table = useTable({
     features,

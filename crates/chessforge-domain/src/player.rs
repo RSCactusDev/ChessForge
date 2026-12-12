@@ -44,6 +44,12 @@ impl Rating {
     pub const MIN: u16 = 1;
     pub const MAX: u16 = 3500;
 
+    /// `value` limited to 1–3500.
+    pub(crate) fn clamped(value: i32) -> Self {
+        let clamped = value.clamp(i32::from(Self::MIN), i32::from(Self::MAX));
+        Rating(u16::try_from(clamped).unwrap_or(Self::MIN))
+    }
+
     pub fn new(rating: u16) -> Result<Self, PlayerError> {
         if (Self::MIN..=Self::MAX).contains(&rating) {
             Ok(Rating(rating))

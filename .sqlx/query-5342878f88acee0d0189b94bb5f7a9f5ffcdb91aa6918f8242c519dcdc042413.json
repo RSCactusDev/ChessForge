@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT id, name, place, start_date, end_date, time_control, time_control_text,\n               pairing_system, double_round_robin_order, bye_points, swiss_rounds,\n               swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,\n               status, seeding_method, seeding_seed\n        FROM tournaments\n        WHERE id = ?\n        ",
+  "query": "\n        SELECT id, name, place, start_date, end_date, time_control, time_control_text,\n               pairing_system, double_round_robin_order, bye_points, swiss_rounds,\n               swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,\n               status, seeding_method, seeding_seed, rated_locally AS \"rated_locally: bool\"\n        FROM tournaments\n        WHERE id = ?\n        ",
   "describe": {
     "columns": [
       {
@@ -200,6 +200,17 @@
             "name": "seeding_seed"
           }
         }
+      },
+      {
+        "name": "rated_locally: bool",
+        "ordinal": 18,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "rated_locally"
+          }
+        }
       }
     ],
     "parameters": {
@@ -223,8 +234,9 @@
       true,
       false,
       true,
-      true
+      true,
+      false
     ]
   },
-  "hash": "6dc72e93472e38ebf1be4a0a53fbd2be69d65d264066defc6ca5fbd068facc74"
+  "hash": "5342878f88acee0d0189b94bb5f7a9f5ffcdb91aa6918f8242c519dcdc042413"
 }

@@ -50,11 +50,7 @@ export function formatDateRange(start: IsoDate, end: IsoDate, locale: string): s
   return start === end ? format.format(utc(start)) : format.formatRange(utc(start), utc(end));
 }
 
-/** Today's local date as `YYYY-MM-DD`. */
-export function today(now = new Date()): IsoDate {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+export { today } from "@/lib/today";
 
 /** A player's rating for the tournament's time control (`null` = unrated). */
 export function ratingFor(player: TournamentPlayer, timeControl: TimeControl): number | null {

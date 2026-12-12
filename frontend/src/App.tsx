@@ -4,6 +4,8 @@ import { createHashRouter, Navigate, RouterProvider } from "react-router";
 import { useLanguage, useTheme } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
+import { LocalRatingsPage } from "@/pages/LocalRatingsPage";
+import { LocalRatingsPrintPage } from "@/pages/LocalRatingsPrintPage";
 import { MarathonPage } from "@/pages/MarathonPage";
 import { MarathonPrintPage } from "@/pages/MarathonPrintPage";
 import { MarathonsPage } from "@/pages/MarathonsPage";
@@ -36,11 +38,13 @@ const router = createHashRouter([
       { path: "marathons", element: <MarathonsPage /> },
       { path: "marathons/:id", element: <MarathonPage /> },
       { path: "players", element: <PlayersPage /> },
+      { path: "local-ratings", element: <LocalRatingsPage /> },
     ],
   },
   // Printouts: outside the app layout, so only the sheet is printed.
   { path: "print/tournaments/:id/:kind", element: <PrintPage /> },
   { path: "print/marathons/:id", element: <MarathonPrintPage /> },
+  { path: "print/local-ratings", element: <LocalRatingsPrintPage /> },
 ]);
 
 /**

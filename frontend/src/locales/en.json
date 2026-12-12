@@ -115,7 +115,8 @@
       "blitz": "Blitz",
       "club": "Club",
       "birthYear": "Born",
-      "actions": "Actions"
+      "actions": "Actions",
+      "local": "Local ({{timeControl}})"
     },
     "form": {
       "addTitle": "New player",
@@ -180,7 +181,8 @@
       "apply_other": "Update {{count}} players",
       "done_one": "Updated {{count}} player.",
       "done_other": "Updated {{count}} players."
-    }
+    },
+    "localColumn": "Local rating column"
   },
   "tournaments": {
     "title": "Tournaments",
@@ -258,7 +260,9 @@
       "maxHalfByes": "½-point byes per player",
       "noHalfByesLast": "No ½-point byes in the last … rounds",
       "swissHint": "Pairings are made by bbpPairings under the FIDE Dutch rules. A pairing bye is worth the points set above.",
-      "wholeNumber": "Enter a whole number from 0 to 99."
+      "wholeNumber": "Enter a whole number from 0 to 99.",
+      "ratedLocally": "Rated locally",
+      "ratedLocallyHint": "Once finished, counts for the club's local ratings. Can be changed at any time."
     },
     "page": {
       "back": "All tournaments",
@@ -579,7 +583,12 @@
       "change": "Change"
     },
     "showInStandings": "Show rating change",
-    "changeColumn": "±Rtg"
+    "changeColumn": "±Rtg",
+    "kind": "Rating",
+    "kinds": {
+      "fide": "FIDE",
+      "local": "Local"
+    }
   },
   "print": {
     "button": "Print…",
@@ -731,6 +740,67 @@
       "stageAfter": "after round {{round}} of {{rounds}}",
       "stageNotCounted": "not counted yet",
       "legend": "Each stage cell shows what the stage adds, with the place in that stage in brackets. – = didn't play."
+    }
+  },
+  "localRatings": {
+    "open": "Local ratings",
+    "back": "Players",
+    "title": "Local ratings",
+    "intro": "The club's own Elo ratings, one per time control, recalculated from every finished tournament marked \"Rated locally\", in order of their end dates. Players start from their FIDE rating, or the club's starting rating.",
+    "timeControl": "Time control",
+    "empty": "No locally rated tournaments in this time control yet.",
+    "startRating": "Starting rating without FIDE rating",
+    "startRatingHelp": "Used for players with no FIDE rating. Changing it recalculates every local rating.",
+    "columns": {
+      "history": "History",
+      "rank": "#",
+      "name": "Name",
+      "rating": "Rating",
+      "games": "Games",
+      "start": "Start",
+      "lastChange": "Last change"
+    },
+    "historyColumns": {
+      "date": "Date",
+      "tournament": "Tournament",
+      "before": "Before",
+      "games": "Games",
+      "score": "Score",
+      "expected": "Expected",
+      "k": "K",
+      "change": "Change",
+      "after": "After",
+      "performance": "Perf."
+    },
+    "gameColumns": {
+      "round": "Round",
+      "opponent": "Opponent",
+      "opponentRating": "Local rating",
+      "score": "Score",
+      "expected": "Expected",
+      "change": "Change"
+    },
+    "showHistory": "Show {{name}}'s history",
+    "hideHistory": "Hide {{name}}'s history",
+    "fide": "FIDE",
+    "club": "club",
+    "startFide": "Started from the FIDE rating",
+    "startClub": "Started from the club's starting rating",
+    "newFide": "new (FIDE)",
+    "newClub": "new (club)",
+    "kHint": "{{games}} local games before this tournament",
+    "capped": "{{k}} before the 700 cap",
+    "tournamentTitle": "Local rating changes",
+    "notRated": "This tournament isn't marked \"Rated locally\", so these changes don't count. Turn it on in the tournament's settings.",
+    "counted": "These changes are part of the local ratings.",
+    "estimate": "An estimate from the closed rounds: the changes count once the tournament is finished.",
+    "noGames": "No games played over the board yet.",
+    "print": {
+      "dialogTitle": "Print local ratings",
+      "withHistory": "Include each player's tournaments",
+      "title": "Local ratings – {{timeControl}}",
+      "asOf": "As of {{date}}",
+      "clubStartNote": "* Started from the club's starting rating ({{rating}}); others started from their FIDE rating. Recalculated from every finished tournament rated locally."
     }
   }
 }

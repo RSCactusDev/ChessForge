@@ -29,6 +29,7 @@ fn tournament(
         bye_points: Default::default(),
         tiebreaks: vec![],
         swiss: Default::default(),
+        rated_locally: true,
     })
     .unwrap();
     let mut t = Tournament::new(TournamentId(1), settings);

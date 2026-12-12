@@ -117,7 +117,8 @@
       "blitz": "Žaibo",
       "club": "Klubas",
       "birthYear": "Gimė",
-      "actions": "Veiksmai"
+      "actions": "Veiksmai",
+      "local": "Vietinis ({{timeControl}})"
     },
     "form": {
       "addTitle": "Naujas žaidėjas",
@@ -194,7 +195,8 @@
       "done_few": "Atnaujinti {{count}} žaidėjai.",
       "done_many": "Atnaujinta {{count}} žaidėjo.",
       "done_other": "Atnaujinta {{count}} žaidėjų."
-    }
+    },
+    "localColumn": "Vietinio reitingo stulpelis"
   },
   "tournaments": {
     "title": "Turnyrai",
@@ -274,7 +276,9 @@
       "maxHalfByes": "½ taško laisvų ratų vienam žaidėjui",
       "noHalfByesLast": "Be ½ taško laisvų ratų paskutiniuose … ratuose",
       "swissHint": "Poravimą atlieka bbpPairings pagal FIDE olandiškos sistemos taisykles. Laisvas ratas dėl poravimo vertas aukščiau nurodytų taškų.",
-      "wholeNumber": "Įveskite sveikąjį skaičių nuo 0 iki 99."
+      "wholeNumber": "Įveskite sveikąjį skaičių nuo 0 iki 99.",
+      "ratedLocally": "Skaičiuoti vietiniam reitingui",
+      "ratedLocallyHint": "Pasibaigęs turnyras skaičiuojamas klubo vietiniams reitingams. Galima pakeisti bet kada."
     },
     "page": {
       "back": "Visi turnyrai",
@@ -609,7 +613,12 @@
       "change": "Pokytis"
     },
     "showInStandings": "Rodyti reitingo pokytį",
-    "changeColumn": "±Rtg"
+    "changeColumn": "±Rtg",
+    "kind": "Reitingas",
+    "kinds": {
+      "fide": "FIDE",
+      "local": "Vietinis"
+    }
   },
   "print": {
     "button": "Spausdinti…",
@@ -763,6 +772,67 @@
       "stageAfter": "po {{round}} rato iš {{rounds}}",
       "stageNotCounted": "dar neskaičiuojamas",
       "legend": "Etapo langelyje – ką etapas prideda, skliaustuose – vieta tame etape. – = nežaidė."
+    }
+  },
+  "localRatings": {
+    "open": "Vietiniai reitingai",
+    "back": "Žaidėjai",
+    "title": "Vietiniai reitingai",
+    "intro": "Klubo Elo reitingai, atskirai kiekvienai laiko kontrolei, perskaičiuojami iš visų pasibaigusių turnyrų, pažymėtų „Skaičiuoti vietiniam reitingui“, pagal jų pabaigos datas. Žaidėjai pradeda nuo FIDE reitingo arba klubo pradinio reitingo.",
+    "timeControl": "Laiko kontrolė",
+    "empty": "Šioje laiko kontrolėje dar nėra vietiniam reitingui skaičiuojamų turnyrų.",
+    "startRating": "Pradinis reitingas be FIDE reitingo",
+    "startRatingHelp": "Naudojamas žaidėjams be FIDE reitingo. Pakeitus perskaičiuojami visi vietiniai reitingai.",
+    "columns": {
+      "history": "Istorija",
+      "rank": "Nr.",
+      "name": "Vardas",
+      "rating": "Reitingas",
+      "games": "Partijos",
+      "start": "Pradinis",
+      "lastChange": "Paskutinis pokytis"
+    },
+    "historyColumns": {
+      "date": "Data",
+      "tournament": "Turnyras",
+      "before": "Prieš",
+      "games": "Partijos",
+      "score": "Taškai",
+      "expected": "Tikėtina",
+      "k": "K",
+      "change": "Pokytis",
+      "after": "Po",
+      "performance": "Rezult."
+    },
+    "gameColumns": {
+      "round": "Ratas",
+      "opponent": "Varžovas",
+      "opponentRating": "Vietinis reitingas",
+      "score": "Taškai",
+      "expected": "Tikėtina",
+      "change": "Pokytis"
+    },
+    "showHistory": "Rodyti žaidėjo {{name}} istoriją",
+    "hideHistory": "Slėpti žaidėjo {{name}} istoriją",
+    "fide": "FIDE",
+    "club": "klubo",
+    "startFide": "Pradėta nuo FIDE reitingo",
+    "startClub": "Pradėta nuo klubo pradinio reitingo",
+    "newFide": "naujas (FIDE)",
+    "newClub": "naujas (klubo)",
+    "kHint": "Vietinių partijų prieš šį turnyrą: {{games}}",
+    "capped": "{{k}} iki 700 ribos",
+    "tournamentTitle": "Vietinio reitingo pokyčiai",
+    "notRated": "Šis turnyras nepažymėtas „Skaičiuoti vietiniam reitingui“, todėl šie pokyčiai neskaičiuojami. Įjunkite tai turnyro nustatymuose.",
+    "counted": "Šie pokyčiai įskaičiuoti į vietinius reitingus.",
+    "estimate": "Įvertis pagal uždarytus ratus: pokyčiai įskaičiuojami, kai turnyras baigiasi.",
+    "noGames": "Dar nesužaista nė vienos partijos prie lentos.",
+    "print": {
+      "dialogTitle": "Spausdinti vietinius reitingus",
+      "withHistory": "Įtraukti kiekvieno žaidėjo turnyrus",
+      "title": "Vietiniai reitingai – {{timeControl}}",
+      "asOf": "{{date}} duomenimis",
+      "clubStartNote": "* Pradėta nuo klubo pradinio reitingo ({{rating}}); kiti pradėjo nuo FIDE reitingo. Perskaičiuota iš visų pasibaigusių turnyrų, skaičiuojamų vietiniam reitingui."
     }
   }
 }

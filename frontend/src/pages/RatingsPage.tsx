@@ -2,14 +2,19 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { LocalReportTable } from "@/features/local-ratings/components/LocalReportTable";
+import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { RatingsTable } from "@/features/tournaments/components/RatingsTable";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
+import { orderedPlayers } from "@/features/tournaments/lib";
 import { useRatingReports, useSetKFactor, useTournament } from "@/features/tournaments/queries";
 import { unconfirmedKCount } from "@/features/tournaments/ratings";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
+import { displayName } from "@/lib/names";
 
 export function RatingsPage() {
   const { t } = useTranslation();
@@ -37,6 +42,85 @@ export function RatingsPage() {
 }
 
 function Ratings({ tournament }: { tournament: Tournament }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState<"fide" | "local">("fide");
+
+  return (
+    <>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        aria-label={t("ratings.kind")}
+        value={kind}
+        onValueChange={(value) => {
+          if (value === "fide" || value === "local") setKind(value);
+        }}
+        className="w-fit"
+      >
+        <ToggleGroupItem value="fide" className="px-3">
+          {t("ratings.kinds.fide")}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="local" className="px-3">
+          {t("ratings.kinds.local")}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {kind === "fide" ? (
+        <FideRatings tournament={tournament} />
+      ) : (
+        <LocalRatings tournament={tournament} />
+      )}
+    </>
+  );
+}
+
+function LocalRatings({ tournament }: { tournament: Tournament }) {
+  const { t } = useTranslation();
+  const { data: language = "lt" } = useLanguage();
+  const reports = useLocalRatingReports(tournament.id, true);
+  const players = orderedPlayers(tournament.players).map((p) => ({
+    id: p.id,
+    startNumber: p.startNumber,
+    name: displayName(p),
+  }));
+  const note = !tournament.settings.ratedLocally
+    ? t("localRatings.notRated")
+    : tournament.status === "finished"
+      ? t("localRatings.counted")
+      : t("localRatings.estimate");
+
+  return (
+    <>
+      <h1 className="font-semibold text-2xl">{t("localRatings.tournamentTitle")}</h1>
+      <p
+        className={
+          tournament.settings.ratedLocally
+            ? "text-muted-foreground text-sm"
+            : "text-sm text-warning"
+        }
+      >
+        {note}
+      </p>
+      {reports.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
+      {reports.isError && (
+        <p role="alert" className="text-destructive">
+          {errorMessage(t, reports.error)}
+        </p>
+      )}
+      {reports.data &&
+        (reports.data.length === 0 ? (
+          <p className="text-muted-foreground">{t("localRatings.noGames")}</p>
+        ) : (
+          <LocalReportTable
+            reports={reports.data}
+            players={players}
+            locale={INTL_LOCALE[language]}
+          />
+        ))}
+    </>
+  );
+}
+
+function FideRatings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
   const { data: language = "lt" } = useLanguage();
   const [afterRound, setAfterRound] = useState<number | null>(null);

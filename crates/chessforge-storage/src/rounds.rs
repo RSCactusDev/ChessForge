@@ -317,6 +317,7 @@ mod tests {
                 rounds: 5,
                 ..Default::default()
             },
+            rated_locally: true,
         })
         .unwrap();
         let t = storage.create_tournament(&settings).await.unwrap();

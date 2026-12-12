@@ -58,6 +58,7 @@ struct TournamentRow {
     status: String,
     seeding_method: Option<String>,
     seeding_seed: Option<i64>,
+    rated_locally: bool,
 }
 
 struct EntryRow {
@@ -137,7 +138,7 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
         SELECT id, name, place, start_date, end_date, time_control, time_control_text,
                pairing_system, double_round_robin_order, bye_points, swiss_rounds,
                swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,
-               status, seeding_method, seeding_seed
+               status, seeding_method, seeding_seed, rated_locally AS "rated_locally: bool"
         FROM tournaments
         WHERE id = ?
         "#,
@@ -177,6 +178,7 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
             max_half_byes: u16::try_from(row.swiss_max_half_byes).map_err(|_| invalid())?,
             no_half_byes_last: u16::try_from(row.swiss_no_half_byes_last).map_err(|_| invalid())?,
         },
+        rated_locally: row.rated_locally,
     })
     .map_err(|_| invalid())?;
     let first_color = row
@@ -255,6 +257,7 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
     );
     let swiss_first_color = first_color_setting_code(swiss.first_color);
     let first_color = t.first_color().map(color_code);
+    let rated_locally = s.rated_locally();
     sqlx::query!(
         r#"
         UPDATE tournaments
@@ -262,7 +265,7 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
             time_control_text = ?7, pairing_system = ?8, double_round_robin_order = ?9,
             bye_points = ?10, status = ?11, seeding_method = ?12, seeding_seed = ?13,
             swiss_rounds = ?14, swiss_first_color = ?15, swiss_max_half_byes = ?16,
-            swiss_no_half_byes_last = ?17, first_color = ?18,
+            swiss_no_half_byes_last = ?17, first_color = ?18, rated_locally = ?19,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?1
         "#,
@@ -284,6 +287,7 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
         swiss_max_half_byes,
         swiss_no_half_byes_last,
         first_color,
+        rated_locally,
     )
     .execute(&mut *conn)
     .await?;
@@ -406,6 +410,19 @@ impl Storage {
             .collect()
     }
 
+    /// Every tournament, in full (for the local ratings).
+    pub async fn all_tournaments(&self) -> Result<Vec<Tournament>, StorageError> {
+        let mut conn = self.pool.acquire().await?;
+        let ids = sqlx::query_scalar!(r#"SELECT id AS "id: i64" FROM tournaments ORDER BY id"#)
+            .fetch_all(&mut *conn)
+            .await?;
+        let mut all = Vec::with_capacity(ids.len());
+        for id in ids {
+            all.push(load(&mut conn, TournamentId(id)).await?);
+        }
+        Ok(all)
+    }
+
     /// One tournament.
     pub async fn tournament(&self, id: TournamentId) -> Result<Tournament, StorageError> {
         let mut conn = self.pool.acquire().await?;
@@ -509,6 +526,7 @@ pub(crate) mod tests {
                 Tiebreak::GamesWon,
             ],
             swiss: Default::default(),
+            rated_locally: true,
         })
         .unwrap()
     }
@@ -593,6 +611,20 @@ pub(crate) mod tests {
         );
         assert_eq!(read.players()[0].surname, "Žaidėjas 1");
 
+        assert!(read.settings().rated_locally());
+
+        // "Rated locally" can be switched off and is read back.
+        let off = read.settings().clone().with_rated_locally(false);
+        storage
+            .update_tournament(created.id(), |t, _| {
+                Ok::<_, TournamentChangeError>(t.update_settings(off)?)
+            })
+            .await
+            .unwrap();
+        let all = storage.all_tournaments().await.unwrap();
+        assert_eq!(all.len(), 1);
+        assert!(!all[0].settings().rated_locally());
+
         let summaries = storage.tournament_summaries().await.unwrap();
         assert_eq!(summaries.len(), 1);
         assert_eq!(summaries[0].name, "Žiemos taurė");
@@ -623,6 +655,7 @@ pub(crate) mod tests {
                     bye_points: ByePoints::One,
                     tiebreaks: vec![],
                     swiss,
+                    rated_locally: true,
                 })
                 .unwrap(),
             )
@@ -725,6 +758,7 @@ pub(crate) mod tests {
                 bye_points: ByePoints::Half,
                 tiebreaks: vec![],
                 swiss: Default::default(),
+                rated_locally: true,
             }
         })
         .unwrap();

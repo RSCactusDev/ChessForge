@@ -46,6 +46,7 @@ export const settingsFormSchema = z
     swissFirstColor: z.enum(["lot", "white", "black"]),
     swissMaxHalfByes: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
     swissNoHalfByesLast: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
+    ratedLocally: z.boolean(),
   })
   .refine(
     (v) =>
@@ -80,6 +81,7 @@ export function defaultSettingsForm(): SettingsFormValues {
     byePoints: "zero",
     tiebreaks: [...DEFAULT_TIEBREAKS],
     ...swissFormDefaults,
+    ratedLocally: true,
   };
 }
 
@@ -107,6 +109,7 @@ export function settingsFormValuesOf(s: TournamentSettings): SettingsFormValues 
     swissFirstColor: s.swiss.firstColor,
     swissMaxHalfByes: s.swiss.maxHalfByes,
     swissNoHalfByesLast: s.swiss.noHalfByesLast,
+    ratedLocally: s.ratedLocally,
   };
 }
 
@@ -130,6 +133,7 @@ export function toSettingsInput(v: SettingsFormValues): SettingsInput {
       maxHalfByes: v.swissMaxHalfByes,
       noHalfByesLast: v.swissNoHalfByesLast,
     },
+    ratedLocally: v.ratedLocally,
   };
 }
 

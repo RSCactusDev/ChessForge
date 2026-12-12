@@ -42,6 +42,11 @@ impl KFactor {
         self.0
     }
 
+    /// FIDE's 40, 20 and 10, for the crate's own calculations.
+    pub(crate) const K40: KFactor = KFactor(40);
+    pub(crate) const K20: KFactor = KFactor(20);
+    pub(crate) const K10: KFactor = KFactor(10);
+
     /// B.02 8.3.3: if K × games in the rating period exceeds 700, K becomes the largest
     /// whole number such that K × games does not exceed 700.
     pub fn capped(self, games: u16) -> KFactor {
@@ -167,7 +172,7 @@ pub fn expected_score(own: Rating, opponent: Rating, time_control: TimeControl) 
 }
 
 /// dp for a fractional score `p` in hundredths (0 to 100).
-fn dp(p: u32) -> i32 {
+pub(crate) fn dp(p: u32) -> i32 {
     let entry = |p: u32| {
         usize::try_from(p.saturating_sub(50))
             .ok()
@@ -178,7 +183,7 @@ fn dp(p: u32) -> i32 {
 }
 
 /// Rounds hundredths to a whole number, 0.5 away from zero (B.02 8.3.4).
-fn round_hundredths(hundredths: i32) -> i32 {
+pub(crate) fn round_hundredths(hundredths: i32) -> i32 {
     let rounded = (hundredths.abs() + 50) / 100;
     if hundredths < 0 { -rounded } else { rounded }
 }

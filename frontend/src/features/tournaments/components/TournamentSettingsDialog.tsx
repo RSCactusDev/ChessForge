@@ -287,6 +287,21 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
             {errorOf("tiebreaks")}
           </div>
 
+          {/* Can change at any time, even after the end: local ratings are recalculated. */}
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              {...form.register("ratedLocally")}
+            />
+            <span>
+              {t("tournaments.form.ratedLocally")}
+              <span className="block text-muted-foreground">
+                {t("tournaments.form.ratedLocallyHint")}
+              </span>
+            </span>
+          </label>
+
           {formError && (
             <p role="alert" className="text-destructive text-sm">
               {formError}

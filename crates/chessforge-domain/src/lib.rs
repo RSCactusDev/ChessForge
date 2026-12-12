@@ -10,6 +10,7 @@ mod date;
 mod fide_list;
 mod language;
 mod lifecycle;
+mod local_rating;
 mod marathon;
 mod pairing;
 mod player;
@@ -36,6 +37,10 @@ pub use fide_list::{
 };
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
+pub use local_rating::{
+    LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, local_rating_reports,
+    local_ratings,
+};
 pub use marathon::{
     Marathon, MarathonError, MarathonId, MarathonInput, MarathonRow, MarathonScoring,
     MarathonSettings, MarathonStage, MarathonStandings, StageResult, marathon_standings,

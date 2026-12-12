@@ -107,6 +107,7 @@ fn tournament(generated: &[&TrfPlayer], rounds: u16) -> Tournament {
             first_color,
             ..Default::default()
         },
+        rated_locally: true,
     })
     .unwrap();
     let mut t = Tournament::new(TournamentId(1), settings);

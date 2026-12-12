@@ -252,6 +252,34 @@ for unrated players. FIDE builds an initial rating from games across several tou
 so one tournament isn't enough to do it correctly. Unrated players are shown with "—" for rating
 change. They still get a performance rating if they played rated opponents.
 
+## 8a. Local club ratings
+
+Decided 2026-12-12. The club's own Elo ratings, separate from FIDE.
+
+- **One per time control:** local standard, rapid and blitz.
+- **Never stored:** always recalculated from all finished tournaments marked
+  "Rated locally" (a tournament setting, on by default, changeable at any time),
+  in order of end date (then tournament ID). A correction, a deleted tournament or
+  a changed setting updates every later rating.
+- **One rating period per tournament:** every game uses the ratings the players
+  had before the tournament; the change is applied after it.
+- **Formula:** the FIDE one (§8): expected score from the FIDE table with the
+  400-point rule, change = K × (score − expected), rounded.
+- **K:** 40 for the first 30 local games, and for juniors (until the end of the
+  year they turn 18) rated under 2300; 10 once the local rating has reached 2400;
+  otherwise 20. Then the 700 cap (K × games ≤ 700).
+- **Starting rating:** the player's FIDE rating for the time control in their
+  first locally rated tournament (rapid and blitz fall back to standard, as in §8);
+  without one, the club's starting rating (a setting, default 1200).
+- **Which games:** only games played over the board. Forfeits and byes don't
+  count, nor do games annulled by a withdrawal. A player without games isn't rated
+  in that tournament.
+- **Range:** ratings are kept between 1 and 3500.
+- **Performance:** average local rating of the opponents + dp(p), for each player
+  in each tournament.
+- **Running tournaments:** the tournament's Rating changes page shows an estimate
+  from its closed rounds; it only counts once finished.
+
 ## 9. Printouts
 
 All printouts are HTML print views + `window.print()` (save as PDF from the print dialog).

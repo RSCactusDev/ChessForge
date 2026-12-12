@@ -1,9 +1,13 @@
-use chessforge_domain::{Language, Theme};
+use chessforge_domain::{Language, Rating, Theme};
 
 use crate::{Storage, StorageError};
 
 const LANGUAGE_KEY: &str = "language";
 const THEME_KEY: &str = "theme";
+const LOCAL_START_RATING_KEY: &str = "local_start_rating";
+
+/// The local starting rating for players without a FIDE rating, until changed.
+pub const DEFAULT_LOCAL_START_RATING: u16 = 1200;
 
 impl Storage {
     /// The saved UI language, or `None` if it was never set (first launch).
@@ -44,6 +48,31 @@ impl Storage {
         self.set_setting(THEME_KEY, theme.code()).await
     }
 
+    /// The local rating a player without a FIDE rating starts with (spec §8a).
+    pub async fn local_start_rating(&self) -> Result<Rating, StorageError> {
+        let Some(value) = self.get_setting(LOCAL_START_RATING_KEY).await? else {
+            return Rating::new(DEFAULT_LOCAL_START_RATING).map_err(|_| {
+                StorageError::InvalidSetting {
+                    key: LOCAL_START_RATING_KEY,
+                    value: DEFAULT_LOCAL_START_RATING.to_string(),
+                }
+            });
+        };
+        value
+            .parse::<u16>()
+            .ok()
+            .and_then(|r| Rating::new(r).ok())
+            .ok_or(StorageError::InvalidSetting {
+                key: LOCAL_START_RATING_KEY,
+                value,
+            })
+    }
+
+    pub async fn set_local_start_rating(&self, rating: Rating) -> Result<(), StorageError> {
+        self.set_setting(LOCAL_START_RATING_KEY, &rating.get().to_string())
+            .await
+    }
+
     async fn get_setting(&self, key: &str) -> Result<Option<String>, StorageError> {
         let value = sqlx::query_scalar!("SELECT value FROM settings WHERE key = ?", key)
             .fetch_optional(&self.pool)
@@ -72,6 +101,22 @@ impl Storage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn local_start_rating_defaults_to_1200_and_is_saved() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert_eq!(storage.local_start_rating().await.unwrap().get(), 1200);
+        storage
+            .set_local_start_rating(Rating::new(1000).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(storage.local_start_rating().await.unwrap().get(), 1000);
+        storage
+            .set_setting(LOCAL_START_RATING_KEY, "abc")
+            .await
+            .unwrap();
+        assert!(storage.local_start_rating().await.is_err());
+    }
 
     #[tokio::test]
     async fn language_is_unset_on_first_launch() {

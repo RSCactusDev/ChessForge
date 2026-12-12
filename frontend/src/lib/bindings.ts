@@ -40,6 +40,13 @@ export const commands = {
 	 * date can't write old numbers.
 	 */
 	applyFideRatingUpdates: (players: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<number>("apply_fide_rating_updates", { players }, options),
+	/** Every player's local ratings, per time control. */
+	getLocalRatings: (options?: InvokeOptions) => __TAURI_INVOKE<LocalRatings_Serialize>("get_local_ratings", undefined, options),
+	/** One tournament's local rating calculation (a running one counts its closed rounds). */
+	getLocalRatingReports: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<LocalRatingReport_Serialize[]>("get_local_rating_reports", { id }, options),
+	/** The local rating players without a FIDE rating start with. */
+	getLocalStartRating: (options?: InvokeOptions) => __TAURI_INVOKE<Rating>("get_local_start_rating", undefined, options),
+	setLocalStartRating: (rating: number, options?: InvokeOptions) => __TAURI_INVOKE<Rating>("set_local_start_rating", { rating }, options),
 	/** All marathons, newest first. */
 	listMarathons: (options?: InvokeOptions) => __TAURI_INVOKE<Marathon[]>("list_marathons", undefined, options),
 	getMarathon: (id: MarathonId, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("get_marathon", { id }, options),
@@ -643,6 +650,139 @@ export type Language =
 "lt" | 
 /**  English. */
 "en";
+
+/**  A player's local rating in one time control, with its history (oldest first). */
+export type LocalRating = LocalRating_Serialize | LocalRating_Deserialize;
+
+/**  One tournament in a player's local rating history. */
+export type LocalRatingEvent = LocalRatingEvent_Serialize | LocalRatingEvent_Deserialize;
+
+/**  One tournament in a player's local rating history. */
+export type LocalRatingEvent_Deserialize = {
+	tournament: TournamentId,
+	name: string,
+	endDate: Date,
+	report: LocalRatingReport_Deserialize,
+};
+
+/**  One tournament in a player's local rating history. */
+export type LocalRatingEvent_Serialize = {
+	tournament: TournamentId,
+	name: string,
+	endDate: Date,
+	report: LocalRatingReport_Serialize,
+};
+
+/**  A player's local rating calculation for one tournament. */
+export type LocalRatingReport = LocalRatingReport_Serialize | LocalRatingReport_Deserialize;
+
+/**  A player's local rating calculation for one tournament. */
+export type LocalRatingReport_Deserialize = {
+	player: TournamentPlayerId,
+	playerId: PlayerId,
+	/**  The local rating before this tournament. */
+	before: Rating,
+	/**  This is the player's first locally rated tournament in its time control. */
+	first: boolean,
+	/**  The starting rating came from the FIDE rating (else the club default). */
+	startFromFide: boolean,
+	/**  Local games played before this tournament. */
+	gamesBefore: number,
+	/**  K after the 700 cap, and before it. */
+	kFactor: KFactor,
+	kFactorBeforeCap: KFactor,
+	/**  Games played over the board, in round order, against opponents' local ratings. */
+	games: RatedGame_Deserialize[],
+	score: Points,
+	/**  Sum of expected scores, in hundredths of a point. */
+	expected: number,
+	/**  The rating change, rounded. */
+	change: number,
+	after: Rating,
+	/**  Ra + dp against local ratings. `None` without games. */
+	performance?: number | null,
+};
+
+/**  A player's local rating calculation for one tournament. */
+export type LocalRatingReport_Serialize = {
+	player: TournamentPlayerId,
+	playerId: PlayerId,
+	/**  The local rating before this tournament. */
+	before: Rating,
+	/**  This is the player's first locally rated tournament in its time control. */
+	first: boolean,
+	/**  The starting rating came from the FIDE rating (else the club default). */
+	startFromFide: boolean,
+	/**  Local games played before this tournament. */
+	gamesBefore: number,
+	/**  K after the 700 cap, and before it. */
+	kFactor: KFactor,
+	kFactorBeforeCap: KFactor,
+	/**  Games played over the board, in round order, against opponents' local ratings. */
+	games: RatedGame_Serialize[],
+	score: Points,
+	/**  Sum of expected scores, in hundredths of a point. */
+	expected: number,
+	/**  The rating change, rounded. */
+	change: number,
+	after: Rating,
+	/**  Ra + dp against local ratings. `None` without games. */
+	performance: number | null,
+};
+
+/**  A player's local rating in one time control, with its history (oldest first). */
+export type LocalRating_Deserialize = {
+	player: PlayerId,
+	/**  The name as entered in the player's latest tournament. */
+	surname: string,
+	firstName: string,
+	timeControl: TimeControl,
+	rating: Rating,
+	start: Rating,
+	startFromFide: boolean,
+	games: number,
+	history: LocalRatingEvent_Deserialize[],
+};
+
+/**  A player's local rating in one time control, with its history (oldest first). */
+export type LocalRating_Serialize = {
+	player: PlayerId,
+	/**  The name as entered in the player's latest tournament. */
+	surname: string,
+	firstName: string,
+	timeControl: TimeControl,
+	rating: Rating,
+	start: Rating,
+	startFromFide: boolean,
+	games: number,
+	history: LocalRatingEvent_Serialize[],
+};
+
+/**
+ *  Every player's local ratings, per time control (players with no locally rated
+ *  tournament in it aren't listed), highest first.
+ */
+export type LocalRatings = LocalRatings_Serialize | LocalRatings_Deserialize;
+
+/**
+ *  Every player's local ratings, per time control (players with no locally rated
+ *  tournament in it aren't listed), highest first.
+ */
+export type LocalRatings_Deserialize = {
+	standard: LocalRating_Deserialize[],
+	rapid: LocalRating_Deserialize[],
+	blitz: LocalRating_Deserialize[],
+};
+
+/**
+ *  Every player's local ratings, per time control (players with no locally rated
+ *  tournament in it aren't listed), highest first.
+ */
+export type LocalRatings_Serialize = {
+	standard: LocalRating_Serialize[],
+	rapid: LocalRating_Serialize[],
+	blitz: LocalRating_Serialize[],
+};
 
 /**  A marathon and its stages, in the order they were added. */
 export type Marathon = {
@@ -1319,6 +1459,8 @@ export type SettingsInput_Deserialize = {
 	tiebreaks: Tiebreak[],
 	/**  Missing in older input: the defaults. */
 	swiss?: SwissSettings,
+	/**  Counts for the club's local ratings once finished (spec §8a). Missing: yes. */
+	ratedLocally?: boolean,
 };
 
 /**  Unvalidated tournament settings, as entered in a form. */
@@ -1337,6 +1479,8 @@ export type SettingsInput_Serialize = {
 	tiebreaks: Tiebreak[],
 	/**  Missing in older input: the defaults. */
 	swiss: SwissSettings,
+	/**  Counts for the club's local ratings once finished (spec §8a). Missing: yes. */
+	ratedLocally: boolean,
 };
 
 export type Sex = "male" | "female";
@@ -1676,6 +1820,7 @@ export type TournamentSettings_Deserialize = {
 	byePoints: ByePoints,
 	tiebreaks: TiebreakOrder,
 	swiss: SwissSettings,
+	ratedLocally: boolean,
 };
 
 /**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
@@ -1691,6 +1836,7 @@ export type TournamentSettings_Serialize = {
 	byePoints: ByePoints,
 	tiebreaks: TiebreakOrder,
 	swiss: SwissSettings,
+	ratedLocally: boolean,
 };
 
 export type TournamentStatus = 

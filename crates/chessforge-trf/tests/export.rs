@@ -34,6 +34,7 @@ fn settings(name: &str, system: PairingSystem) -> SettingsInput {
         bye_points: ByePoints::One,
         tiebreaks: vec![Tiebreak::DirectEncounter, Tiebreak::SonnebornBerger],
         swiss: Default::default(),
+        rated_locally: true,
     }
 }
 
