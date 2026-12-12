@@ -51,7 +51,8 @@ shared player don't change an existing tournament.
 - Name, place, start date, end date.
 - Time-control type: **standard / rapid / blitz** (picks which FIDE rating is used).
 - Time-control text, free form (e.g. "90 min + 30 s/move"), shown on printouts.
-- System: single or double round-robin.
+- System: single or double round-robin. For double: round order, FIDE-recommended (default)
+  or plain Berger (see §5.2). Fixed once the tournament starts.
 - Bye points (for odd player count): **0, ½ or 1** — set by the arbiter. Default: 0.
 - Tiebreak order (see §7).
 
@@ -77,10 +78,15 @@ Start numbers must be a permutation of 1..n.
 ### 5.2 Pairing tables
 - Use **FIDE Berger tables** (FIDE Handbook C.05, Annex 1) for the given player count.
 - Odd n: add a dummy player n+1; whoever meets the dummy has a bye that round.
-- Double round-robin (decided 2026-12-12): following FIDE's recommendation, the last two rounds
-  of the first cycle are swapped, to avoid three consecutive games with the same color. The second
-  cycle repeats the first cycle's rounds in the same order with colors reversed.
-  From 5 players up nobody gets three same colors in a row; with 3–4 players it can't be avoided.
+- Double round-robin (decided 2026-12-12): a per-tournament setting chooses the round order.
+  - **FIDE-recommended (default):** following FIDE's recommendation (C.05 Annex 1), the last two
+    rounds of the first cycle are swapped, to avoid three consecutive games with the same color.
+    From 5 players up nobody gets three same colors in a row; with 3–4 players it can't be avoided.
+  - **Plain Berger:** the table as printed. Used by real events (e.g. FIDE Candidates 2026,
+    `fixtures/candidates-2026/`), so ChessForge can match pairings published elsewhere. With an
+    even player count some players get three same colors in a row.
+  - Either way, the second cycle repeats the first cycle's rounds in the same order with colors
+    reversed.
 
 ### 5.3 Manual edits
 Before a round is published, the arbiter may swap pairings or colors.

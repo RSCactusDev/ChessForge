@@ -356,7 +356,9 @@ fn numbered(order: Vec<TournamentPlayerId>) -> Vec<SeededPlayer> {
 pub enum TournamentError {
     #[error("only possible while the tournament is a draft")]
     NotDraft,
-    #[error("time control, pairing system, bye points and tiebreaks are fixed after the start")]
+    #[error(
+        "time control, pairing system, round order, bye points and tiebreaks are fixed after the start"
+    )]
     SettingsFixedAfterStart,
     #[error("player is already in this tournament")]
     PlayerAlreadyEntered,

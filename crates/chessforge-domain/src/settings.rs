@@ -57,6 +57,20 @@ impl PairingSystem {
     }
 }
 
+/// Round order in a double round-robin. Ignored for single round-robin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum DoubleRoundRobinOrder {
+    /// FIDE's recommendation (C.05 Annex 1): the last two rounds of the first cycle
+    /// are swapped "to avoid three consecutive games with the same colour".
+    #[default]
+    FideRecommended,
+    /// The Berger table as printed, twice. Used by many events (e.g. the 2026
+    /// Candidates), but some players get three same colors in a row.
+    PlainBerger,
+}
+
 /// A tiebreak (FIDE Tiebreak Regulations, Handbook C.07). Calculations come in a later stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -113,6 +127,9 @@ pub struct SettingsInput {
     /// Free text for printouts, e.g. "90 min + 30 s/move".
     pub time_control_text: Option<String>,
     pub pairing_system: PairingSystem,
+    /// Only used for double round-robin. Defaults to the FIDE recommendation.
+    #[serde(default)]
+    pub double_round_robin_order: DoubleRoundRobinOrder,
     pub bye_points: ByePoints,
     pub tiebreaks: Vec<Tiebreak>,
 }
@@ -129,6 +146,7 @@ pub struct TournamentSettings {
     time_control: TimeControl,
     time_control_text: Option<String>,
     pairing_system: PairingSystem,
+    double_round_robin_order: DoubleRoundRobinOrder,
     bye_points: ByePoints,
     tiebreaks: TiebreakOrder,
 }
@@ -153,6 +171,7 @@ impl TournamentSettings {
             time_control: input.time_control,
             time_control_text: optional_text(input.time_control_text)?,
             pairing_system: input.pairing_system,
+            double_round_robin_order: input.double_round_robin_order,
             bye_points: input.bye_points,
             tiebreaks: TiebreakOrder::new(input.tiebreaks)?,
         })
@@ -179,6 +198,9 @@ impl TournamentSettings {
     pub fn pairing_system(&self) -> PairingSystem {
         self.pairing_system
     }
+    pub fn double_round_robin_order(&self) -> DoubleRoundRobinOrder {
+        self.double_round_robin_order
+    }
     pub fn bye_points(&self) -> ByePoints {
         self.bye_points
     }
@@ -187,11 +209,12 @@ impl TournamentSettings {
     }
 
     /// Whether `other` changes a setting that's fixed once the tournament starts:
-    /// time control, pairing system, bye points or tiebreaks. (Tiebreaks must be
+    /// time control, pairing system (and double round-robin order), bye points or tiebreaks. (Tiebreaks must be
     /// announced before the start.) Name, place, dates and time-control text stay editable.
     pub fn changes_fixed_settings(&self, other: &TournamentSettings) -> bool {
         self.time_control != other.time_control
             || self.pairing_system != other.pairing_system
+            || self.double_round_robin_order != other.double_round_robin_order
             || self.bye_points != other.bye_points
             || self.tiebreaks != other.tiebreaks
     }
@@ -239,6 +262,7 @@ pub(crate) mod tests {
             time_control: TimeControl::Standard,
             time_control_text: Some("90 min + 30 s/ėjimui".into()),
             pairing_system: PairingSystem::SingleRoundRobin,
+            double_round_robin_order: DoubleRoundRobinOrder::default(),
             bye_points: ByePoints::Zero,
             tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
         }
@@ -335,12 +359,36 @@ pub(crate) mod tests {
         .unwrap();
         assert!(base.changes_fixed_settings(&new_bye));
 
+        let plain_order = TournamentSettings::new(SettingsInput {
+            double_round_robin_order: DoubleRoundRobinOrder::PlainBerger,
+            ..input()
+        })
+        .unwrap();
+        assert!(base.changes_fixed_settings(&plain_order));
+
         let reordered = TournamentSettings::new(SettingsInput {
             tiebreaks: vec![Tiebreak::SonnebornBerger, Tiebreak::DirectEncounter],
             ..input()
         })
         .unwrap();
         assert!(base.changes_fixed_settings(&reordered));
+    }
+
+    #[test]
+    fn double_round_robin_order_defaults_to_fide_recommendation() {
+        assert_eq!(
+            DoubleRoundRobinOrder::default(),
+            DoubleRoundRobinOrder::FideRecommended
+        );
+        // Older or minimal input without the field still works.
+        let json = r#"{"name":"X","place":null,"startDate":"2026-12-05","endDate":"2026-12-05",
+            "timeControl":"standard","timeControlText":null,"pairingSystem":"doubleRoundRobin",
+            "byePoints":"zero","tiebreaks":[]}"#;
+        let input: SettingsInput = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            input.double_round_robin_order,
+            DoubleRoundRobinOrder::FideRecommended
+        );
     }
 
     #[test]

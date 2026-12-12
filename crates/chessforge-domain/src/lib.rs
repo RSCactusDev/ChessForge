@@ -32,8 +32,8 @@ pub use round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTrea
 pub use score::Points;
 pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{
-    PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder, TimeControl,
-    TournamentSettings,
+    DoubleRoundRobinOrder, PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder,
+    TimeControl, TournamentSettings,
 };
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{

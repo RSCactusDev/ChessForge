@@ -1,5 +1,6 @@
 use chessforge_domain::{
-    BoardPairing, PairingSystem, RoundPairings, SeededPlayer, is_start_number_permutation,
+    BoardPairing, DoubleRoundRobinOrder, PairingSystem, RoundPairings, SeededPlayer,
+    TournamentSettings, is_start_number_permutation,
 };
 
 use crate::{Pairer, PairingError, PairingRequest, berger_table};
@@ -8,28 +9,40 @@ use crate::{Pairer, PairingError, PairingRequest, berger_table};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RoundRobinPairer {
     system: PairingSystem,
+    double_order: DoubleRoundRobinOrder,
 }
 
 impl RoundRobinPairer {
-    pub fn new(system: PairingSystem) -> Self {
-        RoundRobinPairer { system }
+    pub fn new(system: PairingSystem, double_order: DoubleRoundRobinOrder) -> Self {
+        RoundRobinPairer {
+            system,
+            double_order,
+        }
+    }
+
+    /// The pairer for a tournament's settings.
+    pub fn for_settings(settings: &TournamentSettings) -> Self {
+        Self::new(
+            settings.pairing_system(),
+            settings.double_round_robin_order(),
+        )
     }
 
     /// All rounds as `(white, black)` start numbers. Numbers above `players`
     /// (the extra number with an odd count) mean a bye.
     ///
-    /// Double round-robin: following FIDE's recommendation, the last two rounds of the
-    /// first cycle are swapped "to avoid three consecutive games with the same colour".
-    /// The second cycle then repeats the first cycle's rounds in the same order with
-    /// colors reversed. (FIDE doesn't specify the second cycle's order; this one was
-    /// confirmed by the club's arbiter, see docs/spec.md §5.2.)
+    /// Double round-robin: the second cycle repeats the first cycle's rounds in the same
+    /// order with colors reversed (FIDE doesn't specify the second cycle's order; this
+    /// one was confirmed by the club's arbiter, see docs/spec.md §5.2). With
+    /// [`DoubleRoundRobinOrder::FideRecommended`] the last two rounds of the first cycle
+    /// are swapped first, "to avoid three consecutive games with the same colour".
     pub fn schedule(&self, players: u16) -> Vec<Vec<(u16, u16)>> {
         let mut first = berger_table(players);
         if self.system != PairingSystem::DoubleRoundRobin {
             return first;
         }
         let rounds = first.len();
-        if rounds >= 2 {
+        if self.double_order == DoubleRoundRobinOrder::FideRecommended && rounds >= 2 {
             first.swap(rounds - 2, rounds - 1);
         }
         let second: Vec<Vec<(u16, u16)>> = first
@@ -96,10 +109,22 @@ mod tests {
     use std::collections::HashMap;
 
     fn single() -> RoundRobinPairer {
-        RoundRobinPairer::new(PairingSystem::SingleRoundRobin)
+        RoundRobinPairer::new(
+            PairingSystem::SingleRoundRobin,
+            DoubleRoundRobinOrder::default(),
+        )
     }
     fn double() -> RoundRobinPairer {
-        RoundRobinPairer::new(PairingSystem::DoubleRoundRobin)
+        RoundRobinPairer::new(
+            PairingSystem::DoubleRoundRobin,
+            DoubleRoundRobinOrder::FideRecommended,
+        )
+    }
+    fn double_plain() -> RoundRobinPairer {
+        RoundRobinPairer::new(
+            PairingSystem::DoubleRoundRobin,
+            DoubleRoundRobinOrder::PlainBerger,
+        )
     }
 
     /// Players whose ID is 100 + start number, listed in a scrambled order.
@@ -196,6 +221,28 @@ mod tests {
     }
 
     #[test]
+    fn plain_double_round_robin_repeats_the_table_with_colors_reversed() {
+        let first_cycle = berger_table(6);
+        let schedule = double_plain().schedule(6);
+        assert_eq!(schedule.len(), 10);
+        assert_eq!(schedule[..5], first_cycle[..]);
+        for r in 0..5 {
+            let reversed: Vec<_> = first_cycle[r].iter().map(|&(w, b)| (b, w)).collect();
+            assert_eq!(schedule[r + 5], reversed);
+        }
+    }
+
+    #[test]
+    fn order_setting_only_matters_for_double_round_robin() {
+        let plain_single = RoundRobinPairer::new(
+            PairingSystem::SingleRoundRobin,
+            DoubleRoundRobinOrder::PlainBerger,
+        );
+        assert_eq!(plain_single.schedule(8), single().schedule(8));
+        assert_eq!(plain_single.schedule(8), berger_table(8));
+    }
+
+    #[test]
     fn schedule_snapshot_five_players_double() {
         let text: String = double()
             .schedule(5)
@@ -257,11 +304,28 @@ mod tests {
         assert_eq!(longest_color_run(&double().schedule(4), 4), 3);
     }
 
+    #[test]
+    fn plain_double_round_robin_gives_three_in_a_row() {
+        // Why the FIDE recommendation exists. (With an odd count the byes
+        // break up the runs, so this only shows with an even count.)
+        for players in (4..=16).step_by(2) {
+            assert_eq!(
+                longest_color_run(&double_plain().schedule(players), players),
+                3,
+                "{players} players"
+            );
+        }
+    }
+
     proptest! {
         /// Rules that must never break, for any field size and either system.
         #[test]
-        fn round_robin_invariants(count in 2u16..=40, is_double: bool) {
-            let pairer = if is_double { double() } else { single() };
+        fn round_robin_invariants(count in 2u16..=40, is_double: bool, plain: bool) {
+            let pairer = match (is_double, plain) {
+                (false, _) => single(),
+                (true, false) => double(),
+                (true, true) => double_plain(),
+            };
             let players = seeded(count);
             let rounds = pairer.round_count(players.len());
             let cycles: u16 = if is_double { 2 } else { 1 };

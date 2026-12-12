@@ -4,14 +4,19 @@
 #![allow(clippy::unwrap_used)]
 
 use chessforge_domain::{
-    GameResult, PairingSystem, Player, PlayerDetails, PlayerId, PlayerInput, RoundStatus,
-    SeedingRequest, SettingsInput, TimeControl, Tournament, TournamentId, TournamentPlayerId,
-    TournamentSettings, TournamentStatus, WithdrawalTreatment,
+    DoubleRoundRobinOrder, GameResult, PairingSystem, Player, PlayerDetails, PlayerId, PlayerInput,
+    RoundStatus, SeedingRequest, SettingsInput, TimeControl, Tournament, TournamentId,
+    TournamentPlayerId, TournamentSettings, TournamentStatus, WithdrawalTreatment,
 };
 use chessforge_pairing::{Pairer, PairingRequest, RoundRobinPairer};
 use proptest::prelude::*;
 
-fn tournament(count: u16, system: PairingSystem, seed: u32) -> Tournament {
+fn tournament(
+    count: u16,
+    system: PairingSystem,
+    order: DoubleRoundRobinOrder,
+    seed: u32,
+) -> Tournament {
     let settings = TournamentSettings::new(SettingsInput {
         name: "Testas".into(),
         place: None,
@@ -20,6 +25,7 @@ fn tournament(count: u16, system: PairingSystem, seed: u32) -> Tournament {
         time_control: TimeControl::Standard,
         time_control_text: None,
         pairing_system: system,
+        double_round_robin_order: order,
         bye_points: Default::default(),
         tiebreaks: vec![],
     })
@@ -100,6 +106,7 @@ proptest! {
     fn whole_tournament_runs_to_the_end(
         count in 2u16..=16,
         is_double: bool,
+        plain_order: bool,
         seed: u32,
         results in prop::collection::vec(any_result(), 1..20),
         withdrawals in prop::collection::vec((1u16..=30, 0usize..16, any_treatment()), 0..3),
@@ -109,8 +116,13 @@ proptest! {
         } else {
             PairingSystem::SingleRoundRobin
         };
-        let pairer = RoundRobinPairer::new(system);
-        let mut t = tournament(count, system, seed);
+        let order = if plain_order {
+            DoubleRoundRobinOrder::PlainBerger
+        } else {
+            DoubleRoundRobinOrder::FideRecommended
+        };
+        let mut t = tournament(count, system, order, seed);
+        let pairer = RoundRobinPairer::for_settings(t.settings());
 
         play(&mut t, &pairer, &results, &withdrawals);
 
