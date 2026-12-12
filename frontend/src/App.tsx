@@ -5,6 +5,7 @@ import { useLanguage } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { PlayersPage } from "@/pages/PlayersPage";
+import { RatingsPage } from "@/pages/RatingsPage";
 import { RoundPage } from "@/pages/RoundPage";
 import { StandingsPage } from "@/pages/StandingsPage";
 import { TournamentPage } from "@/pages/TournamentPage";
@@ -27,6 +28,7 @@ const router = createHashRouter([
       { path: "tournaments/:id", element: <TournamentPage /> },
       { path: "tournaments/:id/rounds/:number", element: <RoundPage /> },
       { path: "tournaments/:id/standings", element: <StandingsPage /> },
+      { path: "tournaments/:id/ratings", element: <RatingsPage /> },
       { path: "players", element: <PlayersPage /> },
     ],
   },

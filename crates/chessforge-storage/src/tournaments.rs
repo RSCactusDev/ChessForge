@@ -674,6 +674,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn confirmed_k_factors_are_saved() {
+        let storage = Storage::in_memory().await.unwrap();
+        let t = storage.create_tournament(&settings("A")).await.unwrap();
+        let players = players(&storage, 2).await;
+        add_all(&storage, t.id(), &players).await;
+        let entry = storage.tournament(t.id()).await.unwrap().players()[1].id;
+        let k = chessforge_domain::KFactor::new(40).unwrap();
+        storage
+            .update_tournament(t.id(), |t, _| {
+                Ok::<_, TournamentChangeError>(t.set_k_factor(entry, Some(k))?)
+            })
+            .await
+            .unwrap();
+        let read = storage.tournament(t.id()).await.unwrap();
+        assert_eq!(read.player(entry).unwrap().k_factor, Some(k));
+        assert_eq!(read.players()[0].k_factor, None);
+    }
+
+    #[tokio::test]
     async fn snapshots_ignore_later_player_edits() {
         let storage = Storage::in_memory().await.unwrap();
         let t = storage.create_tournament(&settings("A")).await.unwrap();

@@ -67,6 +67,13 @@ export const commands = {
 	getStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Standings_Serialize>("get_standings", { id, afterRound }, options),
 	/** The crosstable after a closed round (`null`: after the last closed round). */
 	getCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Crosstable_Serialize>("get_crosstable", { id, afterRound }, options),
+	/** Rating calculations after a closed round (`null`: after the last closed round). */
+	getRatingReports: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RatingReport_Serialize[]>("get_rating_reports", { id, afterRound }, options),
+	/**
+	 * Confirms a player's K-factor (1–40), or goes back to the app's suggestion (`null`).
+	 * Allowed at any time: it only changes the rating estimate.
+	 */
+	setKFactor: (id: TournamentId, player: TournamentPlayerId, kFactor: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_k_factor", { id, player, kFactor }, options),
 };
 
 /** Built-in Tauri events */
@@ -107,7 +114,7 @@ export const tauriEvents = {
 
 /* Types */
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;
@@ -416,6 +423,39 @@ export type Player_Serialize = {
  */
 export type Points = number;
 
+/**  One rated game in a player's rating calculation. */
+export type RatedGame = RatedGame_Serialize | RatedGame_Deserialize;
+
+/**  One rated game in a player's rating calculation. */
+export type RatedGame_Deserialize = {
+	round: number,
+	opponent: TournamentPlayerId,
+	opponentRating: Rating,
+	score: Points,
+	/**  Expected score in hundredths of a point (0 for an unrated player). */
+	expected: number,
+	/**
+	 *  (score − expected) × K, in hundredths of a rating point: 430 is +4.30.
+	 *  `None` for an unrated player (no K).
+	 */
+	change?: number | null,
+};
+
+/**  One rated game in a player's rating calculation. */
+export type RatedGame_Serialize = {
+	round: number,
+	opponent: TournamentPlayerId,
+	opponentRating: Rating,
+	score: Points,
+	/**  Expected score in hundredths of a point (0 for an unrated player). */
+	expected: number,
+	/**
+	 *  (score − expected) × K, in hundredths of a rating point: 430 is +4.30.
+	 *  `None` for an unrated player (no K).
+	 */
+	change: number | null,
+};
+
 /**
  *  An Elo rating.
  * 
@@ -423,6 +463,75 @@ export type Points = number;
  *  not a FIDE rule such as the rating floor.
  */
 export type Rating = number;
+
+/**  A player's rating calculation for the tournament. */
+export type RatingReport = RatingReport_Serialize | RatingReport_Deserialize;
+
+/**  A player's rating calculation for the tournament. */
+export type RatingReport_Deserialize = {
+	player: TournamentPlayerId,
+	/**
+	 *  The rating used: the tournament's time control, or for rapid and blitz the
+	 *  standard rating if the player has none (rapid/blitz 7.2.1). `None` = unrated.
+	 */
+	rating?: Rating | null,
+	/**
+	 *  A rapid or blitz event uses the player's standard rating (they have none for
+	 *  the time control).
+	 */
+	usesStandardRating: boolean,
+	/**  The K used, after the 700 cap. `None` for unrated players. */
+	kFactor?: KFactor | null,
+	/**  The K before the 700 cap: the confirmed one, else the suggestion. */
+	kFactorBeforeCap?: KFactor | null,
+	/**  The K the app suggests (see [`suggested_k_factor`]). `None` for unrated players. */
+	suggestedKFactor?: KFactor | null,
+	/**  Whether the arbiter confirmed K (otherwise it is the app's suggestion). */
+	kConfirmed: boolean,
+	/**  Played games against rated opponents, in round order. */
+	games: RatedGame_Deserialize[],
+	/**  Score in the rated games. */
+	score: Points,
+	/**  Sum of expected scores, in hundredths of a point. */
+	expected: number,
+	/**  The rating change, rounded. `None` for unrated players. */
+	change?: number | null,
+	/**  Ra + dp (see [`Tournament::rating_reports`]). `None` without rated games. */
+	performance?: number | null,
+};
+
+/**  A player's rating calculation for the tournament. */
+export type RatingReport_Serialize = {
+	player: TournamentPlayerId,
+	/**
+	 *  The rating used: the tournament's time control, or for rapid and blitz the
+	 *  standard rating if the player has none (rapid/blitz 7.2.1). `None` = unrated.
+	 */
+	rating: Rating | null,
+	/**
+	 *  A rapid or blitz event uses the player's standard rating (they have none for
+	 *  the time control).
+	 */
+	usesStandardRating: boolean,
+	/**  The K used, after the 700 cap. `None` for unrated players. */
+	kFactor: KFactor | null,
+	/**  The K before the 700 cap: the confirmed one, else the suggestion. */
+	kFactorBeforeCap: KFactor | null,
+	/**  The K the app suggests (see [`suggested_k_factor`]). `None` for unrated players. */
+	suggestedKFactor: KFactor | null,
+	/**  Whether the arbiter confirmed K (otherwise it is the app's suggestion). */
+	kConfirmed: boolean,
+	/**  Played games against rated opponents, in round order. */
+	games: RatedGame_Serialize[],
+	/**  Score in the rated games. */
+	score: Points,
+	/**  Sum of expected scores, in hundredths of a point. */
+	expected: number,
+	/**  The rating change, rounded. `None` for unrated players. */
+	change: number | null,
+	/**  Ra + dp (see [`Tournament::rating_reports`]). `None` without rated games. */
+	performance: number | null,
+};
 
 /**  A player's FIDE ratings. `None` = unrated in that time control. */
 export type Ratings = Ratings_Serialize | Ratings_Deserialize;

@@ -1,6 +1,6 @@
 use chessforge_domain::{
-    Crosstable, GameResult, RoundDetails, Standings, TournamentDetails, TournamentError,
-    TournamentId, TournamentPlayerId, WithdrawalTreatment,
+    Crosstable, GameResult, KFactor, RatingReport, RoundDetails, Standings, TournamentDetails,
+    TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
 };
 use chessforge_pairing::{Pairer, PairingError, PairingRequest, RoundRobinPairer};
 use tauri::State;
@@ -180,4 +180,31 @@ pub async fn get_crosstable(
         Some(round) => t.crosstable_after(round)?,
         None => t.crosstable()?,
     })
+}
+
+/// Rating calculations after a closed round (`null`: after the last closed round).
+#[tauri::command]
+pub async fn get_rating_reports(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    after_round: Option<u16>,
+) -> Result<Vec<RatingReport>, ErrorCode> {
+    let t = state.storage.tournament(id).await?;
+    Ok(match after_round {
+        Some(round) => t.rating_reports_after(round)?,
+        None => t.rating_reports()?,
+    })
+}
+
+/// Confirms a player's K-factor (1–40), or goes back to the app's suggestion (`null`).
+/// Allowed at any time: it only changes the rating estimate.
+#[tauri::command]
+pub async fn set_k_factor(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    player: TournamentPlayerId,
+    k_factor: Option<u8>,
+) -> Result<TournamentDetails, ErrorCode> {
+    let k_factor = k_factor.map(KFactor::new).transpose()?;
+    change!(state, id, |t, _ctx| t.set_k_factor(player, k_factor)?)
 }

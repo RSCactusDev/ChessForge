@@ -208,8 +208,15 @@ pub struct RatingReport {
     /// The rating used: the tournament's time control, or for rapid and blitz the
     /// standard rating if the player has none (rapid/blitz 7.2.1). `None` = unrated.
     pub rating: Option<Rating>,
+    /// A rapid or blitz event uses the player's standard rating (they have none for
+    /// the time control).
+    pub uses_standard_rating: bool,
     /// The K used, after the 700 cap. `None` for unrated players.
     pub k_factor: Option<KFactor>,
+    /// The K before the 700 cap: the confirmed one, else the suggestion.
+    pub k_factor_before_cap: Option<KFactor>,
+    /// The K the app suggests (see [`suggested_k_factor`]). `None` for unrated players.
+    pub suggested_k_factor: Option<KFactor>,
     /// Whether the arbiter confirmed K (otherwise it is the app's suggestion).
     pub k_confirmed: bool,
     /// Played games against rated opponents, in round order.
@@ -341,11 +348,9 @@ impl Tournament {
 
                 let count = u16::try_from(games.len()).unwrap_or(u16::MAX);
                 let confirmed = player.k_factor;
-                let k_factor = rating.and_then(|_| {
-                    confirmed
-                        .or_else(|| self.suggested_k_factor(player))
-                        .map(|k| k.capped(count))
-                });
+                let suggested = self.suggested_k_factor(player);
+                let before_cap = rating.and_then(|_| confirmed.or(suggested));
+                let k_factor = before_cap.map(|k| k.capped(count));
                 if let Some(k) = k_factor {
                     for g in &mut games {
                         let delta = i32::try_from(g.score.half_points() * 50).unwrap_or(0)
@@ -373,6 +378,10 @@ impl Tournament {
                     player: player.id,
                     rating,
                     k_factor,
+                    uses_standard_rating: rating.is_some()
+                        && player.ratings.for_time_control(time_control).is_none(),
+                    k_factor_before_cap: before_cap,
+                    suggested_k_factor: suggested,
                     k_confirmed: rating.is_some() && confirmed.is_some(),
                     games,
                     score,
@@ -633,6 +642,9 @@ mod tests {
         assert_eq!(player.ratings.rapid, None);
         assert_eq!(t.calculation_rating(player), Some(r(2000)));
         assert_eq!(t.rating_reports().unwrap()[1].change, Some(1));
+        assert!(t.rating_reports().unwrap()[1].uses_standard_rating);
+        let standard = tournament(TimeControl::Standard, rounds(), vec![]);
+        assert!(!standard.rating_reports().unwrap()[1].uses_standard_rating);
     }
 
     #[test]
@@ -649,6 +661,78 @@ mod tests {
             t.rating_reports_after(1),
             Err(TournamentError::RoundNotFound)
         );
+    }
+
+    #[test]
+    fn reports_show_the_suggested_k_and_k_before_the_cap() {
+        let t = tournament(TimeControl::Standard, rounds(), vec![]);
+        let reports = t.rating_reports().unwrap();
+        // Player 1: K 10 confirmed, suggestion 20 (2039, no birth year).
+        assert_eq!(reports[0].suggested_k_factor, Some(k(20)));
+        assert_eq!(reports[0].k_factor_before_cap, Some(k(10)));
+        assert_eq!(reports[0].k_factor, Some(k(10)));
+        // Player 3 is unrated: no K at all.
+        assert_eq!(reports[2].suggested_k_factor, None);
+        assert_eq!(reports[2].k_factor_before_cap, None);
+    }
+
+    #[test]
+    fn the_700_cap_shows_in_the_report() {
+        // 20 players, single round-robin (19 games each), all draws; player 1 has K 40.
+        let n = 20u16;
+        let players = (1..=n)
+            .map(|i| TournamentPlayer {
+                id: id(i),
+                player_id: PlayerId(i64::from(i)),
+                surname: format!("Žaidėjas {i}"),
+                first_name: "Jonas".into(),
+                fide_id: None,
+                ratings: Ratings {
+                    standard: Some(r(2000)),
+                    ..Ratings::default()
+                },
+                title: None,
+                club: None,
+                birth_year: None,
+                sex: None,
+                start_number: StartNumber::new(i),
+                k_factor: (i == 1).then(|| k(40)),
+            })
+            .collect();
+        // Circle method: slot 0 fixed, the others rotate.
+        let rounds = (0..n - 1)
+            .map(|round| {
+                let at = |slot: u16| {
+                    if slot == 0 {
+                        1
+                    } else {
+                        (slot - 1 + round) % (n - 1) + 2
+                    }
+                };
+                let games = (0..n / 2)
+                    .map(|i| Game {
+                        white: id(at(i)),
+                        black: id(at(n - 1 - i)),
+                        result: Some(Draw),
+                    })
+                    .collect();
+                Round::from_parts(round + 1, RoundStatus::Closed, games, None, vec![])
+            })
+            .collect();
+        let t = Tournament::from_parts(TournamentParts {
+            id: TournamentId(1),
+            settings: TournamentSettings::new(settings_input()).unwrap(),
+            status: TournamentStatus::Finished,
+            players,
+            seeding: Some(Seeding::Manual),
+            rounds,
+            withdrawals: vec![],
+        })
+        .unwrap();
+        let report = &t.rating_reports().unwrap()[0];
+        assert_eq!(report.games.len(), 19);
+        assert_eq!(report.k_factor_before_cap, Some(k(40)));
+        assert_eq!(report.k_factor, Some(k(36))); // 700 / 19 = 36.8
     }
 
     #[test]

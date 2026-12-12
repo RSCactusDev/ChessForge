@@ -40,6 +40,15 @@ export function useCrosstable(id: TournamentId, afterRound: number | null) {
   });
 }
 
+/** Rating calculations after a closed round; `null` = the last closed round. */
+export function useRatingReports(id: TournamentId, afterRound: number | null, enabled = true) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "ratings", afterRound],
+    queryFn: () => commands.getRatingReports(id, afterRound),
+    enabled,
+  });
+}
+
 export function useWithdrawalSuggestion(id: TournamentId, player: TournamentPlayerId | null) {
   return useQuery({
     queryKey: [...tournamentKey(id), "withdrawalSuggestion", player],
@@ -123,4 +132,10 @@ export const useWithdrawPlayer = (id: TournamentId) =>
   useTournamentChange(
     ({ player, treatment }: { player: TournamentPlayerId; treatment: WithdrawalTreatment }) =>
       commands.withdrawPlayer(id, player, treatment),
+  );
+
+export const useSetKFactor = (id: TournamentId) =>
+  useTournamentChange(
+    ({ player, kFactor }: { player: TournamentPlayerId; kFactor: number | null }) =>
+      commands.setKFactor(id, player, kFactor),
   );

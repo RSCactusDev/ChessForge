@@ -56,7 +56,8 @@
     "nameEmpty": "Enter a name.",
     "endBeforeStart": "The end date is before the start date.",
     "duplicateTiebreak": "Each tiebreak can be used once.",
-    "tournamentNotFound": "This tournament no longer exists."
+    "tournamentNotFound": "This tournament no longer exists.",
+    "invalidKFactor": "K-factor must be a whole number from 1 to 40."
   },
   "common": {
     "save": "Save",
@@ -373,5 +374,48 @@
       "white": "White",
       "black": "Black"
     }
+  },
+  "ratings": {
+    "title": "Rating changes",
+    "open": "Rating changes",
+    "estimate": "These are estimates. FIDE calculates the official change over the whole rating period.",
+    "unconfirmed_one": "{{count}} player's K-factor isn't confirmed yet. Check it on the player's FIDE profile.",
+    "unconfirmed_other": "{{count}} players' K-factors aren't confirmed yet. Check them on the players' FIDE profiles.",
+    "allConfirmed": "All K-factors are confirmed.",
+    "columns": {
+      "startNumber": "No.",
+      "name": "Name",
+      "rating": "Rating",
+      "k": "K",
+      "games": "Games",
+      "score": "Score",
+      "expected": "Expected",
+      "change": "Change",
+      "performance": "Perf.",
+      "details": "Details"
+    },
+    "standardRating": "standard",
+    "standardRatingHint": "No rating for this time control, so the standard rating is used.",
+    "unrated": "Unrated",
+    "kConfirmed": "confirmed",
+    "kSuggested": "suggested",
+    "kCapped": "{{k}} after the 700 cap",
+    "setK": "Set K for {{name}} to {{k}}",
+    "customK": "Other K for {{name}}",
+    "useSuggested": "Use suggested ({{k}})",
+    "kInvalid": "K must be a whole number from 1 to 40.",
+    "showGames": "Show rated games of {{name}}",
+    "hideGames": "Hide rated games of {{name}}",
+    "noGames": "No rated games yet.",
+    "gameColumns": {
+      "round": "Round",
+      "opponent": "Opponent",
+      "opponentRating": "Rating",
+      "score": "Score",
+      "expected": "Expected",
+      "change": "Change"
+    },
+    "showInStandings": "Show rating change",
+    "changeColumn": "±Rtg"
   }
 }

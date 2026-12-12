@@ -2,23 +2,16 @@ import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useLanguage } from "@/features/settings/queries";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
+import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
-import { useCrosstable, useTournament } from "@/features/tournaments/queries";
+import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
+import { INTL_LOCALE } from "@/lib/language";
 import { displayName } from "@/lib/names";
-
-const LATEST = "latest";
 
 export function StandingsPage() {
   const { t } = useTranslation();
@@ -49,12 +42,18 @@ function Standings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
   const [search, setSearch] = useSearchParams();
   const view = search.get("view") === "crosstable" ? "crosstable" : "table";
-  const [round, setRound] = useState<string>(LATEST);
-  const afterRound = round === LATEST ? null : Number(round);
+  const { data: language = "lt" } = useLanguage();
+  const [afterRound, setAfterRound] = useState<number | null>(null);
+  const [showChange, setShowChange] = useState(false);
   const crosstable = useCrosstable(tournament.id, afterRound);
-
-  const closed = tournament.rounds.filter((r) => r.status === "closed").map((r) => r.number);
-  const lastClosed = closed.at(-1) ?? 0;
+  const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");
+  const changes = useMemo(
+    () =>
+      showChange && reports.data
+        ? new Map(reports.data.map((r) => [r.player, r.change]))
+        : undefined,
+    [showChange, reports.data],
+  );
   const players = useMemo(
     () => new Map(tournament.players.map((p) => [p.id, p])),
     [tournament.players],
@@ -76,26 +75,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-semibold text-2xl">{t("standings.title")}</h1>
         <div className="flex flex-wrap items-end gap-4">
-          {closed.length > 0 && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="standings-round">{t("standings.afterRound")}</Label>
-              <Select value={round} onValueChange={setRound}>
-                <SelectTrigger id="standings-round" className="w-60">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={LATEST}>
-                    {t("standings.latest", { number: lastClosed })}
-                  </SelectItem>
-                  {[...closed].reverse().map((n) => (
-                    <SelectItem key={n} value={String(n)}>
-                      {t("standings.roundOption", { number: n })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
           <ToggleGroup
             type="single"
             variant="outline"
@@ -125,13 +105,20 @@ function Standings({ tournament }: { tournament: Tournament }) {
       )}
       {crosstable.data && (
         <>
-          <p className="text-muted-foreground text-sm">
-            {counted === 0
-              ? t("standings.noneClosed")
-              : counted === 1
-                ? t("standings.countingOne")
-                : t("standings.counting", { number: counted })}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CountedRounds afterRound={counted} />
+            {view === "table" && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={showChange}
+                  onChange={(e) => setShowChange(e.target.checked)}
+                />
+                {t("ratings.showInStandings")}
+              </label>
+            )}
+          </div>
           {view === "table" ? (
             <StandingsTable
               crosstable={crosstable.data}
@@ -139,6 +126,8 @@ function Standings({ tournament }: { tournament: Tournament }) {
               tiebreaks={tournament.settings.tiebreaks}
               timeControl={tournament.settings.timeControl}
               withdrawn={forfeitWithdrawn}
+              ratingChanges={changes}
+              locale={INTL_LOCALE[language]}
             />
           ) : (
             <CrosstableGrid

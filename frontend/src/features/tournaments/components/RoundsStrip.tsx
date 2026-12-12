@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Swords, Trophy } from "lucide-react";
+import { Swords, TrendingUp, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -27,12 +27,20 @@ export function RoundsStrip({ tournament }: { tournament: Tournament }) {
         <h2 id="rounds-title" className="font-semibold text-lg">
           {t("rounds.title")}
         </h2>
-        <Button variant="outline" asChild>
-          <Link to={`/tournaments/${tournament.id}/standings`}>
-            <Trophy />
-            {t("standings.open")}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to={`/tournaments/${tournament.id}/standings`}>
+              <Trophy />
+              {t("standings.open")}
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={`/tournaments/${tournament.id}/ratings`}>
+              <TrendingUp />
+              {t("ratings.open")}
+            </Link>
+          </Button>
+        </div>
       </div>
       <ol className="flex flex-wrap gap-2">
         {numbers.map((number) => {

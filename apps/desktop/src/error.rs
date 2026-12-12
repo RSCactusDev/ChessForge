@@ -1,4 +1,4 @@
-use chessforge_domain::{PlayerError, SettingsError, TournamentError};
+use chessforge_domain::{InvalidKFactor, PlayerError, SettingsError, TournamentError};
 use chessforge_storage::StorageError;
 use serde::Serialize;
 
@@ -34,6 +34,14 @@ pub enum AppError {
     PlayerInUse,
     #[error("tournament not found")]
     TournamentNotFound,
+    #[error("K-factor must be 1 to 40")]
+    InvalidKFactor,
+}
+
+impl From<InvalidKFactor> for ErrorCode {
+    fn from(_: InvalidKFactor) -> Self {
+        ErrorCode::App(AppError::InvalidKFactor)
+    }
 }
 
 impl From<StorageError> for ErrorCode {
@@ -99,6 +107,7 @@ mod tests {
             r#""endBeforeStart""#
         );
         assert_eq!(json(TournamentError::NotDraft.into()), r#""notDraft""#);
+        assert_eq!(json(InvalidKFactor.into()), r#""invalidKFactor""#);
     }
 
     #[test]

@@ -46,6 +46,7 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   endBeforeStart: true,
   duplicateTiebreak: true,
   tournamentNotFound: true,
+  invalidKFactor: true,
 };
 
 /** Every error code a Tauri command can return. */

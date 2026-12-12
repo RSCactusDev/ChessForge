@@ -56,7 +56,8 @@
     "nameEmpty": "Įveskite pavadinimą.",
     "endBeforeStart": "Pabaigos data ankstesnė už pradžios.",
     "duplicateTiebreak": "Kiekvienas papildomas rodiklis gali būti tik kartą.",
-    "tournamentNotFound": "Šio turnyro nebėra."
+    "tournamentNotFound": "Šio turnyro nebėra.",
+    "invalidKFactor": "K koeficientas turi būti sveikas skaičius nuo 1 iki 40."
   },
   "common": {
     "save": "Išsaugoti",
@@ -377,5 +378,49 @@
       "white": "baltieji",
       "black": "juodieji"
     }
+  },
+  "ratings": {
+    "title": "Reitingo pokyčiai",
+    "open": "Reitingo pokyčiai",
+    "estimate": "Tai apytiksliai skaičiavimai. Oficialų pokytį FIDE apskaičiuoja už visą reitingo laikotarpį.",
+    "unconfirmed_one": "{{count}} žaidėjo K koeficientas dar nepatvirtintas. Patikrinkite jį žaidėjo FIDE profilyje.",
+    "unconfirmed_few": "{{count}} žaidėjų K koeficientai dar nepatvirtinti. Patikrinkite juos žaidėjų FIDE profiliuose.",
+    "unconfirmed_many": "{{count}} žaidėjų K koeficientų dar nepatvirtinta. Patikrinkite juos žaidėjų FIDE profiliuose.",
+    "allConfirmed": "Visi K koeficientai patvirtinti.",
+    "columns": {
+      "startNumber": "Nr.",
+      "name": "Vardas, pavardė",
+      "rating": "Reitingas",
+      "k": "K",
+      "games": "Partijos",
+      "score": "Taškai",
+      "expected": "Tikėtina",
+      "change": "Pokytis",
+      "performance": "Rezult.",
+      "details": "Išsamiau"
+    },
+    "standardRating": "klasikinis",
+    "standardRatingHint": "Šios laiko kontrolės reitingo nėra, todėl naudojamas klasikinis reitingas.",
+    "unrated": "Be reitingo",
+    "kConfirmed": "patvirtintas",
+    "kSuggested": "siūlomas",
+    "kCapped": "{{k}} pritaikius 700 ribą",
+    "setK": "Nustatyti {{name}} K = {{k}}",
+    "customK": "Kitas K žaidėjui {{name}}",
+    "useSuggested": "Naudoti siūlomą ({{k}})",
+    "kInvalid": "K turi būti sveikas skaičius nuo 1 iki 40.",
+    "showGames": "Rodyti {{name}} reitinguojamas partijas",
+    "hideGames": "Slėpti {{name}} reitinguojamas partijas",
+    "noGames": "Reitinguojamų partijų dar nėra.",
+    "gameColumns": {
+      "round": "Ratas",
+      "opponent": "Varžovas",
+      "opponentRating": "Reitingas",
+      "score": "Taškai",
+      "expected": "Tikėtina",
+      "change": "Pokytis"
+    },
+    "showInStandings": "Rodyti reitingo pokytį",
+    "changeColumn": "±Rtg"
   }
 }

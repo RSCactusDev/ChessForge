@@ -17,6 +17,7 @@ import type {
 import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { ratingFor } from "../lib";
+import { formatChange } from "../ratings";
 import { formatTiebreak } from "../standings";
 
 type Props = {
@@ -26,10 +27,21 @@ type Props = {
   timeControl: TimeControl;
   /** Players withdrawn with their remaining games forfeited (still ranked). */
   withdrawn: ReadonlySet<TournamentPlayerId>;
+  /** Rating change per player (`null` = unrated); the column shows only when given. */
+  ratingChanges?: ReadonlyMap<TournamentPlayerId, number | null>;
+  locale: string;
 };
 
 /** Ranking with points and tiebreaks in the tournament's order. */
-export function StandingsTable({ crosstable, players, tiebreaks, timeControl, withdrawn }: Props) {
+export function StandingsTable({
+  crosstable,
+  players,
+  tiebreaks,
+  timeControl,
+  withdrawn,
+  ratingChanges,
+  locale,
+}: Props) {
   const { t } = useTranslation();
   return (
     <Table>
@@ -48,11 +60,15 @@ export function StandingsTable({ crosstable, players, tiebreaks, timeControl, wi
               </abbr>
             </TableHead>
           ))}
+          {ratingChanges && (
+            <TableHead className="text-right">{t("ratings.changeColumn")}</TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {crosstable.rows.map(({ standing }) => {
           const p = players.get(standing.player);
+          const change = ratingChanges?.get(standing.player);
           return (
             <TableRow key={standing.player}>
               <TableCell className="text-right tabular-nums">
@@ -79,6 +95,11 @@ export function StandingsTable({ crosstable, players, tiebreaks, timeControl, wi
                   {formatTiebreak(score.value)}
                 </TableCell>
               ))}
+              {ratingChanges && (
+                <TableCell className="text-right tabular-nums">
+                  {change == null ? "—" : formatChange(change, locale)}
+                </TableCell>
+              )}
             </TableRow>
           );
         })}
