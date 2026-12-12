@@ -1,0 +1,342 @@
+import { Document, Page, Text, View } from "@react-pdf/renderer";
+import type {
+  CrossResult,
+  CrosstableSheet_Serialize as CrosstableSheet,
+  PairingsSheet_Serialize as PairingsSheet,
+  ResultSlip_Serialize as ResultSlip,
+  ResultSlips_Serialize as ResultSlips,
+  StandingsSheet_Serialize as StandingsSheet,
+} from "@/lib/bindings";
+import { formatPlace, formatPoints } from "@/lib/score";
+import { formatChange } from "../../ratings";
+import { NOTATION } from "../../results";
+import { formatTiebreak } from "../../standings";
+import { chunk, crosstableNeedsLandscape, SLIPS_PER_PAGE, showsResult } from "../lib";
+import { afterRoundTitle } from "../StandingsSheet";
+import type { PrintT } from "../usePrintT";
+import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
+import { s } from "./styles";
+
+const score = (points: number | null) => (points === null ? "" : formatPoints(points));
+const n = (value: number | null | undefined) =>
+  value === null || value === undefined ? "" : String(value);
+
+type Col = { width?: number; flex?: number; align?: "right" | "center" };
+const cell = (col: Col) => [
+  col.flex ? { flex: col.flex } : { width: col.width },
+  col.align === "right" ? s.right : col.align === "center" ? s.center : {},
+];
+
+export function PairingsPdf({
+  sheet,
+  withResults,
+  p,
+}: {
+  sheet: PairingsSheet;
+  withResults: boolean;
+  p: PrintT;
+}) {
+  const { t } = p;
+  const cols: [string, Col][] = [
+    [t("print.columns.board"), { width: 26, align: "right" }],
+    [t("print.columns.startNumber"), { width: 24, align: "right" }],
+    [t("print.columns.white"), { flex: 1 }],
+    [t("print.columns.rating"), { width: 32, align: "right" }],
+    [t("print.columns.points"), { width: 28, align: "right" }],
+    [t("print.columns.result"), { width: 62, align: "center" }],
+    [t("print.columns.points"), { width: 28, align: "right" }],
+    [t("print.columns.startNumber"), { width: 24, align: "right" }],
+    [t("print.columns.black"), { flex: 1 }],
+    [t("print.columns.rating"), { width: 32, align: "right" }],
+  ];
+  const title = t("print.roundOf", { number: sheet.round, count: sheet.roundCount });
+  return (
+    <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
+      <Page size="A4" style={s.page}>
+        <PdfHeader header={sheet.header} title={title} p={p} />
+        <View style={s.headRow} fixed>
+          {cols.map(([label, col], i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+            <Text key={i} style={[s.th, ...cell(col)]}>
+              {label}
+            </Text>
+          ))}
+        </View>
+        {sheet.boards.map((b) => {
+          const result = b.notPlayed
+            ? t("print.notPlayed")
+            : b.result !== null && showsResult(b, withResults)
+              ? NOTATION[b.result]
+              : "";
+          const values = [
+            String(b.board),
+            n(b.white.startNumber),
+            playerName(b.white),
+            n(b.white.rating),
+            score(b.whitePoints),
+            result,
+            score(b.blackPoints),
+            n(b.black.startNumber),
+            playerName(b.black),
+            n(b.black.rating),
+          ];
+          return (
+            <View key={b.board} style={s.row} wrap={false}>
+              {cols.map(([, col], i) => (
+                <Text
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+                  key={i}
+                  style={[s.td, ...cell(col), i === 5 ? s.bold : {}]}
+                >
+                  {values[i]}
+                </Text>
+              ))}
+            </View>
+          );
+        })}
+        {sheet.bye && (
+          <Text style={{ marginTop: 8 }}>
+            <Text style={s.bold}>{t("print.bye")}: </Text>
+            {`${n(sheet.bye.player.startNumber)}. ${playerName(sheet.bye.player)}`}
+            {sheet.bye.pointsBefore !== null ? ` (${formatPoints(sheet.bye.pointsBefore)})` : ""}
+            {` +${formatPoints(sheet.bye.byePoints)}`}
+          </Text>
+        )}
+        <PdfPageNumbers />
+      </Page>
+    </Document>
+  );
+}
+
+export function SlipsPdf({ sheet, p }: { sheet: ResultSlips; p: PrintT }) {
+  const { t } = p;
+  const pages = chunk(sheet.slips, SLIPS_PER_PAGE);
+  const title = `${t("print.slip.title")} · ${t("print.round", { number: sheet.round })}`;
+  return (
+    <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
+      {pages.length === 0 ? (
+        <Page size="A4" style={s.page}>
+          <Text>{t("print.noSlips")}</Text>
+        </Page>
+      ) : (
+        pages.map((slips) => (
+          <Page
+            key={slips[0]?.board}
+            size="A4"
+            style={[s.page, { padding: 20, flexDirection: "row", flexWrap: "wrap" }]}
+          >
+            {slips.map((slip) => (
+              <Slip key={slip.board} slip={slip} sheet={sheet} p={p} />
+            ))}
+          </Page>
+        ))
+      )}
+    </Document>
+  );
+}
+
+function Slip({ slip, sheet, p: { t } }: { slip: ResultSlip; sheet: ResultSlips; p: PrintT }) {
+  return (
+    <View
+      style={{
+        width: "50%",
+        height: "50%",
+        padding: 16,
+        borderWidth: 0.75,
+        borderStyle: "dashed",
+        borderColor: "#777",
+      }}
+    >
+      <Text style={{ fontSize: 8 }}>{sheet.header.name}</Text>
+      <Text style={{ fontSize: 12, fontWeight: 700, marginTop: 2 }}>
+        {`${t("print.slip.title")} · ${t("print.round", { number: sheet.round })} · ${t("print.slip.board", { board: slip.board })}`}
+      </Text>
+      <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.white")}</Text>
+      <Text
+        style={[s.bold, { fontSize: 11 }]}
+      >{`${n(slip.white.startNumber)}. ${playerName(slip.white)}`}</Text>
+      <Text style={{ fontSize: 8, marginTop: 8 }}>{t("print.slip.black")}</Text>
+      <Text
+        style={[s.bold, { fontSize: 11 }]}
+      >{`${n(slip.black.startNumber)}. ${playerName(slip.black)}`}</Text>
+      <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.result")}</Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 4 }}>
+        {["1-0", "½-½", "0-1"].map((r) => (
+          <Text key={r} style={{ fontSize: 16, fontWeight: 700 }}>
+            {r}
+          </Text>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", marginTop: "auto", gap: 20 }}>
+        {[t("print.slip.whiteSignature"), t("print.slip.blackSignature")].map((label) => (
+          <Text key={label} style={{ flex: 1, borderTopWidth: 0.75, paddingTop: 2, fontSize: 8 }}>
+            {label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function StandingsPdf({
+  sheet,
+  withRatingChange,
+  p,
+}: {
+  sheet: StandingsSheet;
+  withRatingChange: boolean;
+  p: PrintT;
+}) {
+  const { t, locale } = p;
+  const cols: [string, Col][] = [
+    [t("print.columns.place"), { width: 30, align: "right" }],
+    [t("print.columns.startNumber"), { width: 24, align: "right" }],
+    [t("print.columns.name"), { flex: 1 }],
+    [t("print.columns.rating"), { width: 32, align: "right" }],
+    [t("print.columns.points"), { width: 30, align: "right" }],
+    ...sheet.tiebreaks.map(
+      (tb) => [t(`standings.tiebreakShort.${tb}`), { width: 38, align: "right" }] as [string, Col],
+    ),
+    ...(withRatingChange
+      ? [[t("print.columns.ratingChange"), { width: 36, align: "right" }] as [string, Col]]
+      : []),
+  ];
+  const title = afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p);
+  return (
+    <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
+      <Page size="A4" style={s.page}>
+        <PdfHeader header={sheet.header} title={title} p={p} />
+        <View style={s.headRow} fixed>
+          {cols.map(([label, col], i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+            <Text key={i} style={[s.th, ...cell(col)]}>
+              {label}
+            </Text>
+          ))}
+        </View>
+        {sheet.lines.map((l) => {
+          const values = [
+            formatPlace(l.place, l.placeTo),
+            n(l.player.startNumber),
+            playerName(l.player) + (l.withdrawn ? ` (${t("print.withdrawn")})` : ""),
+            n(l.player.rating),
+            formatPoints(l.points),
+            ...l.tiebreaks.map(formatTiebreak),
+            ...(withRatingChange
+              ? [l.ratingChange === null ? "—" : formatChange(l.ratingChange, locale)]
+              : []),
+          ];
+          return (
+            <View key={l.player.id} style={s.row} wrap={false}>
+              {cols.map(([, col], i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+                <Text key={i} style={[s.td, ...cell(col), i === 4 ? s.bold : {}]}>
+                  {values[i]}
+                </Text>
+              ))}
+            </View>
+          );
+        })}
+        <Annulled players={sheet.annulled} p={p} />
+        <PdfPageNumbers />
+      </Page>
+    </Document>
+  );
+}
+
+function Annulled({ players, p: { t } }: { players: StandingsSheet["annulled"]; p: PrintT }) {
+  if (players.length === 0) return null;
+  return (
+    <View style={{ marginTop: 10 }} wrap={false}>
+      <Text style={s.bold}>{t("print.annulled")}</Text>
+      {players.map((player) => (
+        <Text key={player.id}>{`${n(player.startNumber)}. ${playerName(player)}`}</Text>
+      ))}
+    </View>
+  );
+}
+
+function crossSymbol(game: CrossResult): string {
+  if (game.forfeit) return game.points > 0 ? "+" : "-";
+  return formatPoints(game.points);
+}
+
+export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT }) {
+  const { t } = p;
+  const landscape = crosstableNeedsLandscape(sheet.lines.length, sheet.gamesPerPair);
+  const slot = 17;
+  const box = { borderWidth: 0.5, borderColor: "#999", width: slot, textAlign: "center" as const };
+  const title = afterRoundTitle("crosstable", sheet.afterRound, sheet.roundCount, p);
+  return (
+    <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
+      <Page
+        size="A4"
+        orientation={landscape ? "landscape" : "portrait"}
+        style={[s.page, { fontSize: 8.5 }]}
+      >
+        <PdfHeader header={sheet.header} title={title} p={p} />
+        <View style={s.headRow} fixed>
+          <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
+          <Text style={[s.th, s.right, { width: 22 }]}>{t("print.columns.startNumber")}</Text>
+          <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
+          <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
+          {sheet.lines.map((l, i) => (
+            <Text
+              key={l.player.id}
+              style={[s.th, s.center, { width: slot * sheet.gamesPerPair, paddingHorizontal: 0 }]}
+            >
+              {i + 1}
+            </Text>
+          ))}
+          <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.points")}</Text>
+          {sheet.tiebreaks.map((tb) => (
+            <Text key={tb} style={[s.th, s.right, { width: 32 }]}>
+              {t(`standings.tiebreakShort.${tb}`)}
+            </Text>
+          ))}
+        </View>
+        {sheet.lines.map((l, row) => (
+          <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
+            <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
+            <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
+            <Text style={[s.td, { flex: 1 }]}>
+              {`${row + 1}. ${playerName(l.player)}`}
+              {l.byes.length > 0
+                ? `  (${t("print.byeRounds", { rounds: l.byes.join(", ") })})`
+                : ""}
+            </Text>
+            <Text style={[s.td, s.right, { width: 30 }]}>{n(l.player.rating)}</Text>
+            {l.cells.map((slots, column) =>
+              slots.map((game, k) => (
+                <Text
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed slots per cycle
+                  key={`${column}-${k}`}
+                  style={[
+                    box,
+                    { paddingVertical: 2.5 },
+                    column === row
+                      ? { backgroundColor: "#888" }
+                      : game?.color === "black"
+                        ? { backgroundColor: "#ddd" }
+                        : {},
+                  ]}
+                >
+                  {column === row || !game ? "" : crossSymbol(game)}
+                </Text>
+              )),
+            )}
+            <Text style={[s.td, s.right, s.bold, { width: 28 }]}>{formatPoints(l.points)}</Text>
+            {l.tiebreaks.map((v, i) => (
+              <Text key={sheet.tiebreaks[i]} style={[s.td, s.right, { width: 32 }]}>
+                {formatTiebreak(v)}
+              </Text>
+            ))}
+          </View>
+        ))}
+        <Text style={s.note}>{t("print.legend")}</Text>
+        <Annulled players={sheet.annulled} p={p} />
+        <PdfPageNumbers />
+      </Page>
+    </Document>
+  );
+}

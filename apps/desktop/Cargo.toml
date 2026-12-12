@@ -24,6 +24,7 @@ tauri.workspace = true
 specta.workspace = true
 tauri-specta.workspace = true
 specta-typescript.workspace = true
+tauri-plugin-dialog.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

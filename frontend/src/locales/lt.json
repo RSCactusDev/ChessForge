@@ -61,7 +61,9 @@
     "duplicateTiebreak": "Kiekvienas papildomas rodiklis gali būti tik kartą.",
     "tournamentNotFound": "Šio turnyro nebėra.",
     "invalidKFactor": "K koeficientas turi būti sveikas skaičius nuo 1 iki 40.",
-    "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo."
+    "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo.",
+    "notPdfFile": "Galima išsaugoti tik .pdf failus.",
+    "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -517,6 +519,10 @@
       "whiteSignature": "Baltieji",
       "blackSignature": "Juodieji"
     },
-    "noSlips": "Šiame rate nėra žaidžiamų partijų."
+    "noSlips": "Šiame rate nėra žaidžiamų partijų.",
+    "savePdf": "Išsaugoti PDF",
+    "saving": "Saugoma…",
+    "saved": "Išsaugota: {{file}}",
+    "saveDialogTitle": "Išsaugoti PDF"
   }
 }

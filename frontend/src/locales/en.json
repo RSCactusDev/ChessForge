@@ -61,7 +61,9 @@
     "duplicateTiebreak": "Each tiebreak can be used once.",
     "tournamentNotFound": "This tournament no longer exists.",
     "invalidKFactor": "K-factor must be a whole number from 1 to 40.",
-    "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation."
+    "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation.",
+    "notPdfFile": "Only .pdf files can be saved.",
+    "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again."
   },
   "common": {
     "save": "Save",
@@ -503,6 +505,10 @@
       "whiteSignature": "White",
       "blackSignature": "Black"
     },
-    "noSlips": "No games to play in this round."
+    "noSlips": "No games to play in this round.",
+    "savePdf": "Save as PDF",
+    "saving": "Saving…",
+    "saved": "Saved: {{file}}",
+    "saveDialogTitle": "Save PDF"
   }
 }

@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main window. Keep this minimal.",
   "windows": ["main"],
-  "permissions": ["core:default", "core:webview:allow-print"]
+  "permissions": ["core:default", "core:webview:allow-print", "dialog:allow-save"]
 }

@@ -36,6 +36,10 @@ pub enum AppError {
     TournamentNotFound,
     #[error("K-factor must be 1 to 40")]
     InvalidKFactor,
+    #[error("only .pdf files can be saved")]
+    NotPdfFile,
+    #[error("the file could not be saved")]
+    FileNotSaved,
 }
 
 impl From<InvalidKFactor> for ErrorCode {

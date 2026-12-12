@@ -54,6 +54,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         print::print_result_slips,
         print::print_standings,
         print::print_crosstable,
+        print::save_pdf,
     ])
 }
 

@@ -89,6 +89,11 @@ export const commands = {
 	printStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound }, options),
 	/** `after_round`: `null` = after the last closed round. */
 	printCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CrosstableSheet_Serialize>("print_crosstable", { id, afterRound }, options),
+	/**
+	 * Writes a PDF made by the frontend to the path the arbiter chose in the save
+	 * dialog. Only `.pdf` paths are accepted.
+	 */
+	savePdf: (path: string, bytes: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("save_pdf", { path, bytes }, options),
 };
 
 /** Built-in Tauri events */
@@ -129,7 +134,7 @@ export const tauriEvents = {
 
 /* Types */
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "fileNotSaved";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;

@@ -48,6 +48,8 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   duplicateTiebreak: true,
   tournamentNotFound: true,
   invalidKFactor: true,
+  notPdfFile: true,
+  fileNotSaved: true,
 };
 
 /** Every error code a Tauri command can return. */
