@@ -9,6 +9,7 @@ mod language;
 mod lifecycle;
 mod pairing;
 mod player;
+mod rating;
 mod result;
 mod round;
 mod score;
@@ -27,6 +28,10 @@ pub use pairing::{
 };
 pub use player::{
     FideId, Player, PlayerDetails, PlayerError, PlayerId, PlayerInput, Rating, Ratings, Sex, Title,
+};
+pub use rating::{
+    InvalidKFactor, KFactor, RatedGame, RatingReport, expected_score, is_rated_pairing,
+    suggested_k_factor,
 };
 pub use result::{ByePoints, Color, GameResult, Outcome};
 pub use round::{Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment};

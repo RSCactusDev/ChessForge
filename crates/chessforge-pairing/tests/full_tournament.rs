@@ -37,6 +37,8 @@ fn tournament(
             details: PlayerDetails::new(PlayerInput {
                 surname: format!("Žaidėjas{n}"),
                 first_name: "Ąžuolas".into(),
+                // 1400–2399: every player gets the same suggested K (20).
+                standard_rating: Some(1400 + u16::try_from(n * 137 % 1000).unwrap()),
                 ..Default::default()
             })
             .unwrap(),
@@ -129,6 +131,20 @@ proptest! {
         prop_assert_eq!(t.status(), TournamentStatus::Finished);
         prop_assert_eq!(t.rounds().len(), usize::from(t.round_count()));
         prop_assert!(t.rounds().iter().all(|r| r.status() == RoundStatus::Closed));
+
+        // Standings rank everyone not annulled; annulled players are listed apart.
+        let standings = t.standings().unwrap();
+        prop_assert_eq!(standings.ranked.len() + standings.annulled.len(), usize::from(count));
+
+        // Same K for everyone and ratings under 2400: what one player gains in a game,
+        // the opponent loses, so the per-game changes add up to zero.
+        let reports = t.rating_reports().unwrap();
+        let total: i32 = reports
+            .iter()
+            .flat_map(|r| &r.games)
+            .map(|g| g.change.unwrap())
+            .sum();
+        prop_assert_eq!(total, 0);
 
         // Forfeit-withdrawn players lose every game from their withdrawal on,
         // except games that aren't played because the opponent's games are annulled.

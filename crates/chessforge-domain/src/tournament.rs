@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
+use crate::rating::KFactor;
 use crate::round::{Round, Withdrawal};
 use crate::seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 use crate::settings::TournamentSettings;
@@ -54,6 +55,8 @@ pub struct TournamentPlayer {
     pub sex: Option<Sex>,
     /// Set by [`Tournament::assign_start_numbers`]; cleared when the player list changes.
     pub start_number: Option<StartNumber>,
+    /// K-factor confirmed by the arbiter; `None` uses the app's suggestion.
+    pub k_factor: Option<KFactor>,
 }
 
 impl TournamentPlayer {
@@ -72,6 +75,7 @@ impl TournamentPlayer {
             birth_year: d.birth_year(),
             sex: d.sex(),
             start_number: None,
+            k_factor: None,
         }
     }
 }

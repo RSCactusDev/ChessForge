@@ -436,6 +436,7 @@ mod tests {
                 birth_year: None,
                 sex: None,
                 start_number: StartNumber::new(n),
+                k_factor: None,
             })
             .collect();
         if setup.reverse_player_list {

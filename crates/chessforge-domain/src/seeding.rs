@@ -124,6 +124,7 @@ mod tests {
             birth_year: None,
             sex: None,
             start_number: None,
+            k_factor: None,
         }
     }
 

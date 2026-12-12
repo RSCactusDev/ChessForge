@@ -26,6 +26,8 @@ struct FixturePlayer {
 
 /// A line of the chess-results final ranking.
 struct FixtureRanking {
+    /// TB4: performance rating.
+    performance: i32,
     start_number: u16,
     half_points: u32,
     /// TB1: Sonneborn-Berger, in quarter-points.
@@ -36,6 +38,8 @@ struct FixtureRanking {
 
 struct Fixture {
     players: Vec<FixturePlayer>,
+    /// (player, round, opponent, change in hundredths of a rating point).
+    rating_changes: Vec<(u16, u16, u16, i32)>,
     /// Best first.
     ranking: Vec<FixtureRanking>,
     /// Round → games as (white, black, result) in start numbers.
@@ -45,6 +49,7 @@ struct Fixture {
 fn parse() -> Fixture {
     let mut players = Vec::new();
     let mut ranking = Vec::new();
+    let mut rating_changes = Vec::new();
     let mut rounds = BTreeMap::new();
     for line in FIXTURE.lines() {
         if let Some(rest) = line.strip_prefix("player ") {
@@ -65,7 +70,17 @@ fn parse() -> Fixture {
                 half_points: quarters(f[2]) / 2,
                 sonneborn_berger: quarters(f[3]),
                 wins: f[4].parse().unwrap(),
+                performance: f[6].parse().unwrap(),
             });
+        } else if let Some(rest) = line.strip_prefix("rating-change ") {
+            let f: Vec<&str> = rest.split('|').map(str::trim).collect();
+            let change: String = f[3].chars().filter(|&c| c != '.').collect();
+            rating_changes.push((
+                f[0].parse().unwrap(),
+                f[1].parse().unwrap(),
+                f[2].parse().unwrap(),
+                change.parse().unwrap(),
+            ));
         } else if let Some(rest) = line.strip_prefix("round ") {
             let (number, games) = rest.split_once(':').unwrap();
             let games = games
@@ -87,6 +102,7 @@ fn parse() -> Fixture {
     }
     Fixture {
         players,
+        rating_changes,
         ranking,
         rounds,
     }
@@ -362,4 +378,41 @@ fn quarter(quarters: u32) -> String {
 
 fn half(half_points: u32) -> String {
     quarter(half_points * 2)
+}
+
+/// Rating changes against the chess-results player page (Sindarov, every game) and
+/// performance ratings against the final ranking's TB4 (every player).
+#[test]
+fn rating_changes_and_performance_match_chess_results() {
+    let f = parse();
+    let t = play_event(&f);
+    let reports = t.rating_reports().unwrap();
+    let report = |n: u16| {
+        reports
+            .iter()
+            .find(|r| r.player == TournamentPlayerId(i64::from(n)))
+            .unwrap()
+    };
+
+    let sindarov = report(1);
+    assert_eq!(sindarov.k_factor.map(|k| k.get()), Some(10));
+    let ours: Vec<(u16, u16, u16, i32)> = sindarov
+        .games
+        .iter()
+        .map(|g| {
+            let opponent = u16::try_from(g.opponent.0).unwrap();
+            (1, g.round, opponent, g.change.unwrap())
+        })
+        .collect();
+    assert_eq!(ours, f.rating_changes);
+    assert_eq!(sindarov.change, Some(31));
+
+    for ranking in &f.ranking {
+        assert_eq!(
+            report(ranking.start_number).performance,
+            Some(ranking.performance),
+            "performance of {}",
+            ranking.start_number
+        );
+    }
 }

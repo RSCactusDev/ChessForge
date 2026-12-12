@@ -164,20 +164,35 @@ Standings count closed rounds only, with corrections applied.
 
 ## 8. Rating changes
 
-- Calculated with the FIDE Rating Regulations, using the rating for the tournament's time control.
-- Per player: expected score, actual score, rating change (`K × (W − We)`), and
-  **tournament performance rating**.
-- **K-factor:** the app suggests K per FIDE rules (from age, rating and games-played history
-  where known); the arbiter confirms or overrides per player. The confirmed K is stored with the
-  tournament player.
-- Shown on screen and on the final standings printout (toggleable).
+Sources: FIDE Rating Regulations (Handbook B.02, effective 1 March 2024, amended 1 October 2025;
+https://handbook.fide.com/chapter/B022024) and FIDE Rapid and Blitz Rating Regulations
+(effective 1 March 2024, amended 1 December 2024; https://handbook.fide.com/chapter/B02RBRegulations2024).
+Shown as an **estimate**: FIDE calculates the official change over the whole rating period.
+
+- **Rating used:** the one for the tournament's time control. For rapid and blitz, a player with
+  no rapid/blitz rating but a standard rating is rated with the standard rating (R&B 7.2.1).
+- **Rated games:** played over the board between two rated players. Forfeits and byes aren't rated
+  (B.02 5.1). **Games against unrated players don't change a rated player's rating** (8.3.1).
+  Played games of a player withdrawn with "Annul" are still rated (5.1). Rapid/blitz: not rated if
+  the difference is 600 or more and one player is above 2600.
+- **Change:** Σ (score − expected) × K, rounded once at the end, 0.5 away from zero (8.3.2, 8.3.4).
+  Expected score from table 8.1.2. A difference over 400 counts as 400: in standard only for players
+  rated below 2650; in rapid and blitz for everyone.
+- **K-factor (decided 2026-12-12):** the app suggests K: 40 until the end of the year of the
+  18th birthday while under 2300, 10 at 2400 or above, otherwise 20. The arbiter confirms or
+  changes it (FIDE publishes each player's K on their profile; the app can't know about the
+  30-game rule or a rating that once reached 2400). The confirmed K is stored with the tournament
+  player. The 700 cap (K × games ≤ 700) is applied to this tournament's rated games.
+- **Shown** after every closed round, per player and per game (K × (score − expected)).
+- **Performance rating (decided 2026-12-12):** as chess-results calculates it: Ra = average rating
+  of rated opponents, rounded; p = score fraction, rounded to hundredths; performance = Ra + dp(p)
+  (dp from B.02 table 8.1.1). Matches chess-results for every player of the 2026 Candidates.
+- Reference data: `fixtures/candidates-2026/` (Sindarov's per-game changes, all performances).
 
 **Unrated players (decided, Q3):** the app does **not** calculate a rating or rating estimate
 for unrated players. FIDE builds an initial rating from games across several tournaments,
-so one tournament isn't enough to do it correctly. Unrated players are shown with "—" for rating change.
-They still get a performance rating if they played rated opponents.
-How rated players' games against unrated players count must follow the current FIDE Rating
-Regulations. Check the current regulations before implementing; don't code it from memory.
+so one tournament isn't enough to do it correctly. Unrated players are shown with "—" for rating
+change. They still get a performance rating if they played rated opponents.
 
 ## 9. Printouts
 
