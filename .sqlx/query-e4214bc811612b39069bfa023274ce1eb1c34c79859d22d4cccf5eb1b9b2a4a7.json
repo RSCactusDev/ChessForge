@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT tiebreak FROM tournament_tiebreaks WHERE tournament_id = ? ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "name": "tiebreak",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournament_tiebreaks",
+            "name": "tiebreak"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e4214bc811612b39069bfa023274ce1eb1c34c79859d22d4cccf5eb1b9b2a4a7"
+}

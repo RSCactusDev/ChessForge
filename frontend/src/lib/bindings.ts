@@ -19,6 +19,30 @@ export const commands = {
 	updatePlayer: (id: PlayerId, input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("update_player", { id, input }, options),
 	/** Deletes a player (refused while the player is in a tournament). */
 	deletePlayer: (id: PlayerId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_player", { id }, options),
+	/** All tournaments, newest first. */
+	listTournaments: (options?: InvokeOptions) => __TAURI_INVOKE<TournamentSummary_Serialize[]>("list_tournaments", undefined, options),
+	/** One tournament with its players. */
+	getTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("get_tournament", { id }, options),
+	/** Creates a draft tournament. */
+	createTournament: (input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("create_tournament", { input }, options),
+	/**
+	 * Changes a tournament's settings (after the start, only name, place, dates and
+	 * time-control text).
+	 */
+	updateTournamentSettings: (id: TournamentId, input: SettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("update_tournament_settings", { id, input }, options),
+	/** Deletes a tournament. Only drafts can be deleted. */
+	deleteTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_tournament", { id }, options),
+	/** Enters players from the shared list (Draft only), all or none. */
+	addTournamentPlayers: (id: TournamentId, playerIds: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("add_tournament_players", { id, playerIds }, options),
+	/** Removes a player from a draft tournament. */
+	removeTournamentPlayer: (id: TournamentId, player: TournamentPlayerId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("remove_tournament_player", { id, player }, options),
+	/**
+	 * Assigns start numbers: by rating, by random draw (the seed comes from the
+	 * frontend and is recorded) or as entered.
+	 */
+	assignStartNumbers: (id: TournamentId, request: SeedingRequest, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("assign_start_numbers", { id, request }, options),
+	/** Starts the tournament: the player list and fixed settings can't change after this. */
+	startTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Tournament_Serialize>("start_tournament", { id }, options),
 };
 
 /** Built-in Tauri events */
@@ -58,14 +82,104 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  Errors from the app itself and storage. */
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound";
+
 /**
- *  Error codes sent to the frontend. Never user-facing text:
- *  the frontend translates each code via its `errors.<code>` i18n key.
+ *  Points a player gets for a bye (sitting out a round when the player count is odd).
+ *  Set per tournament.
  */
-export type ErrorCode = "database" | "invalidStoredData" | "surnameEmpty" | "firstNameEmpty" | "textTooLong" | "invalidFideId" | "invalidRating" | "invalidBirthYear" | "duplicateFideId" | "playerNotFound" | "playerInUse";
+export type ByePoints = "zero" | "half" | "one";
+
+/**  A change to a result in a closed round. */
+export type Correction = {
+	/**  1-based board number in the round. */
+	board: number,
+	previous: GameResult,
+	corrected: GameResult,
+	reason: string,
+	at: UtcTimestamp,
+};
+
+/**
+ *  A calendar date without time or time zone (e.g. a tournament's start date).
+ *  Serialized as `YYYY-MM-DD`. Display formatting is done by the frontend with `Intl`.
+ */
+export type Date = string;
+
+/**  Round order in a double round-robin. Ignored for single round-robin. */
+export type DoubleRoundRobinOrder = 
+/**
+ *  FIDE's recommendation (C.05 Annex 1): the last two rounds of the first cycle
+ *  are swapped "to avoid three consecutive games with the same colour".
+ */
+"fideRecommended" | 
+/**
+ *  The Berger table as printed, twice. Used by many events (e.g. the 2026
+ *  Candidates), but some players get three same colors in a row.
+ */
+"plainBerger";
+
+/**
+ *  Error codes sent to the frontend. Never user-facing text: the frontend translates
+ *  each code via its `errors.<code>` i18n key. Serialized as the bare code string
+ *  (e.g. `"notDraft"`), whichever group it comes from.
+ */
+export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError;
 
 /**  FIDE ID: a positive number of at most 9 digits. */
 export type FideId = number;
+
+/**  A game in a round. Its board number is its position in the round (1-based). */
+export type Game = Game_Serialize | Game_Deserialize;
+
+/**
+ *  The result of a game between two players.
+ * 
+ *  A bye is not a game result: it's a player without an opponent in a round,
+ *  scored with the tournament's [`ByePoints`].
+ */
+export type GameResult = 
+/**  `1-0` */
+"whiteWin" | 
+/**  `½-½` */
+"draw" | 
+/**  `0-1` */
+"blackWin" | 
+/**  `+/-` — Black didn't play; White wins by forfeit. */
+"whiteForfeitWin" | 
+/**  `-/+` — White didn't play; Black wins by forfeit. */
+"blackForfeitWin" | 
+/**  `-/-` — neither player played; both lose. */
+"doubleForfeit";
+
+/**  A game in a round. Its board number is its position in the round (1-based). */
+export type Game_Deserialize = {
+	white: TournamentPlayerId,
+	black: TournamentPlayerId,
+	/**
+	 *  The result as entered when the round was open. After closing it never changes;
+	 *  see [`Round::result`] for the result with corrections applied.
+	 */
+	result?: GameResult | null,
+};
+
+/**  A game in a round. Its board number is its position in the round (1-based). */
+export type Game_Serialize = {
+	white: TournamentPlayerId,
+	black: TournamentPlayerId,
+	/**
+	 *  The result as entered when the round was open. After closing it never changes;
+	 *  see [`Round::result`] for the result with corrections applied.
+	 */
+	result: GameResult | null,
+};
+
+/**
+ *  A K-factor (the multiplier for a rating change). FIDE uses 40, 20 and 10, and lower
+ *  values when the 700 cap applies.
+ */
+export type KFactor = number;
 
 /**  A language the app's UI and printouts can be shown in. */
 export type Language = 
@@ -73,6 +187,13 @@ export type Language =
 "lt" | 
 /**  English. */
 "en";
+
+/**  How pairings are made. Swiss will be added here later. */
+export type PairingSystem = 
+/**  Everyone plays everyone once. */
+"singleRoundRobin" | 
+/**  Everyone plays everyone twice, once with each color. */
+"doubleRoundRobin";
 
 /**  A player in the shared player database. */
 export type Player = Player_Serialize | Player_Deserialize;
@@ -103,6 +224,9 @@ export type PlayerDetails_Serialize = {
 	birthYear: number | null,
 	sex: Sex | null,
 };
+
+/**  Why player details were rejected. Sent to the frontend as a code. */
+export type PlayerError = "surnameEmpty" | "firstNameEmpty" | "textTooLong" | "invalidFideId" | "invalidRating" | "invalidBirthYear";
 
 /**  ID of a player in the shared player database. Assigned by storage. */
 export type PlayerId = number;
@@ -175,10 +299,323 @@ export type Ratings_Serialize = {
 	blitz: Rating | null,
 };
 
+/**  One round of a tournament. */
+export type Round = Round_Serialize | Round_Deserialize;
+
+export type RoundStatus = 
+/**  Paired but not published: board order and colors can still be changed. */
+"pending" | 
+/**  Published: results are being entered. */
+"published" | 
+/**  Closed: results are final. Changes only through corrections. */
+"closed";
+
+/**  One round of a tournament. */
+export type Round_Deserialize = {
+	number: number,
+	status: RoundStatus,
+	games: Game_Deserialize[],
+	bye?: TournamentPlayerId | null,
+	/**  In the order they were made. */
+	corrections: Correction[],
+};
+
+/**  One round of a tournament. */
+export type Round_Serialize = {
+	number: number,
+	status: RoundStatus,
+	games: Game_Serialize[],
+	bye: TournamentPlayerId | null,
+	/**  In the order they were made. */
+	corrections: Correction[],
+};
+
+/**  A player with their start number, as input to pairing. */
+export type SeededPlayer = {
+	id: TournamentPlayerId,
+	startNumber: StartNumber,
+};
+
+/**  How start numbers were assigned. Kept with the tournament so the draw can be checked later. */
+export type Seeding = 
+/**  Highest rating first. */
+{ method: "byRating" } | 
+/**  Drawn by the app. The same seed and the same players always give the same draw. */
+{ method: "random"; seed: number } | 
+/**  Entered by the arbiter (e.g. after drawing lots at the venue). */
+{ method: "manual" };
+
+/**  What the arbiter asked for. */
+export type SeedingRequest = { method: "byRating" } | 
+/**  The seed comes from the caller: the domain has no randomness of its own. */
+{ method: "random"; seed: number } | { method: "manual"; numbers: SeededPlayer[] };
+
+/**  Why tournament settings were rejected. Sent to the frontend as a code. */
+export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak";
+
+/**  Unvalidated tournament settings, as entered in a form. */
+export type SettingsInput = SettingsInput_Serialize | SettingsInput_Deserialize;
+
+/**  Unvalidated tournament settings, as entered in a form. */
+export type SettingsInput_Deserialize = {
+	name: string,
+	place?: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	/**  Free text for printouts, e.g. "90 min + 30 s/move". */
+	timeControlText?: string | null,
+	pairingSystem: PairingSystem,
+	/**  Only used for double round-robin. Defaults to the FIDE recommendation. */
+	doubleRoundRobinOrder?: DoubleRoundRobinOrder,
+	byePoints: ByePoints,
+	tiebreaks: Tiebreak[],
+};
+
+/**  Unvalidated tournament settings, as entered in a form. */
+export type SettingsInput_Serialize = {
+	name: string,
+	place: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	/**  Free text for printouts, e.g. "90 min + 30 s/move". */
+	timeControlText: string | null,
+	pairingSystem: PairingSystem,
+	/**  Only used for double round-robin. Defaults to the FIDE recommendation. */
+	doubleRoundRobinOrder: DoubleRoundRobinOrder,
+	byePoints: ByePoints,
+	tiebreaks: Tiebreak[],
+};
+
 export type Sex = "male" | "female";
+
+/**  A player's start number (1-based). In round-robin it picks their row in the Berger table. */
+export type StartNumber = number;
+
+/**
+ *  A tiebreak (FIDE Tiebreak Regulations, Handbook C.07, version of 1 March 2026).
+ *  Calculated in [`crate::Standings`].
+ */
+export type Tiebreak = 
+/**  DE (Art. 6): points scored against the other tied players. */
+"directEncounter" | 
+/**  SB (9.1): for each game, the opponent's score times the points scored against them. */
+"sonnebornBerger" | 
+/**  WIN (7.1): rounds won with or without playing (forfeit wins and 1-point byes count). */
+"wins" | 
+/**  WON (7.2): games won over the board. */
+"gamesWon" | 
+/**  KS (9.2): points scored against players with at least 50% of the maximum score. */
+"koya";
+
+/**  Tiebreaks in the order they're applied. No tiebreak appears twice; may be empty. */
+export type TiebreakOrder = Tiebreak[];
+
+/**  Time-control category. Selects which FIDE rating the tournament uses. */
+export type TimeControl = "standard" | "rapid" | "blitz";
 
 /**  FIDE titles. */
 export type Title = "GM" | "IM" | "FM" | "CM" | "WGM" | "WIM" | "WFM" | "WCM";
+
+/**
+ *  A tournament: settings, status and the list of players.
+ *  Fields are private so the rules below can't be bypassed.
+ */
+export type Tournament = Tournament_Serialize | Tournament_Deserialize;
+
+/**  Why a tournament change was rejected. Sent to the frontend as a code. */
+export type TournamentError = "notDraft" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
+/**  An internal error (storage gave two entries the same ID), not a user mistake. */
+"duplicateTournamentPlayerId" | 
+/**  An internal error (stored start numbers don't add up), not a user mistake. */
+"inconsistentStartNumbers" | 
+/**  An internal error (stored rounds aren't numbered 1, 2, 3…), not a user mistake. */
+"inconsistentRounds" | "notSeeded" | "tooFewPlayers" | "notStarted" | "previousRoundNotClosed" | "allRoundsPaired" | "invalidPairings" | "roundNotFound" | "boardNotFound" | "roundAlreadyPublished" | "roundNotOpenForResults" | "roundClosed" | "roundNotClosed" | "missingResults" | "resultSetByWithdrawal" | "correctionReasonEmpty" | "correctionReasonTooLong" | "correctionUnchanged" | "noResultToCorrect" | "alreadyWithdrawn";
+
+/**  ID of a tournament. Assigned by storage. */
+export type TournamentId = number;
+
+/**
+ *  A player as entered in one tournament: a snapshot of their details when added.
+ *  Later edits to the shared player don't change it.
+ */
+export type TournamentPlayer = TournamentPlayer_Serialize | TournamentPlayer_Deserialize;
+
+/**
+ *  ID of a player's entry in one tournament. Assigned by storage.
+ * 
+ *  Games and standings refer to this, not to [`PlayerId`]. That keeps tournament data
+ *  independent of later edits in the shared player database, and leaves room for
+ *  other kinds of participants (teams) later.
+ */
+export type TournamentPlayerId = number;
+
+/**
+ *  A player as entered in one tournament: a snapshot of their details when added.
+ *  Later edits to the shared player don't change it.
+ */
+export type TournamentPlayer_Deserialize = {
+	id: TournamentPlayerId,
+	playerId: PlayerId,
+	surname: string,
+	firstName: string,
+	fideId?: FideId | null,
+	/**  All three ratings, so changing the time control in Draft needs no new snapshot. */
+	ratings: Ratings_Deserialize,
+	title?: Title | null,
+	club?: string | null,
+	birthYear?: number | null,
+	sex?: Sex | null,
+	/**  Set by [`Tournament::assign_start_numbers`]; cleared when the player list changes. */
+	startNumber?: StartNumber | null,
+	/**  K-factor confirmed by the arbiter; `None` uses the app's suggestion. */
+	kFactor?: KFactor | null,
+};
+
+/**
+ *  A player as entered in one tournament: a snapshot of their details when added.
+ *  Later edits to the shared player don't change it.
+ */
+export type TournamentPlayer_Serialize = {
+	id: TournamentPlayerId,
+	playerId: PlayerId,
+	surname: string,
+	firstName: string,
+	fideId: FideId | null,
+	/**  All three ratings, so changing the time control in Draft needs no new snapshot. */
+	ratings: Ratings_Serialize,
+	title: Title | null,
+	club: string | null,
+	birthYear: number | null,
+	sex: Sex | null,
+	/**  Set by [`Tournament::assign_start_numbers`]; cleared when the player list changes. */
+	startNumber: StartNumber | null,
+	/**  K-factor confirmed by the arbiter; `None` uses the app's suggestion. */
+	kFactor: KFactor | null,
+};
+
+/**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
+export type TournamentSettings = TournamentSettings_Serialize | TournamentSettings_Deserialize;
+
+/**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
+export type TournamentSettings_Deserialize = {
+	name: string,
+	place?: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	timeControlText?: string | null,
+	pairingSystem: PairingSystem,
+	doubleRoundRobinOrder: DoubleRoundRobinOrder,
+	byePoints: ByePoints,
+	tiebreaks: TiebreakOrder,
+};
+
+/**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
+export type TournamentSettings_Serialize = {
+	name: string,
+	place: string | null,
+	startDate: Date,
+	endDate: Date,
+	timeControl: TimeControl,
+	timeControlText: string | null,
+	pairingSystem: PairingSystem,
+	doubleRoundRobinOrder: DoubleRoundRobinOrder,
+	byePoints: ByePoints,
+	tiebreaks: TiebreakOrder,
+};
+
+export type TournamentStatus = 
+/**  Settings and players can be changed. */
+"draft" | 
+/**  Pairings exist; the player list is fixed. */
+"started" | 
+/**  All rounds closed. */
+"finished";
+
+/**  A tournament as shown in the tournament list. */
+export type TournamentSummary = TournamentSummary_Serialize | TournamentSummary_Deserialize;
+
+/**  A tournament as shown in the tournament list. */
+export type TournamentSummary_Deserialize = {
+	id: TournamentId,
+	name: string,
+	place?: string | null,
+	startDate: Date,
+	endDate: Date,
+	status: TournamentStatus,
+	playerCount: number,
+};
+
+/**  A tournament as shown in the tournament list. */
+export type TournamentSummary_Serialize = {
+	id: TournamentId,
+	name: string,
+	place: string | null,
+	startDate: Date,
+	endDate: Date,
+	status: TournamentStatus,
+	playerCount: number,
+};
+
+/**
+ *  A tournament: settings, status and the list of players.
+ *  Fields are private so the rules below can't be bypassed.
+ */
+export type Tournament_Deserialize = {
+	id: TournamentId,
+	settings: TournamentSettings_Deserialize,
+	status: TournamentStatus,
+	players: TournamentPlayer_Deserialize[],
+	/**  How the current start numbers were assigned; `None` if they aren't assigned. */
+	seeding?: Seeding | null,
+	/**  Rounds paired so far, in order (round 1 first). */
+	rounds: Round_Deserialize[],
+	withdrawals: Withdrawal[],
+};
+
+/**
+ *  A tournament: settings, status and the list of players.
+ *  Fields are private so the rules below can't be bypassed.
+ */
+export type Tournament_Serialize = {
+	id: TournamentId,
+	settings: TournamentSettings_Serialize,
+	status: TournamentStatus,
+	players: TournamentPlayer_Serialize[],
+	/**  How the current start numbers were assigned; `None` if they aren't assigned. */
+	seeding: Seeding | null,
+	/**  Rounds paired so far, in order (round 1 first). */
+	rounds: Round_Serialize[],
+	withdrawals: Withdrawal[],
+};
+
+/**
+ *  A moment in UTC, as ISO 8601 text: `YYYY-MM-DDTHH:MM:SS[.fraction]Z`.
+ * 
+ *  The domain never reads the clock: the caller passes timestamps in.
+ *  Kept as text so it round-trips exactly through storage.
+ */
+export type UtcTimestamp = string;
+
+/**  A player who left the tournament. */
+export type Withdrawal = {
+	player: TournamentPlayerId,
+	treatment: WithdrawalTreatment,
+	/**  The first round the player doesn't play. */
+	fromRound: number,
+};
+
+/**  What happens to a withdrawn player's games. The arbiter decides per case. */
+export type WithdrawalTreatment = 
+/**
+ *  All the player's games are left out of standings and tiebreaks
+ *  (played games stay on record). Their remaining games aren't played.
+ */
+"annul" | 
+/**  Played games stand; every remaining game is lost by forfeit. */
+"forfeitRemaining";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

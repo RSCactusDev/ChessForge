@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE tournaments\n        SET name = ?2, place = ?3, start_date = ?4, end_date = ?5, time_control = ?6,\n            time_control_text = ?7, pairing_system = ?8, double_round_robin_order = ?9,\n            bye_points = ?10, status = ?11, seeding_method = ?12, seeding_seed = ?13,\n            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n        WHERE id = ?1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 13
+    },
+    "nullable": []
+  },
+  "hash": "81724e6a397842b0cc6eab7a36f807bd601949abf9631f4c7f87c469e661aea8"
+}

@@ -1,7 +1,8 @@
 //! The shared player database.
 
-use chessforge_domain::{Player, PlayerDetails, PlayerId, PlayerInput, Sex, Title};
+use chessforge_domain::{Player, PlayerDetails, PlayerId, PlayerInput};
 
+use crate::codes::{sex_code, sex_from_code, title_code, title_from_code};
 use crate::{Storage, StorageError};
 
 /// A row of the `players` table.
@@ -55,54 +56,15 @@ impl PlayerRow {
     }
 }
 
-fn title_code(title: Title) -> &'static str {
-    match title {
-        Title::GM => "GM",
-        Title::IM => "IM",
-        Title::FM => "FM",
-        Title::CM => "CM",
-        Title::WGM => "WGM",
-        Title::WIM => "WIM",
-        Title::WFM => "WFM",
-        Title::WCM => "WCM",
-    }
-}
-
-fn title_from_code(code: &str) -> Option<Title> {
-    [
-        Title::GM,
-        Title::IM,
-        Title::FM,
-        Title::CM,
-        Title::WGM,
-        Title::WIM,
-        Title::WFM,
-        Title::WCM,
-    ]
-    .into_iter()
-    .find(|&t| title_code(t) == code)
-}
-
-fn sex_code(sex: Sex) -> &'static str {
-    match sex {
-        Sex::Male => "male",
-        Sex::Female => "female",
-    }
-}
-
-fn sex_from_code(code: &str) -> Option<Sex> {
-    [Sex::Male, Sex::Female]
-        .into_iter()
-        .find(|&s| sex_code(s) == code)
-}
-
 /// Turns constraint violations into the errors the frontend understands.
 fn write_error(err: sqlx::Error) -> StorageError {
     if let Some(db) = err.as_database_error() {
         if db.is_unique_violation() {
             return StorageError::DuplicateFideId;
         }
-        if db.is_foreign_key_violation() {
+        // `ON DELETE RESTRICT` fails with SQLITE_CONSTRAINT_TRIGGER (1811), not the
+        // foreign-key code sqlx checks for, so match the message too.
+        if db.is_foreign_key_violation() || db.message().contains("FOREIGN KEY constraint failed") {
             return StorageError::PlayerInUse;
         }
     }
@@ -268,7 +230,7 @@ impl Storage {
 
 #[cfg(test)]
 mod tests {
-    use chessforge_domain::PlayerInput;
+    use chessforge_domain::{PlayerInput, Sex, Title};
 
     use super::*;
 

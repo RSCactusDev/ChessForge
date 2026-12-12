@@ -12,27 +12,56 @@
     "ltFull": "Lietuvių",
     "enFull": "English"
   },
-  "home": {
-    "title": "Turnyrai",
-    "empty": "Turnyrų dar nėra."
-  },
   "errors": {
     "database": "Nepavyko pasiekti duomenų bazės.",
     "invalidStoredData": "Išsaugoti duomenys sugadinti.",
     "unknown": "Įvyko nenumatyta klaida.",
     "surnameEmpty": "Įveskite pavardę.",
     "firstNameEmpty": "Įveskite vardą.",
-    "textTooLong": "Per ilgas tekstas (daugiausia 100 simbolių).",
+    "textTooLong": "Per ilgas tekstas.",
     "invalidFideId": "FIDE ID – skaičius nuo 1 iki 999999999.",
     "invalidRating": "Reitingas – skaičius nuo 1 iki 3500.",
     "invalidBirthYear": "Gimimo metai turi būti nuo 1900 iki 2100.",
     "duplicateFideId": "Žaidėjas su šiuo FIDE ID jau yra.",
     "playerNotFound": "Šio žaidėjo nebėra.",
-    "playerInUse": "Žaidėjas dalyvauja turnyre, todėl jo ištrinti negalima."
+    "playerInUse": "Žaidėjas dalyvauja turnyre, todėl jo ištrinti negalima.",
+    "notDraft": "Galima tik iki turnyro pradžios.",
+    "settingsFixedAfterStart": "Po pradžios laiko kontrolės, sistemos, ratų tvarkos, taškų už laisvą ratą ir papildomų rodiklių keisti negalima.",
+    "playerAlreadyEntered": "Šis žaidėjas jau yra turnyre.",
+    "playerNotInTournament": "Šio žaidėjo turnyre nėra.",
+    "noPlayers": "Pirmiausia pridėkite žaidėjų.",
+    "invalidStartNumbers": "Starto numeriai turi būti nuo 1 iki n, kiekvienas po kartą.",
+    "duplicateTournamentPlayerId": "Išsaugoti turnyro duomenys sugadinti.",
+    "inconsistentStartNumbers": "Išsaugoti starto numeriai sugadinti.",
+    "inconsistentRounds": "Išsaugoti ratai sugadinti.",
+    "notSeeded": "Pirmiausia priskirkite starto numerius.",
+    "tooFewPlayers": "Reikia bent 2 žaidėjų.",
+    "notStarted": "Turnyras dar neprasidėjo.",
+    "previousRoundNotClosed": "Pirmiausia uždarykite ankstesnį ratą.",
+    "allRoundsPaired": "Visi ratai jau suporuoti.",
+    "invalidPairings": "Šis poravimas pažeidžia turnyro taisyklę.",
+    "roundNotFound": "Ratas nerastas.",
+    "boardNotFound": "Lenta nerasta.",
+    "roundAlreadyPublished": "Šis ratas jau paskelbtas.",
+    "roundNotOpenForResults": "Šio rato rezultatų dar negalima įvesti.",
+    "roundClosed": "Ratas uždarytas – įveskite pataisymą.",
+    "roundNotClosed": "Ratas neuždarytas.",
+    "missingResults": "Kai kurių partijų rezultatų dar nėra.",
+    "resultSetByWithdrawal": "Šį rezultatą lėmė pasitraukimas.",
+    "correctionReasonEmpty": "Įrašykite pataisymo priežastį.",
+    "correctionReasonTooLong": "Priežastis per ilga.",
+    "correctionUnchanged": "Pataisytas rezultatas sutampa su esamu.",
+    "noResultToCorrect": "Šios partijos rezultato nėra ką taisyti.",
+    "alreadyWithdrawn": "Žaidėjas jau pasitraukė.",
+    "nameEmpty": "Įveskite pavadinimą.",
+    "endBeforeStart": "Pabaigos data ankstesnė už pradžios.",
+    "duplicateTiebreak": "Kiekvienas papildomas rodiklis gali būti tik kartą.",
+    "tournamentNotFound": "Šio turnyro nebėra."
   },
   "common": {
     "save": "Išsaugoti",
-    "cancel": "Atšaukti"
+    "cancel": "Atšaukti",
+    "close": "Uždaryti"
   },
   "nav": {
     "label": "Pagrindinis meniu",
@@ -88,6 +117,136 @@
       "title": "Ištrinti žaidėją?",
       "description": "{{name}} bus pašalintas iš žaidėjų sąrašo. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti"
+    }
+  },
+  "tournaments": {
+    "title": "Turnyrai",
+    "new": "Naujas turnyras",
+    "empty": "Turnyrų dar nėra. Sukurkite pirmąjį.",
+    "playerCount_one": "{{count}} žaidėjas",
+    "playerCount_few": "{{count}} žaidėjai",
+    "playerCount_many": "{{count}} žaidėjų",
+    "status": {
+      "draft": "Juodraštis",
+      "started": "Vyksta",
+      "finished": "Baigtas"
+    },
+    "columns": {
+      "name": "Pavadinimas",
+      "dates": "Datos",
+      "place": "Vieta",
+      "players": "Žaidėjai",
+      "status": "Būsena"
+    },
+    "timeControl": {
+      "standard": "Klasikinė",
+      "rapid": "Greitoji",
+      "blitz": "Žaibo"
+    },
+    "pairingSystem": {
+      "singleRoundRobin": "Ratų sistema",
+      "doubleRoundRobin": "Dviguba ratų sistema"
+    },
+    "roundOrder": {
+      "fideRecommended": "FIDE rekomenduojama (sukeisti du paskutiniai pirmojo ciklo ratai)",
+      "plainBerger": "Bergerio lentelės be pakeitimų"
+    },
+    "byePoints": {
+      "zero": "0",
+      "half": "½",
+      "one": "1"
+    },
+    "tiebreak": {
+      "directEncounter": "Tarpusavio susitikimas",
+      "sonnebornBerger": "Sonneborno-Bergerio koeficientas",
+      "wins": "Pergalių skaičius",
+      "gamesWon": "Laimėtos partijos prie lentos",
+      "koya": "Koya sistema"
+    },
+    "form": {
+      "newTitle": "Naujas turnyras",
+      "editTitle": "Turnyro nustatymai",
+      "description": "Juos galima keisti, kol turnyras neprasidėjo.",
+      "descriptionStarted": "Turnyras prasidėjo: keisti galima tik pavadinimą, vietą, datas ir laiko kontrolės aprašą.",
+      "name": "Pavadinimas",
+      "place": "Vieta",
+      "startDate": "Pradžios data",
+      "endDate": "Pabaigos data",
+      "timeControl": "Laiko kontrolė",
+      "timeControlText": "Laiko kontrolė spaudiniams",
+      "timeControlTextPlaceholder": "pvz., 90 min + 30 s/ėjimui",
+      "pairingSystem": "Sistema",
+      "roundOrder": "Ratų tvarka",
+      "byePoints": "Taškai už laisvą ratą",
+      "tiebreaks": "Papildomi rodikliai iš eilės",
+      "addTiebreak": "Pridėti rodiklį",
+      "resetTiebreaks": "Numatyta tvarka",
+      "noTiebreaks": "Papildomų rodiklių nėra: surinkę po lygiai dalijasi vietą.",
+      "moveUp": "Perkelti „{{name}}“ aukščiau",
+      "moveDown": "Perkelti „{{name}}“ žemiau",
+      "remove": "Pašalinti „{{name}}“",
+      "dateRequired": "Pasirinkite datą.",
+      "create": "Sukurti"
+    },
+    "page": {
+      "back": "Visi turnyrai",
+      "settings": "Nustatymai",
+      "delete": "Ištrinti",
+      "notFound": "Turnyras nerastas."
+    },
+    "deleteDialog": {
+      "title": "Ištrinti turnyrą?",
+      "description": "Turnyras „{{name}}“ ir jo žaidėjų sąrašas bus ištrinti. To atšaukti negalima.",
+      "confirm": "Ištrinti"
+    },
+    "entries": {
+      "title": "Žaidėjai",
+      "add": "Pridėti žaidėjų",
+      "remove": "Pašalinti {{name}} iš turnyro",
+      "empty": "Žaidėjų dar nėra. Pridėkite juos iš žaidėjų sąrašo.",
+      "locked": "Po pradžios žaidėjų sąrašo keisti negalima.",
+      "columns": {
+        "startNumber": "Nr.",
+        "name": "Vardas, pavardė",
+        "title": "Titulas",
+        "rating": "Reitingas",
+        "club": "Klubas",
+        "actions": "Veiksmai"
+      }
+    },
+    "picker": {
+      "title": "Pridėti žaidėjų",
+      "description": "Pasirinkite žaidėjus iš bendro žaidėjų sąrašo.",
+      "search": "Ieškoti pagal vardą, FIDE ID ar klubą",
+      "noPlayers": "Žaidėjų sąrašas tuščias. Pirmiausia pridėkite žaidėjų puslapyje „Žaidėjai“.",
+      "allEntered": "Visi sąrašo žaidėjai jau yra šiame turnyre.",
+      "noMatches": "Paieškos atitinkančių žaidėjų nėra.",
+      "select": "Pasirinkti {{name}}",
+      "add_one": "Pridėti {{count}} žaidėją",
+      "add_few": "Pridėti {{count}} žaidėjus",
+      "add_many": "Pridėti {{count}} žaidėjų"
+    },
+    "seeding": {
+      "title": "Starto numeriai",
+      "notAssigned": "Dar nepriskirti.",
+      "byRating": "Pagal reitingą",
+      "random": "Burtų keliu",
+      "manual": "Įvesti rankiniu būdu",
+      "doneByRating": "Priskirti pagal reitingą (aukščiausias pirmas).",
+      "doneRandom": "Ištraukti burtų keliu. Burtų numeris: {{seed}}",
+      "doneManual": "Įvesti rankiniu būdu.",
+      "manualHint": "Įrašykite kiekvieno žaidėjo numerį nuo 1 iki {{count}}.",
+      "saveManual": "Išsaugoti numerius",
+      "cancelManual": "Atšaukti",
+      "invalidNumbers": "Kiekvienas numeris nuo 1 iki {{count}} turi būti panaudotas lygiai vieną kartą.",
+      "numberFor": "{{name}} starto numeris"
+    },
+    "start": {
+      "button": "Pradėti turnyrą",
+      "needsSeeding": "Norėdami pradėti turnyrą, priskirkite starto numerius.",
+      "dialogTitle": "Pradėti turnyrą?",
+      "dialogDescription": "Žaidėjų sąrašas, starto numeriai, laiko kontrolė, sistema, ratų tvarka, taškai už laisvą ratą ir papildomi rodikliai bus užfiksuoti. To atšaukti negalima.",
+      "confirm": "Pradėti"
     }
   }
 }

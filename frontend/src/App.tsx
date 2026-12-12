@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { createHashRouter, RouterProvider } from "react-router";
+import { createHashRouter, Navigate, RouterProvider } from "react-router";
 import { useLanguage } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
-import { HomePage } from "@/pages/HomePage";
 import { PlayersPage } from "@/pages/PlayersPage";
+import { TournamentPage } from "@/pages/TournamentPage";
+import { TournamentsPage } from "@/pages/TournamentsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,7 +20,9 @@ const router = createHashRouter([
   {
     element: <MainLayout />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <Navigate to="/tournaments" replace /> },
+      { path: "tournaments", element: <TournamentsPage /> },
+      { path: "tournaments/:id", element: <TournamentPage /> },
       { path: "players", element: <PlayersPage /> },
     ],
   },

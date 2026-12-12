@@ -2,15 +2,18 @@
 //!
 //! Owns the connection pool and migrations, and maps database rows to domain types.
 
+mod codes;
 mod error;
 mod players;
 mod settings;
+mod tournaments;
 
 use std::path::Path;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
 pub use error::StorageError;
+pub use tournaments::NewEntryIds;
 
 /// Migrations from the workspace's `migrations/` folder, embedded at compile time.
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");

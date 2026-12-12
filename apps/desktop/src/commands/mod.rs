@@ -2,6 +2,7 @@
 
 pub mod players;
 pub mod settings;
+pub mod tournaments;
 
 use tauri_specta::{Builder, collect_commands};
 
@@ -21,6 +22,15 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         players::create_player,
         players::update_player,
         players::delete_player,
+        tournaments::list_tournaments,
+        tournaments::get_tournament,
+        tournaments::create_tournament,
+        tournaments::update_tournament_settings,
+        tournaments::delete_tournament,
+        tournaments::add_tournament_players,
+        tournaments::remove_tournament_player,
+        tournaments::assign_start_numbers,
+        tournaments::start_tournament,
     ])
 }
 

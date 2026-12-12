@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO tournament_tiebreaks (tournament_id, position, tiebreak) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "ce1667883364f33b9152e7f723626e59b20c56682a50b029421249aaf77ba271"
+}

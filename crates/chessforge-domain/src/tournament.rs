@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::Date;
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
 use crate::rating::KFactor;
@@ -101,6 +102,20 @@ pub struct Tournament {
     /// Rounds paired so far, in order (round 1 first).
     pub(crate) rounds: Vec<Round>,
     pub(crate) withdrawals: Vec<Withdrawal>,
+}
+
+/// A tournament as shown in the tournament list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentSummary {
+    pub id: TournamentId,
+    pub name: String,
+    pub place: Option<String>,
+    pub start_date: Date,
+    pub end_date: Date,
+    pub status: TournamentStatus,
+    pub player_count: u16,
 }
 
 /// Everything storage keeps about a tournament, for [`Tournament::from_parts`].
@@ -288,6 +303,12 @@ impl Tournament {
         player
             .ratings
             .for_time_control(self.settings.time_control())
+    }
+
+    /// Whether the tournament may be deleted: only drafts. A started tournament has
+    /// an official record (pairings, results, corrections) that must not vanish.
+    pub fn check_deletable(&self) -> Result<(), TournamentError> {
+        self.check_draft()
     }
 
     /// Replaces the settings. After the start, only name, place, dates and
@@ -489,6 +510,12 @@ mod tests {
             Some(Seeding::Manual),
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn only_drafts_can_be_deleted() {
+        assert_eq!(draft().check_deletable(), Ok(()));
+        assert_eq!(started().check_deletable(), Err(TournamentError::NotDraft));
     }
 
     #[test]

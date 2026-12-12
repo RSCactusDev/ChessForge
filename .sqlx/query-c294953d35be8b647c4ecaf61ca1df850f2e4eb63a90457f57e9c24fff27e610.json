@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM tournament_tiebreaks WHERE tournament_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "c294953d35be8b647c4ecaf61ca1df850f2e4eb63a90457f57e9c24fff27e610"
+}

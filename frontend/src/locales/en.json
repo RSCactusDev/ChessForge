@@ -12,27 +12,56 @@
     "ltFull": "Lietuvių",
     "enFull": "English"
   },
-  "home": {
-    "title": "Tournaments",
-    "empty": "No tournaments yet."
-  },
   "errors": {
     "database": "Could not access the database.",
     "invalidStoredData": "Saved data is corrupted.",
     "unknown": "An unexpected error occurred.",
     "surnameEmpty": "Enter a surname.",
     "firstNameEmpty": "Enter a first name.",
-    "textTooLong": "Too long (at most 100 characters).",
+    "textTooLong": "Text is too long.",
     "invalidFideId": "A FIDE ID is a number from 1 to 999999999.",
     "invalidRating": "A rating is a number from 1 to 3500.",
     "invalidBirthYear": "Birth year must be from 1900 to 2100.",
     "duplicateFideId": "Another player already has this FIDE ID.",
     "playerNotFound": "This player no longer exists.",
-    "playerInUse": "This player is in a tournament, so they can't be deleted."
+    "playerInUse": "This player is in a tournament, so they can't be deleted.",
+    "notDraft": "Only possible before the tournament starts.",
+    "settingsFixedAfterStart": "Time control, system, round order, bye points and tiebreaks can't change after the start.",
+    "playerAlreadyEntered": "This player is already in the tournament.",
+    "playerNotInTournament": "This player is not in the tournament.",
+    "noPlayers": "Add players first.",
+    "invalidStartNumbers": "Start numbers must be 1 to n, each used once.",
+    "duplicateTournamentPlayerId": "Saved tournament data is corrupted.",
+    "inconsistentStartNumbers": "Saved start numbers are corrupted.",
+    "inconsistentRounds": "Saved rounds are corrupted.",
+    "notSeeded": "Assign start numbers first.",
+    "tooFewPlayers": "At least 2 players are needed.",
+    "notStarted": "The tournament hasn't started yet.",
+    "previousRoundNotClosed": "Close the previous round first.",
+    "allRoundsPaired": "All rounds are already paired.",
+    "invalidPairings": "These pairings break a tournament rule.",
+    "roundNotFound": "Round not found.",
+    "boardNotFound": "Board not found.",
+    "roundAlreadyPublished": "This round is already published.",
+    "roundNotOpenForResults": "This round isn't open for results.",
+    "roundClosed": "This round is closed; enter a correction instead.",
+    "roundNotClosed": "This round isn't closed.",
+    "missingResults": "Some games have no result yet.",
+    "resultSetByWithdrawal": "This result comes from a withdrawal.",
+    "correctionReasonEmpty": "Enter the reason for the correction.",
+    "correctionReasonTooLong": "The reason is too long.",
+    "correctionUnchanged": "The corrected result is the same as the current one.",
+    "noResultToCorrect": "This game has no result to correct.",
+    "alreadyWithdrawn": "The player has already withdrawn.",
+    "nameEmpty": "Enter a name.",
+    "endBeforeStart": "The end date is before the start date.",
+    "duplicateTiebreak": "Each tiebreak can be used once.",
+    "tournamentNotFound": "This tournament no longer exists."
   },
   "common": {
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "nav": {
     "label": "Main",
@@ -87,6 +116,134 @@
       "title": "Delete player?",
       "description": "{{name}} will be removed from the player list. This can't be undone.",
       "confirm": "Delete"
+    }
+  },
+  "tournaments": {
+    "title": "Tournaments",
+    "new": "New tournament",
+    "empty": "No tournaments yet. Create the first one.",
+    "playerCount_one": "{{count}} player",
+    "playerCount_other": "{{count}} players",
+    "status": {
+      "draft": "Draft",
+      "started": "In progress",
+      "finished": "Finished"
+    },
+    "columns": {
+      "name": "Name",
+      "dates": "Dates",
+      "place": "Place",
+      "players": "Players",
+      "status": "Status"
+    },
+    "timeControl": {
+      "standard": "Standard",
+      "rapid": "Rapid",
+      "blitz": "Blitz"
+    },
+    "pairingSystem": {
+      "singleRoundRobin": "Round-robin",
+      "doubleRoundRobin": "Double round-robin"
+    },
+    "roundOrder": {
+      "fideRecommended": "FIDE recommended (last two rounds of the first cycle swapped)",
+      "plainBerger": "Berger tables as printed"
+    },
+    "byePoints": {
+      "zero": "0",
+      "half": "½",
+      "one": "1"
+    },
+    "tiebreak": {
+      "directEncounter": "Direct encounter",
+      "sonnebornBerger": "Sonneborn-Berger",
+      "wins": "Number of wins",
+      "gamesWon": "Games won over the board",
+      "koya": "Koya system"
+    },
+    "form": {
+      "newTitle": "New tournament",
+      "editTitle": "Tournament settings",
+      "description": "These can be changed until the tournament starts.",
+      "descriptionStarted": "The tournament has started: only the name, place, dates and time-control text can change.",
+      "name": "Name",
+      "place": "Place",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "timeControl": "Time control",
+      "timeControlText": "Time control for printouts",
+      "timeControlTextPlaceholder": "e.g. 90 min + 30 s/move",
+      "pairingSystem": "System",
+      "roundOrder": "Round order",
+      "byePoints": "Points for a bye",
+      "tiebreaks": "Tiebreaks, in order",
+      "addTiebreak": "Add tiebreak",
+      "resetTiebreaks": "Default order",
+      "noTiebreaks": "No tiebreaks: tied players share the place.",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "remove": "Remove {{name}}",
+      "dateRequired": "Choose a date.",
+      "create": "Create"
+    },
+    "page": {
+      "back": "All tournaments",
+      "settings": "Settings",
+      "delete": "Delete",
+      "notFound": "Tournament not found."
+    },
+    "deleteDialog": {
+      "title": "Delete tournament?",
+      "description": "{{name}} and its player list will be deleted. This can't be undone.",
+      "confirm": "Delete"
+    },
+    "entries": {
+      "title": "Players",
+      "add": "Add players",
+      "remove": "Remove {{name}} from the tournament",
+      "empty": "No players yet. Add them from the player list.",
+      "locked": "The player list is fixed after the start.",
+      "columns": {
+        "startNumber": "No.",
+        "name": "Name",
+        "title": "Title",
+        "rating": "Rating",
+        "club": "Club",
+        "actions": "Actions"
+      }
+    },
+    "picker": {
+      "title": "Add players",
+      "description": "Choose players from the shared player list.",
+      "search": "Search by name, FIDE ID or club",
+      "noPlayers": "The player list is empty. Add players on the Players page first.",
+      "allEntered": "Everyone in the player list is already in this tournament.",
+      "noMatches": "No players match the search.",
+      "select": "Select {{name}}",
+      "add_one": "Add {{count}} player",
+      "add_other": "Add {{count}} players"
+    },
+    "seeding": {
+      "title": "Start numbers",
+      "notAssigned": "Not assigned yet.",
+      "byRating": "By rating",
+      "random": "Random draw",
+      "manual": "Enter manually",
+      "doneByRating": "Assigned by rating (highest first).",
+      "doneRandom": "Drawn at random. Draw number: {{seed}}",
+      "doneManual": "Entered manually.",
+      "manualHint": "Type each player's number, 1 to {{count}}.",
+      "saveManual": "Save numbers",
+      "cancelManual": "Cancel",
+      "invalidNumbers": "Each number from 1 to {{count}} must be used exactly once.",
+      "numberFor": "Start number for {{name}}"
+    },
+    "start": {
+      "button": "Start tournament",
+      "needsSeeding": "Assign start numbers to start the tournament.",
+      "dialogTitle": "Start the tournament?",
+      "dialogDescription": "The player list, start numbers, time control, system, round order, bye points and tiebreaks will be fixed. This can't be undone.",
+      "confirm": "Start"
     }
   }
 }

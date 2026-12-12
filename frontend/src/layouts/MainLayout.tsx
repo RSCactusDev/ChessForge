@@ -13,14 +13,13 @@ export function MainLayout() {
           <nav aria-label={t("nav.label")} className="flex gap-1">
             {(
               [
-                ["/", "nav.tournaments"],
+                ["/tournaments", "nav.tournaments"],
                 ["/players", "nav.players"],
               ] as const
             ).map(([to, key]) => (
               <NavLink
                 key={to}
                 to={to}
-                end
                 className={({ isActive }) =>
                   cn(
                     "rounded-md px-3 py-1.5 text-sm hover:bg-accent",

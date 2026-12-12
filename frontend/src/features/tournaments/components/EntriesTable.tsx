@@ -1,0 +1,76 @@
+import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type {
+  TimeControl,
+  TournamentPlayer_Serialize as TournamentPlayer,
+  TournamentPlayerId,
+} from "@/lib/bindings";
+import { displayName } from "@/lib/names";
+import { orderedPlayers, ratingFor } from "../lib";
+
+type Props = {
+  players: TournamentPlayer[];
+  timeControl: TimeControl;
+  /** Shown only while players can be removed (Draft). */
+  onRemove?: (id: TournamentPlayerId) => void;
+  removing?: boolean;
+};
+
+/** Entered players, by start number once assigned, otherwise by name. */
+export function EntriesTable({ players, timeControl, onRemove, removing = false }: Props) {
+  const { t } = useTranslation();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-12 text-right">
+            {t("tournaments.entries.columns.startNumber")}
+          </TableHead>
+          <TableHead>{t("tournaments.entries.columns.name")}</TableHead>
+          <TableHead>{t("tournaments.entries.columns.title")}</TableHead>
+          <TableHead className="text-right">{t("tournaments.entries.columns.rating")}</TableHead>
+          <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
+          {onRemove && (
+            <TableHead>
+              <span className="sr-only">{t("tournaments.entries.columns.actions")}</span>
+            </TableHead>
+          )}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orderedPlayers(players).map((p) => (
+          <TableRow key={p.id}>
+            <TableCell className="text-right tabular-nums">{p.startNumber}</TableCell>
+            <TableCell className="font-medium">{displayName(p)}</TableCell>
+            <TableCell>{p.title}</TableCell>
+            <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
+            <TableCell>{p.club}</TableCell>
+            {onRemove && (
+              <TableCell className="text-right">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  disabled={removing}
+                  aria-label={t("tournaments.entries.remove", { name: displayName(p) })}
+                  onClick={() => onRemove(p.id)}
+                >
+                  <X />
+                </Button>
+              </TableCell>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

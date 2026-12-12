@@ -1,67 +1,84 @@
-use chessforge_domain::PlayerError;
+use chessforge_domain::{PlayerError, SettingsError, TournamentError};
 use chessforge_storage::StorageError;
 use serde::Serialize;
 
-/// Error codes sent to the frontend. Never user-facing text:
-/// the frontend translates each code via its `errors.<code>` i18n key.
+/// Error codes sent to the frontend. Never user-facing text: the frontend translates
+/// each code via its `errors.<code>` i18n key. Serialized as the bare code string
+/// (e.g. `"notDraft"`), whichever group it comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
+#[serde(untagged)]
+pub enum ErrorCode {
+    #[error(transparent)]
+    App(AppError),
+    #[error(transparent)]
+    Player(PlayerError),
+    #[error(transparent)]
+    Settings(SettingsError),
+    #[error(transparent)]
+    Tournament(TournamentError),
+}
+
+/// Errors from the app itself and storage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "camelCase")]
-pub enum ErrorCode {
+pub enum AppError {
     #[error("database error")]
     Database,
     #[error("stored data is invalid")]
     InvalidStoredData,
-
-    // Players
-    #[error("surname is empty")]
-    SurnameEmpty,
-    #[error("first name is empty")]
-    FirstNameEmpty,
-    #[error("text is too long")]
-    TextTooLong,
-    #[error("invalid FIDE ID")]
-    InvalidFideId,
-    #[error("invalid rating")]
-    InvalidRating,
-    #[error("invalid birth year")]
-    InvalidBirthYear,
     #[error("another player already has this FIDE ID")]
     DuplicateFideId,
     #[error("player not found")]
     PlayerNotFound,
     #[error("the player is in a tournament")]
     PlayerInUse,
+    #[error("tournament not found")]
+    TournamentNotFound,
 }
 
 impl From<StorageError> for ErrorCode {
     fn from(err: StorageError) -> Self {
-        match err {
-            StorageError::DuplicateFideId => ErrorCode::DuplicateFideId,
-            StorageError::PlayerNotFound => ErrorCode::PlayerNotFound,
-            StorageError::PlayerInUse => ErrorCode::PlayerInUse,
+        ErrorCode::App(match err {
+            StorageError::DuplicateFideId => AppError::DuplicateFideId,
+            StorageError::PlayerNotFound => AppError::PlayerNotFound,
+            StorageError::PlayerInUse => AppError::PlayerInUse,
+            StorageError::TournamentNotFound => AppError::TournamentNotFound,
             StorageError::Database(_) | StorageError::Migration(_) => {
                 // The details stay in the log; the frontend only gets the code.
                 eprintln!("storage error: {err}");
-                ErrorCode::Database
+                AppError::Database
             }
-            StorageError::InvalidSetting { .. } | StorageError::InvalidPlayer { .. } => {
+            StorageError::InvalidSetting { .. }
+            | StorageError::InvalidPlayer { .. }
+            | StorageError::InvalidTournament { .. } => {
                 eprintln!("storage error: {err}");
-                ErrorCode::InvalidStoredData
+                AppError::InvalidStoredData
             }
-        }
+        })
+    }
+}
+
+impl From<AppError> for ErrorCode {
+    fn from(err: AppError) -> Self {
+        ErrorCode::App(err)
     }
 }
 
 impl From<PlayerError> for ErrorCode {
     fn from(err: PlayerError) -> Self {
-        match err {
-            PlayerError::SurnameEmpty => ErrorCode::SurnameEmpty,
-            PlayerError::FirstNameEmpty => ErrorCode::FirstNameEmpty,
-            PlayerError::TextTooLong => ErrorCode::TextTooLong,
-            PlayerError::InvalidFideId => ErrorCode::InvalidFideId,
-            PlayerError::InvalidRating => ErrorCode::InvalidRating,
-            PlayerError::InvalidBirthYear => ErrorCode::InvalidBirthYear,
-        }
+        ErrorCode::Player(err)
+    }
+}
+
+impl From<SettingsError> for ErrorCode {
+    fn from(err: SettingsError) -> Self {
+        ErrorCode::Settings(err)
+    }
+}
+
+impl From<TournamentError> for ErrorCode {
+    fn from(err: TournamentError) -> Self {
+        ErrorCode::Tournament(err)
     }
 }
 
@@ -70,24 +87,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn codes_serialize_as_camel_case() {
-        let json = serde_json::to_string(&ErrorCode::DuplicateFideId).unwrap();
-        assert_eq!(json, r#""duplicateFideId""#);
+    fn codes_serialize_as_bare_camel_case_strings() {
+        let json = |e: ErrorCode| serde_json::to_string(&e).unwrap();
+        assert_eq!(
+            json(AppError::DuplicateFideId.into()),
+            r#""duplicateFideId""#
+        );
+        assert_eq!(json(PlayerError::SurnameEmpty.into()), r#""surnameEmpty""#);
+        assert_eq!(
+            json(SettingsError::EndBeforeStart.into()),
+            r#""endBeforeStart""#
+        );
+        assert_eq!(json(TournamentError::NotDraft.into()), r#""notDraft""#);
     }
 
     #[test]
-    fn storage_and_player_errors_map_to_codes() {
+    fn storage_errors_map_to_codes() {
         assert_eq!(
-            ErrorCode::from(StorageError::DuplicateFideId),
-            ErrorCode::DuplicateFideId
+            ErrorCode::from(StorageError::PlayerInUse),
+            ErrorCode::App(AppError::PlayerInUse)
         );
         assert_eq!(
-            ErrorCode::from(StorageError::InvalidPlayer { id: 1 }),
-            ErrorCode::InvalidStoredData
-        );
-        assert_eq!(
-            ErrorCode::from(PlayerError::SurnameEmpty),
-            ErrorCode::SurnameEmpty
+            ErrorCode::from(StorageError::InvalidTournament { id: 1 }),
+            ErrorCode::App(AppError::InvalidStoredData)
         );
     }
 }

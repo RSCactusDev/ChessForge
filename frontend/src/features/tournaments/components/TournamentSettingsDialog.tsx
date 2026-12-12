@@ -1,0 +1,230 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import { errorMessage, isErrorCode } from "@/lib/errors";
+import { TIME_CONTROLS } from "../lib";
+import { useCreateTournament, useUpdateSettings } from "../queries";
+import {
+  defaultSettingsForm,
+  type SettingsFormField,
+  type SettingsFormValues,
+  settingsFieldOfError,
+  settingsFormSchema,
+  settingsFormValuesOf,
+  toSettingsInput,
+} from "../schemas";
+import { TiebreakList } from "./TiebreakList";
+
+type Props = {
+  open: boolean;
+  /** `null` creates a new tournament; otherwise edits this one's settings. */
+  tournament: Tournament | null;
+  onOpenChange: (open: boolean) => void;
+  /** Called with the saved tournament. */
+  onSaved?: (tournament: Tournament) => void;
+};
+
+const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin"] as const;
+const ORDERS = ["fideRecommended", "plainBerger"] as const;
+const BYE_POINTS = ["zero", "half", "one"] as const;
+
+export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSaved }: Props) {
+  const { t } = useTranslation();
+  const create = useCreateTournament();
+  const update = useUpdateSettings(tournament?.id ?? 0);
+  const save = tournament ? update : create;
+  // After the start only descriptive settings may change (domain rule).
+  const locked = tournament !== null && tournament.status !== "draft";
+
+  const form = useForm<SettingsFormValues>({
+    resolver: zodResolver(settingsFormSchema),
+    defaultValues: defaultSettingsForm(),
+    mode: "onTouched",
+  });
+
+  useEffect(() => {
+    if (open) {
+      form.reset(tournament ? settingsFormValuesOf(tournament.settings) : defaultSettingsForm());
+      create.reset();
+      update.reset();
+    }
+  }, [open, tournament, form, create.reset, update.reset]);
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      const saved = await save.mutateAsync(toSettingsInput(values));
+      onOpenChange(false);
+      onSaved?.(saved);
+    } catch (error) {
+      const field = isErrorCode(error) ? settingsFieldOfError(error) : null;
+      if (field) form.setError(field, { message: `errors.${error}` });
+    }
+  });
+
+  const formError =
+    save.isError && !(isErrorCode(save.error) && settingsFieldOfError(save.error))
+      ? errorMessage(t, save.error)
+      : null;
+
+  const errorOf = (name: SettingsFormField) => {
+    const message = form.formState.errors[name]?.message;
+    return message ? (
+      <p id={`tournament-${name}-error`} className="text-destructive text-sm">
+        {t(message)}
+      </p>
+    ) : null;
+  };
+  const invalid = (name: SettingsFormField) =>
+    form.formState.errors[name]
+      ? { "aria-invalid": true, "aria-describedby": `tournament-${name}-error` }
+      : {};
+
+  const textField = (
+    name: "name" | "place" | "timeControlText" | "startDate" | "endDate",
+    label: string,
+    props: React.ComponentProps<typeof Input> = {},
+  ) => (
+    <div className="grid gap-1.5">
+      <Label htmlFor={`tournament-${name}`}>{label}</Label>
+      <Input id={`tournament-${name}`} {...invalid(name)} {...props} {...form.register(name)} />
+      {errorOf(name)}
+    </div>
+  );
+
+  const selectField = <V extends string>(
+    name: "timeControl" | "pairingSystem" | "doubleRoundRobinOrder" | "byePoints",
+    label: string,
+    options: readonly V[],
+    optionLabel: (value: V) => string,
+  ) => (
+    <div className="grid gap-1.5">
+      <Label htmlFor={`tournament-${name}`}>{label}</Label>
+      <Controller
+        control={form.control}
+        name={name}
+        render={({ field }) => (
+          <Select value={field.value} onValueChange={field.onChange} disabled={locked}>
+            <SelectTrigger id={`tournament-${name}`} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {optionLabel(option)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+    </div>
+  );
+
+  const isDouble = form.watch("pairingSystem") === "doubleRoundRobin";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <form onSubmit={onSubmit} noValidate className="grid gap-5">
+          <DialogHeader>
+            <DialogTitle>
+              {tournament ? t("tournaments.form.editTitle") : t("tournaments.form.newTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {locked
+                ? t("tournaments.form.descriptionStarted")
+                : t("tournaments.form.description")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              {textField("name", t("tournaments.form.name"), {
+                autoFocus: true,
+                autoComplete: "off",
+              })}
+            </div>
+            {textField("place", t("tournaments.form.place"), { autoComplete: "off" })}
+            <div />
+            {textField("startDate", t("tournaments.form.startDate"), { type: "date" })}
+            {textField("endDate", t("tournaments.form.endDate"), { type: "date" })}
+            {selectField("timeControl", t("tournaments.form.timeControl"), TIME_CONTROLS, (v) =>
+              t(`tournaments.timeControl.${v}`),
+            )}
+            {textField("timeControlText", t("tournaments.form.timeControlText"), {
+              autoComplete: "off",
+              placeholder: t("tournaments.form.timeControlTextPlaceholder"),
+            })}
+            {selectField("pairingSystem", t("tournaments.form.pairingSystem"), SYSTEMS, (v) =>
+              t(`tournaments.pairingSystem.${v}`),
+            )}
+            {selectField("byePoints", t("tournaments.form.byePoints"), BYE_POINTS, (v) =>
+              t(`tournaments.byePoints.${v}`),
+            )}
+            {isDouble && (
+              <div className="sm:col-span-2">
+                {selectField(
+                  "doubleRoundRobinOrder",
+                  t("tournaments.form.roundOrder"),
+                  ORDERS,
+                  (v) => t(`tournaments.roundOrder.${v}`),
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="tournament-tiebreaks">{t("tournaments.form.tiebreaks")}</Label>
+            <Controller
+              control={form.control}
+              name="tiebreaks"
+              render={({ field }) => (
+                <TiebreakList
+                  id="tournament-tiebreaks"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={locked}
+                />
+              )}
+            />
+            {errorOf("tiebreaks")}
+          </div>
+
+          {formError && (
+            <p role="alert" className="text-destructive text-sm">
+              {formError}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {tournament ? t("common.save") : t("tournaments.form.create")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

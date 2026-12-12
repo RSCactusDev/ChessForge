@@ -1,0 +1,198 @@
+import { ArrowLeft, Play, Plus, Settings, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useParams } from "react-router";
+import { Button } from "@/components/ui/button";
+import { usePlayers } from "@/features/players/queries";
+import { useLanguage } from "@/features/settings/queries";
+import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
+import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
+import { EntriesTable } from "@/features/tournaments/components/EntriesTable";
+import { SeedingSection } from "@/features/tournaments/components/SeedingSection";
+import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
+import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
+import { formatDateRange } from "@/features/tournaments/lib";
+import {
+  useDeleteTournament,
+  useRemovePlayer,
+  useStartTournament,
+  useTournament,
+} from "@/features/tournaments/queries";
+import type { Tournament_Serialize as Tournament } from "@/lib/bindings";
+import { errorMessage } from "@/lib/errors";
+import { INTL_LOCALE } from "@/lib/language";
+
+export function TournamentPage() {
+  const { t } = useTranslation();
+  const id = Number(useParams().id);
+  const tournament = useTournament(id);
+
+  return (
+    <section className="grid gap-6">
+      <Link
+        to="/tournaments"
+        className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("tournaments.page.back")}
+      </Link>
+      {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
+      {tournament.isError && (
+        <p role="alert" className="text-destructive">
+          {errorMessage(t, tournament.error)}
+        </p>
+      )}
+      {tournament.data && <TournamentDetails tournament={tournament.data} />}
+    </section>
+  );
+}
+
+function TournamentDetails({ tournament }: { tournament: Tournament }) {
+  const { t } = useTranslation();
+  const { data: language = "lt" } = useLanguage();
+  const locale = INTL_LOCALE[language];
+  const navigate = useNavigate();
+  const players = usePlayers();
+  const remove = useRemovePlayer(tournament.id);
+  const start = useStartTournament(tournament.id);
+  const del = useDeleteTournament();
+  const [dialog, setDialog] = useState<"settings" | "add" | "start" | "delete" | null>(null);
+  const close = (open: boolean) => !open && setDialog(null);
+
+  const { settings } = tournament;
+  const draft = tournament.status === "draft";
+  const seeded = tournament.seeding !== null;
+  const details = [
+    formatDateRange(settings.startDate, settings.endDate, locale),
+    settings.place,
+    t(`tournaments.pairingSystem.${settings.pairingSystem}`),
+    settings.timeControlText ?? t(`tournaments.timeControl.${settings.timeControl}`),
+  ].filter(Boolean);
+
+  return (
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <div className="flex items-center gap-3">
+            <h1 className="font-semibold text-2xl">{settings.name}</h1>
+            <StatusBadge status={tournament.status} />
+          </div>
+          <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setDialog("settings")}>
+            <Settings />
+            {t("tournaments.page.settings")}
+          </Button>
+          {draft && (
+            <Button variant="outline" onClick={() => setDialog("delete")}>
+              <Trash2 />
+              {t("tournaments.page.delete")}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <section className="grid gap-3" aria-labelledby="entries-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="entries-title" className="font-semibold text-lg">
+            {t("tournaments.entries.title")}{" "}
+            <span className="font-normal text-muted-foreground text-sm">
+              {t("tournaments.playerCount", { count: tournament.players.length })}
+            </span>
+          </h2>
+          {draft && (
+            <Button variant="outline" onClick={() => setDialog("add")}>
+              <Plus />
+              {t("tournaments.entries.add")}
+            </Button>
+          )}
+        </div>
+        {!draft && (
+          <p className="text-muted-foreground text-sm">{t("tournaments.entries.locked")}</p>
+        )}
+        {remove.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            {errorMessage(t, remove.error)}
+          </p>
+        )}
+        {tournament.players.length === 0 ? (
+          <p className="text-muted-foreground">{t("tournaments.entries.empty")}</p>
+        ) : (
+          <EntriesTable
+            players={tournament.players}
+            timeControl={settings.timeControl}
+            onRemove={draft ? (player) => remove.mutate(player) : undefined}
+            removing={remove.isPending}
+          />
+        )}
+      </section>
+
+      <SeedingSection tournament={tournament} />
+
+      {draft && (
+        <div className="grid gap-2 border-t pt-4">
+          <Button
+            className="w-fit"
+            disabled={!seeded || tournament.players.length < 2}
+            onClick={() => {
+              start.reset();
+              setDialog("start");
+            }}
+          >
+            <Play />
+            {t("tournaments.start.button")}
+          </Button>
+          {!seeded && tournament.players.length >= 2 && (
+            <p className="text-muted-foreground text-sm">{t("tournaments.start.needsSeeding")}</p>
+          )}
+          {tournament.players.length < 2 && (
+            <p className="text-muted-foreground text-sm">{t("errors.tooFewPlayers")}</p>
+          )}
+        </div>
+      )}
+
+      <TournamentSettingsDialog
+        open={dialog === "settings"}
+        tournament={tournament}
+        onOpenChange={close}
+      />
+      {draft && (
+        <AddPlayersDialog
+          open={dialog === "add"}
+          onOpenChange={close}
+          tournament={tournament}
+          players={players.data ?? []}
+        />
+      )}
+      <ConfirmDialog
+        open={dialog === "start"}
+        onOpenChange={close}
+        title={t("tournaments.start.dialogTitle")}
+        description={t("tournaments.start.dialogDescription")}
+        confirm={t("tournaments.start.confirm")}
+        pending={start.isPending}
+        error={start.error}
+        onConfirm={() => start.mutate(undefined, { onSuccess: () => setDialog(null) })}
+      />
+      <ConfirmDialog
+        open={dialog === "delete"}
+        onOpenChange={(open) => {
+          if (open) del.reset();
+          close(open);
+        }}
+        title={t("tournaments.deleteDialog.title")}
+        description={t("tournaments.deleteDialog.description", { name: settings.name })}
+        confirm={t("tournaments.deleteDialog.confirm")}
+        destructive
+        pending={del.isPending}
+        error={del.error}
+        onConfirm={() =>
+          del.mutate(tournament.id, {
+            onSuccess: () => navigate("/tournaments", { replace: true }),
+          })
+        }
+      />
+    </>
+  );
+}

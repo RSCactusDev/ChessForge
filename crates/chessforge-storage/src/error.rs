@@ -23,4 +23,11 @@ pub enum StorageError {
 
     #[error("the player is in a tournament")]
     PlayerInUse,
+
+    /// A stored tournament doesn't pass the domain's checks.
+    #[error("stored tournament {id} is invalid")]
+    InvalidTournament { id: i64 },
+
+    #[error("tournament not found")]
+    TournamentNotFound,
 }

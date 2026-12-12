@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Player_Serialize as Player } from "@/lib/bindings";
+import { ltCollator } from "@/lib/names";
 import { compareNames, displayName } from "../lib";
 
 const features = tableFeatures({
@@ -72,10 +73,7 @@ export function PlayersTable({ players, locale, onEdit, onDelete }: Props) {
         id: "club",
         header: t("players.columns.club"),
         sortFn: (a, b) =>
-          new Intl.Collator("lt").compare(
-            a.original.details.club ?? "",
-            b.original.details.club ?? "",
-          ),
+          ltCollator.compare(a.original.details.club ?? "", b.original.details.club ?? ""),
       }),
       numeric("birthYear", t("players.columns.birthYear"), (p) => p.details.birthYear),
       helper.display({

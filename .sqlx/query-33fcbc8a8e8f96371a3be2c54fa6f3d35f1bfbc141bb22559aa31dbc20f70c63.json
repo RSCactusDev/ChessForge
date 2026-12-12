@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE tournament_players SET start_number = NULL WHERE tournament_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "33fcbc8a8e8f96371a3be2c54fa6f3d35f1bfbc141bb22559aa31dbc20f70c63"
+}

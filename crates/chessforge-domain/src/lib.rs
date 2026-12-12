@@ -45,5 +45,5 @@ pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{
     Tournament, TournamentError, TournamentId, TournamentParts, TournamentPlayer,
-    TournamentPlayerId, TournamentStatus,
+    TournamentPlayerId, TournamentStatus, TournamentSummary,
 };
