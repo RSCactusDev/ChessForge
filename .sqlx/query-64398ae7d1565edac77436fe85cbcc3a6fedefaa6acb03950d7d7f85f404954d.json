@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT points AS \"points: u16\" FROM marathon_place_points\n           WHERE marathon_id = ? ORDER BY place",
+  "describe": {
+    "columns": [
+      {
+        "name": "points: u16",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "marathon_place_points",
+            "name": "points"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "64398ae7d1565edac77436fe85cbcc3a6fedefaa6acb03950d7d7f85f404954d"
+}

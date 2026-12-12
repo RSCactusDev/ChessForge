@@ -65,6 +65,11 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   halfByeNotAllowed: true,
   playerWithdrawn: true,
   annulOnlyInRoundRobin: true,
+  marathonNotFound: true,
+  marathonNameEmpty: true,
+  marathonNameTooLong: true,
+  invalidPlacePoints: true,
+  placePointsMissing: true,
 };
 
 /** Every error code a Tauri command can return. */

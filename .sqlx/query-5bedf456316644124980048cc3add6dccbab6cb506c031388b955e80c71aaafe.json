@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO marathons (name, scoring, created_at)\n               VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n               RETURNING id AS \"id: i64\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "marathons",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5bedf456316644124980048cc3add6dccbab6cb506c031388b955e80c71aaafe"
+}

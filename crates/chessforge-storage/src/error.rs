@@ -31,6 +31,13 @@ pub enum StorageError {
     #[error("tournament not found")]
     TournamentNotFound,
 
+    #[error("marathon not found")]
+    MarathonNotFound,
+
+    /// A stored marathon doesn't pass the domain's checks.
+    #[error("stored marathon {id} is invalid")]
+    InvalidMarathon { id: i64 },
+
     /// The stored FIDE list has a value that can't be read back.
     #[error("stored FIDE list is invalid")]
     InvalidFideList,

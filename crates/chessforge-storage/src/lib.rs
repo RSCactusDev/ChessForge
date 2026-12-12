@@ -5,6 +5,7 @@
 mod codes;
 mod error;
 mod fide_list;
+mod marathons;
 mod players;
 mod rounds;
 mod settings;

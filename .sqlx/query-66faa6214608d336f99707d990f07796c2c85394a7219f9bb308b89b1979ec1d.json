@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE marathons SET name = ?2, scoring = ?3 WHERE id = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "66faa6214608d336f99707d990f07796c2c85394a7219f9bb308b89b1979ec1d"
+}

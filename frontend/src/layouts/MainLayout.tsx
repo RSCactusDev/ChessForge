@@ -16,6 +16,7 @@ export function MainLayout() {
             {(
               [
                 ["/tournaments", "nav.tournaments"],
+                ["/marathons", "nav.marathons"],
                 ["/players", "nav.players"],
               ] as const
             ).map(([to, key]) => (

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM marathon_tournaments WHERE marathon_id = ? AND tournament_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "bc1bf6b16de9598c645a92da435b025fed148d000bbb9155d45d434fc940b250"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO marathon_tournaments (marathon_id, tournament_id, position)\n               VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1\n                                FROM marathon_tournaments WHERE marathon_id = ?1))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "db3ce3270b8454d42895ebd443cc4cd42b5f4116df37d4a0f339d8ee731015c5"
+}

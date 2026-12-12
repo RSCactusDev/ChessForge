@@ -78,7 +78,12 @@
     "buchholzOnlyInSwiss": "Buchholzo koeficientai skirti tik šveicariškos sistemos turnyrams.",
     "notFideListFile": "Importuoti galima tik .zip arba .txt failus.",
     "fileNotRead": "Failo nepavyko perskaityti.",
-    "notFideList": "Šis failas nėra FIDE reitingų sąrašas. Naudokite TXT sąrašą iš ratings.fide.com/download."
+    "notFideList": "Šis failas nėra FIDE reitingų sąrašas. Naudokite TXT sąrašą iš ratings.fide.com/download.",
+    "marathonNotFound": "Šio maratono nebėra.",
+    "marathonNameEmpty": "Įveskite maratono pavadinimą.",
+    "marathonNameTooLong": "Pavadinimas per ilgas (daugiausia 200 simbolių).",
+    "invalidPlacePoints": "Taškai už vietą – sveikieji skaičiai nuo 0 iki 1000, daugiausia 500 vietų.",
+    "placePointsMissing": "Įveskite taškus bent už 1 vietą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -88,7 +93,8 @@
   "nav": {
     "label": "Pagrindinis meniu",
     "tournaments": "Turnyrai",
-    "players": "Žaidėjai"
+    "players": "Žaidėjai",
+    "marathons": "Maratonai"
   },
   "players": {
     "title": "Žaidėjai",
@@ -678,5 +684,76 @@
     "copied": "Nukopijuota",
     "openInBrowser": "Atidaryti naršyklėje",
     "openFailed": "Nepavyko atidaryti naršyklės. Nukopijuokite adresą."
+  },
+  "marathons": {
+    "title": "Maratonai",
+    "intro": "Maratonas sudeda kelių turnyrų (etapų) rezultatus į vieną turnyrinę lentelę.",
+    "new": "Naujas maratonas",
+    "empty": "Maratonų dar nėra.",
+    "columns": {
+      "name": "Pavadinimas",
+      "scoring": "Taškų skaičiavimas",
+      "stages": "Etapai"
+    },
+    "scoring": {
+      "points": "Taškų suma",
+      "placePoints": "Taškai už vietą",
+      "pointsHelp": "Kiekvienas etapas prideda žaidėjo jame surinktus taškus.",
+      "placePointsHelp": "Kiekvienas etapas prideda taškus už žaidėjo galutinę vietą pagal lentelę žemiau. Vietą, kurią žaidėjai dalijasi po visų etapo papildomų rodiklių, gauna tų vietų taškų vidurkį."
+    },
+    "form": {
+      "newTitle": "Naujas maratonas",
+      "editTitle": "Maratono nustatymai",
+      "description": "Skaičiuojami visi etapai. Vykstantys etapai skaičiuojami pagal uždarytus ratus.",
+      "name": "Pavadinimas",
+      "scoring": "Taškų skaičiavimas",
+      "placePoints": "Taškai už 1, 2, 3 … vietą",
+      "placePointsHelp": "Atskirkite kableliais. Žemesnės vietos gauna 0.",
+      "placePointsDefault": "Naudoti numatytąją (25-20-16-13-11-10-9 … 1)",
+      "create": "Sukurti maratoną"
+    },
+    "page": {
+      "back": "Visi maratonai",
+      "settings": "Nustatymai",
+      "delete": "Ištrinti maratoną",
+      "placePointsList": "{{list}}",
+      "stages": "Etapai",
+      "addExisting": "Pridėti turnyrą",
+      "newTournament": "Naujas turnyras maratone",
+      "noStages": "Etapų dar nėra. Pridėkite esamą turnyrą arba sukurkite naują.",
+      "counted": "skaičiuojama po {{progress}} rato",
+      "notCounted": "dar neskaičiuojama (nėra uždaryto rato)",
+      "removeStage": "Pašalinti iš maratono (turnyras lieka)",
+      "removeStageNamed": "Pašalinti „{{name}}“ iš maratono",
+      "standings": "Maratono turnyrinė lentelė",
+      "noResults": "Rezultatų dar nėra: etapas skaičiuojamas, kai turi uždarytą ratą.",
+      "tiebreakNote": "Lygius taškus skiria geresnis geriausias etapas, po to mažesnė vietų suma (praleistas etapas skaičiuojamas kaip vieta po paskutinės)."
+    },
+    "standings": {
+      "place": "Vt.",
+      "name": "Vardas",
+      "stageShort": "E{{number}}",
+      "total": "Iš viso",
+      "best": "Geriausias",
+      "bestHelp": "Geriausias vienas etapas",
+      "placeSum": "Σ vietų",
+      "placeSumHelp": "Vietų suma; praleistas etapas skaičiuojamas kaip vieta po paskutinės",
+      "cellTitle": "{{stage}}: {{points}} tšk., {{place}} vieta"
+    },
+    "addStage": {
+      "title": "Pridėti turnyrus",
+      "description": "Pažymėti turnyrai pridedami kaip kiti etapai, ta tvarka, kuria pažymėti.",
+      "none": "Visi turnyrai jau yra šiame maratone.",
+      "search": "Ieškoti turnyrų",
+      "add_one": "Pridėti {{count}} turnyrą",
+      "add_few": "Pridėti {{count}} turnyrus",
+      "add_many": "Pridėti {{count}} turnyro",
+      "add_other": "Pridėti {{count}} turnyrų"
+    },
+    "delete": {
+      "title": "Ištrinti maratoną?",
+      "description": "Maratonas ir jo lentelė ištrinami. Jo turnyrai lieka nepakeisti.",
+      "confirm": "Ištrinti"
+    }
   }
 }

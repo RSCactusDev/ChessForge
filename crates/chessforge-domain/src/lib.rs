@@ -10,6 +10,7 @@ mod date;
 mod fide_list;
 mod language;
 mod lifecycle;
+mod marathon;
 mod pairing;
 mod player;
 mod rating;
@@ -35,6 +36,10 @@ pub use fide_list::{
 };
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
+pub use marathon::{
+    Marathon, MarathonError, MarathonId, MarathonInput, MarathonRow, MarathonScoring,
+    MarathonSettings, MarathonStage, MarathonStandings, StageResult, marathon_standings,
+};
 pub use pairing::{
     BoardPairing, RoundPairings, SeededPlayer, StartNumber, is_start_number_permutation,
 };

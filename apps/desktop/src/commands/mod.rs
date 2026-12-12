@@ -1,6 +1,7 @@
 //! Tauri commands: validate input → call crates → return result. No business logic here.
 
 pub mod fide_list;
+pub mod marathons;
 pub mod players;
 pub mod print;
 pub mod rounds;
@@ -33,6 +34,15 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         fide_list::import_fide_list,
         fide_list::preview_fide_rating_updates,
         fide_list::apply_fide_rating_updates,
+        marathons::list_marathons,
+        marathons::get_marathon,
+        marathons::default_marathon_place_points,
+        marathons::create_marathon,
+        marathons::update_marathon,
+        marathons::delete_marathon,
+        marathons::add_marathon_stage,
+        marathons::remove_marathon_stage,
+        marathons::get_marathon_standings,
         tournaments::list_tournaments,
         tournaments::get_tournament,
         tournaments::create_tournament,

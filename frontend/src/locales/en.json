@@ -78,7 +78,12 @@
     "buchholzOnlyInSwiss": "Buchholz tiebreaks are for Swiss tournaments only.",
     "notFideListFile": "Only .zip or .txt files can be imported.",
     "fileNotRead": "The file couldn't be read.",
-    "notFideList": "This file isn't a FIDE rating list. Use the TXT list from ratings.fide.com/download."
+    "notFideList": "This file isn't a FIDE rating list. Use the TXT list from ratings.fide.com/download.",
+    "marathonNotFound": "This marathon no longer exists.",
+    "marathonNameEmpty": "Enter a marathon name.",
+    "marathonNameTooLong": "The name is too long (200 characters at most).",
+    "invalidPlacePoints": "Place points are whole numbers from 0 to 1000, at most 500 places.",
+    "placePointsMissing": "Enter points for at least 1st place."
   },
   "common": {
     "save": "Save",
@@ -88,7 +93,8 @@
   "nav": {
     "label": "Main",
     "tournaments": "Tournaments",
-    "players": "Players"
+    "players": "Players",
+    "marathons": "Marathons"
   },
   "players": {
     "title": "Players",
@@ -648,5 +654,74 @@
     "copied": "Copied",
     "openInBrowser": "Open in your browser",
     "openFailed": "Couldn't open the browser. Copy the address instead."
+  },
+  "marathons": {
+    "title": "Marathons",
+    "intro": "A marathon adds up several tournaments (stages) into one standings table.",
+    "new": "New marathon",
+    "empty": "No marathons yet.",
+    "columns": {
+      "name": "Name",
+      "scoring": "Scoring",
+      "stages": "Stages"
+    },
+    "scoring": {
+      "points": "Sum of points",
+      "placePoints": "Place points",
+      "pointsHelp": "Each stage adds the game points the player scored in it.",
+      "placePointsHelp": "Each stage adds points for the player's final place, from the table below. A place shared after all of the stage's tiebreaks gets the average of those places' points."
+    },
+    "form": {
+      "newTitle": "New marathon",
+      "editTitle": "Marathon settings",
+      "description": "Every stage counts. Running stages count with their closed rounds.",
+      "name": "Name",
+      "scoring": "Scoring",
+      "placePoints": "Points for 1st, 2nd, 3rd … place",
+      "placePointsHelp": "Separate with commas. Lower places get 0.",
+      "placePointsDefault": "Use the default (25-20-16-13-11-10-9 … 1)",
+      "create": "Create marathon"
+    },
+    "page": {
+      "back": "All marathons",
+      "settings": "Settings",
+      "delete": "Delete marathon",
+      "placePointsList": "{{list}}",
+      "stages": "Stages",
+      "addExisting": "Add tournament",
+      "newTournament": "New tournament in marathon",
+      "noStages": "No stages yet. Add an existing tournament or create a new one.",
+      "counted": "counted after round {{progress}}",
+      "notCounted": "not counted yet (no closed round)",
+      "removeStage": "Remove from marathon (the tournament stays)",
+      "removeStageNamed": "Remove {{name}} from the marathon",
+      "standings": "Marathon standings",
+      "noResults": "No results yet: a stage counts once it has a closed round.",
+      "tiebreakNote": "Ties are broken by the better best stage, then by the lower sum of places (a missed stage counts as one below its last place)."
+    },
+    "standings": {
+      "place": "Pl.",
+      "name": "Name",
+      "stageShort": "S{{number}}",
+      "total": "Total",
+      "best": "Best",
+      "bestHelp": "Best single stage",
+      "placeSum": "Σ places",
+      "placeSumHelp": "Sum of places; a missed stage counts as one below its last place",
+      "cellTitle": "{{stage}}: {{points}} points, place {{place}}"
+    },
+    "addStage": {
+      "title": "Add tournaments",
+      "description": "Ticked tournaments are added as the next stages, in the order ticked.",
+      "none": "Every tournament is already in this marathon.",
+      "search": "Search tournaments",
+      "add_one": "Add {{count}} tournament",
+      "add_other": "Add {{count}} tournaments"
+    },
+    "delete": {
+      "title": "Delete marathon?",
+      "description": "The marathon and its standings are deleted. Its tournaments stay as they are.",
+      "confirm": "Delete"
+    }
   }
 }

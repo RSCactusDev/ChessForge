@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO marathon_place_points (marathon_id, place, points) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "dca5593149871cbee098a92b811498610ef9041a200455c0f7114851fcedc7ba"
+}

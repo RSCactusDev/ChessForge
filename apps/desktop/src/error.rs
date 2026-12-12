@@ -1,4 +1,6 @@
-use chessforge_domain::{InvalidKFactor, PlayerError, SettingsError, TournamentError};
+use chessforge_domain::{
+    InvalidKFactor, MarathonError, PlayerError, SettingsError, TournamentError,
+};
 use chessforge_storage::StorageError;
 use serde::Serialize;
 
@@ -16,6 +18,8 @@ pub enum ErrorCode {
     Settings(SettingsError),
     #[error(transparent)]
     Tournament(TournamentError),
+    #[error(transparent)]
+    Marathon(MarathonError),
 }
 
 /// Errors from the app itself and storage.
@@ -34,6 +38,8 @@ pub enum AppError {
     PlayerInUse,
     #[error("tournament not found")]
     TournamentNotFound,
+    #[error("marathon not found")]
+    MarathonNotFound,
     #[error("K-factor must be 1 to 40")]
     InvalidKFactor,
     #[error("only .pdf files can be saved")]
@@ -69,6 +75,7 @@ impl From<StorageError> for ErrorCode {
             StorageError::PlayerNotFound => AppError::PlayerNotFound,
             StorageError::PlayerInUse => AppError::PlayerInUse,
             StorageError::TournamentNotFound => AppError::TournamentNotFound,
+            StorageError::MarathonNotFound => AppError::MarathonNotFound,
             StorageError::Database(_) | StorageError::Migration(_) => {
                 // The details stay in the log; the frontend only gets the code.
                 eprintln!("storage error: {err}");
@@ -77,6 +84,7 @@ impl From<StorageError> for ErrorCode {
             StorageError::InvalidSetting { .. }
             | StorageError::InvalidPlayer { .. }
             | StorageError::InvalidTournament { .. }
+            | StorageError::InvalidMarathon { .. }
             | StorageError::InvalidFideList => {
                 eprintln!("storage error: {err}");
                 AppError::InvalidStoredData
@@ -137,6 +145,12 @@ impl From<PlayerError> for ErrorCode {
 impl From<SettingsError> for ErrorCode {
     fn from(err: SettingsError) -> Self {
         ErrorCode::Settings(err)
+    }
+}
+
+impl From<MarathonError> for ErrorCode {
+    fn from(err: MarathonError) -> Self {
+        ErrorCode::Marathon(err)
     }
 }
 

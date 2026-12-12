@@ -484,7 +484,7 @@ impl Storage {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use chessforge_domain::{
         ByePoints, Color, DoubleRoundRobinOrder, FirstColor, PairingSystem, Player, PlayerDetails,
         PlayerInput, SeedingRequest, Tiebreak, TimeControl, TournamentError, TournamentStatus,
@@ -492,7 +492,7 @@ mod tests {
 
     use super::*;
 
-    fn settings(name: &str) -> TournamentSettings {
+    pub(crate) fn settings(name: &str) -> TournamentSettings {
         TournamentSettings::new(SettingsInput {
             name: name.into(),
             place: Some("Vilnius".into()),

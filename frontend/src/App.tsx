@@ -4,6 +4,8 @@ import { createHashRouter, Navigate, RouterProvider } from "react-router";
 import { useLanguage, useTheme } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
+import { MarathonPage } from "@/pages/MarathonPage";
+import { MarathonsPage } from "@/pages/MarathonsPage";
 import { PlayersPage } from "@/pages/PlayersPage";
 import { PrintPage } from "@/pages/PrintPage";
 import { RatingsPage } from "@/pages/RatingsPage";
@@ -30,6 +32,8 @@ const router = createHashRouter([
       { path: "tournaments/:id/rounds/:number", element: <RoundPage /> },
       { path: "tournaments/:id/standings", element: <StandingsPage /> },
       { path: "tournaments/:id/ratings", element: <RatingsPage /> },
+      { path: "marathons", element: <MarathonsPage /> },
+      { path: "marathons/:id", element: <MarathonPage /> },
       { path: "players", element: <PlayersPage /> },
     ],
   },

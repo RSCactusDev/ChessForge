@@ -40,6 +40,21 @@ export const commands = {
 	 * date can't write old numbers.
 	 */
 	applyFideRatingUpdates: (players: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<number>("apply_fide_rating_updates", { players }, options),
+	/** All marathons, newest first. */
+	listMarathons: (options?: InvokeOptions) => __TAURI_INVOKE<Marathon[]>("list_marathons", undefined, options),
+	getMarathon: (id: MarathonId, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("get_marathon", { id }, options),
+	/** The place-points table a new marathon starts with. */
+	defaultMarathonPlacePoints: (options?: InvokeOptions) => __TAURI_INVOKE<number[]>("default_marathon_place_points", undefined, options),
+	createMarathon: (input: MarathonInput, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("create_marathon", { input }, options),
+	updateMarathon: (id: MarathonId, input: MarathonInput, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("update_marathon", { id, input }, options),
+	/** Deletes the marathon; its tournaments stay. */
+	deleteMarathon: (id: MarathonId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_marathon", { id }, options),
+	/** Adds a tournament as the marathon's last stage. */
+	addMarathonStage: (id: MarathonId, tournament: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("add_marathon_stage", { id, tournament }, options),
+	/** Takes a tournament out of the marathon; the tournament stays. */
+	removeMarathonStage: (id: MarathonId, tournament: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Marathon>("remove_marathon_stage", { id, tournament }, options),
+	/** The marathon's combined standings, counting each stage's closed rounds. */
+	getMarathonStandings: (id: MarathonId, options?: InvokeOptions) => __TAURI_INVOKE<MarathonStandings>("get_marathon_standings", { id }, options),
 	/** All tournaments, newest first. */
 	listTournaments: (options?: InvokeOptions) => __TAURI_INVOKE<TournamentSummary_Serialize[]>("list_tournaments", undefined, options),
 	/** One tournament with its players. */
@@ -197,7 +212,7 @@ export type AbsenceLine_Serialize = {
 };
 
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;
@@ -495,7 +510,7 @@ export type DoubleRoundRobinOrder =
  *  each code via its `errors.<code>` i18n key. Serialized as the bare code string
  *  (e.g. `"notDraft"`), whichever group it comes from.
  */
-export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError;
+export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError | MarathonError;
 
 /**  FIDE ID: a positive number of at most 9 digits. */
 export type FideId = number;
@@ -628,6 +643,82 @@ export type Language =
 "lt" | 
 /**  English. */
 "en";
+
+/**  A marathon and its stages, in the order they were added. */
+export type Marathon = {
+	id: MarathonId,
+	settings: MarathonSettings,
+	stages: TournamentId[],
+};
+
+/**  Why marathon settings were rejected. Sent to the frontend as a code. */
+export type MarathonError = "marathonNameEmpty" | "marathonNameTooLong" | "invalidPlacePoints" | "placePointsMissing";
+
+/**  ID of a marathon. Assigned by storage. */
+export type MarathonId = number;
+
+/**  Marathon settings as entered in a form. */
+export type MarathonInput = {
+	name: string,
+	scoring: MarathonScoring,
+	/**  Points for 1st, 2nd, 3rd … place; lower places get 0. */
+	placePoints: number[],
+};
+
+/**  One player's line in the marathon standings. */
+export type MarathonRow = {
+	player: PlayerId,
+	/**  The name as entered in the player's latest stage. */
+	surname: string,
+	firstName: string,
+	place: number,
+	placeTo: number,
+	total: Points,
+	/**
+	 *  One per stage (same order as [`MarathonStandings::stages`]); `None` if
+	 *  the player didn't play it or it isn't counted yet.
+	 */
+	stages: (StageResult | null)[],
+	/**  Tiebreak 1: the best single stage score. */
+	best: Points,
+	/**
+	 *  Tiebreak 2: the sum of places in counted stages (a missed one counts as
+	 *  one below that stage's last place).
+	 */
+	placeSum: number,
+};
+
+/**  How a stage adds to a player's marathon total. */
+export type MarathonScoring = 
+/**  The game points scored in the stage. */
+"points" | 
+/**  Points for the final place, from the marathon's table. */
+"placePoints";
+
+/**  Validated marathon settings. */
+export type MarathonSettings = {
+	name: string,
+	scoring: MarathonScoring,
+	placePoints: number[],
+};
+
+/**  One stage as the marathon counts it. */
+export type MarathonStage = {
+	tournament: TournamentId,
+	name: string,
+	/**  Counted: it has at least one closed round. */
+	counted: boolean,
+	/**  The last round counted (0 if none) and how many rounds it has. */
+	afterRound: number,
+	roundCount: number,
+};
+
+/**  The marathon standings. */
+export type MarathonStandings = {
+	stages: MarathonStage[],
+	/**  Best first. */
+	rows: MarathonRow[],
+};
 
 /**  One board on the pairings sheet. */
 export type PairingLine = PairingLine_Serialize | PairingLine_Deserialize;
@@ -1249,6 +1340,16 @@ export type SettingsInput_Serialize = {
 };
 
 export type Sex = "male" | "female";
+
+/**  A player's result in one stage. */
+export type StageResult = {
+	/**  Game points in the stage. */
+	points: Points,
+	place: number,
+	placeTo: number,
+	/**  What the stage adds to the marathon total. */
+	score: Points,
+};
 
 /**  A player's line in the standings. */
 export type Standing = Standing_Serialize | Standing_Deserialize;

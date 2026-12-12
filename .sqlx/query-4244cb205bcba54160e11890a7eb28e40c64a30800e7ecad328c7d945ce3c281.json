@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT tournament_id AS \"id: i64\" FROM marathon_tournaments\n           WHERE marathon_id = ? ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "name": "id: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "marathon_tournaments",
+            "name": "tournament_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4244cb205bcba54160e11890a7eb28e40c64a30800e7ecad328c7d945ce3c281"
+}

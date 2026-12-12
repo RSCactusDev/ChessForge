@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM marathon_place_points WHERE marathon_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "22b2f58e55377af5706629e48a8215b90938db00e605c585bf5da5ef859a65bc"
+}

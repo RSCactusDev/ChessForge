@@ -200,6 +200,26 @@ as rounds, or a round-robin. A rule of thumb, not a FIDE rule: it's a warning on
 
 **Remaining ties:** players still tied after all tiebreaks share the place, shown as e.g. `3–4`.
 
+## 7a. Marathons
+
+*Decided 2026-12-12.* A marathon is a series of tournaments (stages) with one combined
+standings table.
+
+- A tournament can be a stage of several marathons. Removing a stage or deleting a marathon
+  leaves the tournaments as they are; deleting a tournament removes it from its marathons.
+- Scoring, chosen per marathon:
+  - **Sum of points:** each stage adds the player's game points.
+  - **Place points:** each stage adds points for the final place from the marathon's table
+    (default 25, 20, 16, 13, 11, 10, 9 … 1 for 15th; lower places 0). A place still shared
+    after all of the stage's own tiebreaks gets the average of those places' points, to the
+    nearest half.
+- Every stage counts; a missed stage adds nothing. A running stage counts with its standings
+  after its last closed round; a stage with no closed round isn't counted.
+- Players are matched across stages by the shared player database.
+- Players withdrawn with their games annulled get nothing from that stage.
+- Ties: the better best single stage, then the lower sum of places, where a missed (counted)
+  stage counts as one below that stage's last place. Players still tied share the place.
+
 ## 8. Rating changes
 
 Sources: FIDE Rating Regulations (Handbook B.02, effective 1 March 2024, amended 1 October 2025;
