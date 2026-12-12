@@ -1,0 +1,341 @@
+use serde::{Deserialize, Serialize};
+
+use crate::player::{Rating, Ratings};
+use crate::{ByePoints, Date};
+
+/// Time-control category. Selects which FIDE rating the tournament uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum TimeControl {
+    #[default]
+    Standard,
+    Rapid,
+    Blitz,
+}
+
+impl Ratings {
+    /// The rating for a time control, or `None` if unrated in it.
+    pub fn for_time_control(self, time_control: TimeControl) -> Option<Rating> {
+        match time_control {
+            TimeControl::Standard => self.standard,
+            TimeControl::Rapid => self.rapid,
+            TimeControl::Blitz => self.blitz,
+        }
+    }
+}
+
+/// How pairings are made. Swiss will be added here later.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum PairingSystem {
+    /// Everyone plays everyone once.
+    #[default]
+    SingleRoundRobin,
+    /// Everyone plays everyone twice, once with each color.
+    DoubleRoundRobin,
+}
+
+/// A tiebreak (FIDE Tiebreak Regulations, Handbook C.07). Calculations come in a later stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum Tiebreak {
+    DirectEncounter,
+    SonnebornBerger,
+    Wins,
+    Koya,
+}
+
+/// Tiebreaks in the order they're applied. No tiebreak appears twice; may be empty.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(transparent)]
+pub struct TiebreakOrder(Vec<Tiebreak>);
+
+impl TiebreakOrder {
+    /// Default order for round-robin.
+    /// PROVISIONAL: awaiting the arbiter's confirmation (spec open question Q2).
+    pub fn round_robin_default() -> Self {
+        TiebreakOrder(vec![
+            Tiebreak::DirectEncounter,
+            Tiebreak::SonnebornBerger,
+            Tiebreak::Wins,
+            Tiebreak::Koya,
+        ])
+    }
+
+    pub fn new(tiebreaks: Vec<Tiebreak>) -> Result<Self, SettingsError> {
+        for (i, tiebreak) in tiebreaks.iter().enumerate() {
+            if tiebreaks[..i].contains(tiebreak) {
+                return Err(SettingsError::DuplicateTiebreak);
+            }
+        }
+        Ok(TiebreakOrder(tiebreaks))
+    }
+
+    pub fn as_slice(&self) -> &[Tiebreak] {
+        &self.0
+    }
+}
+
+/// Unvalidated tournament settings, as entered in a form.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsInput {
+    pub name: String,
+    pub place: Option<String>,
+    pub start_date: Date,
+    pub end_date: Date,
+    pub time_control: TimeControl,
+    /// Free text for printouts, e.g. "90 min + 30 s/move".
+    pub time_control_text: Option<String>,
+    pub pairing_system: PairingSystem,
+    pub bye_points: ByePoints,
+    pub tiebreaks: Vec<Tiebreak>,
+}
+
+/// Validated tournament settings. Only constructed through [`TournamentSettings::new`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentSettings {
+    name: String,
+    place: Option<String>,
+    start_date: Date,
+    end_date: Date,
+    time_control: TimeControl,
+    time_control_text: Option<String>,
+    pairing_system: PairingSystem,
+    bye_points: ByePoints,
+    tiebreaks: TiebreakOrder,
+}
+
+impl TournamentSettings {
+    /// Longest accepted text field, in characters.
+    pub const MAX_TEXT_LEN: usize = 200;
+
+    pub fn new(input: SettingsInput) -> Result<Self, SettingsError> {
+        let name = input.name.trim();
+        if name.is_empty() {
+            return Err(SettingsError::NameEmpty);
+        }
+        if input.end_date < input.start_date {
+            return Err(SettingsError::EndBeforeStart);
+        }
+        Ok(TournamentSettings {
+            name: bounded(name)?,
+            place: optional_text(input.place)?,
+            start_date: input.start_date,
+            end_date: input.end_date,
+            time_control: input.time_control,
+            time_control_text: optional_text(input.time_control_text)?,
+            pairing_system: input.pairing_system,
+            bye_points: input.bye_points,
+            tiebreaks: TiebreakOrder::new(input.tiebreaks)?,
+        })
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn place(&self) -> Option<&str> {
+        self.place.as_deref()
+    }
+    pub fn start_date(&self) -> Date {
+        self.start_date
+    }
+    pub fn end_date(&self) -> Date {
+        self.end_date
+    }
+    pub fn time_control(&self) -> TimeControl {
+        self.time_control
+    }
+    pub fn time_control_text(&self) -> Option<&str> {
+        self.time_control_text.as_deref()
+    }
+    pub fn pairing_system(&self) -> PairingSystem {
+        self.pairing_system
+    }
+    pub fn bye_points(&self) -> ByePoints {
+        self.bye_points
+    }
+    pub fn tiebreaks(&self) -> &TiebreakOrder {
+        &self.tiebreaks
+    }
+
+    /// Whether `other` changes a setting that's fixed once the tournament starts:
+    /// time control, pairing system, bye points or tiebreaks. (Tiebreaks must be
+    /// announced before the start.) Name, place, dates and time-control text stay editable.
+    pub fn changes_fixed_settings(&self, other: &TournamentSettings) -> bool {
+        self.time_control != other.time_control
+            || self.pairing_system != other.pairing_system
+            || self.bye_points != other.bye_points
+            || self.tiebreaks != other.tiebreaks
+    }
+}
+
+/// Why tournament settings were rejected. Sent to the frontend as a code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, thiserror::Error)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum SettingsError {
+    #[error("tournament name is empty")]
+    NameEmpty,
+    #[error("text is longer than {} characters", TournamentSettings::MAX_TEXT_LEN)]
+    TextTooLong,
+    #[error("end date is before start date")]
+    EndBeforeStart,
+    #[error("a tiebreak is listed twice")]
+    DuplicateTiebreak,
+}
+
+fn bounded(text: &str) -> Result<String, SettingsError> {
+    if text.chars().count() > TournamentSettings::MAX_TEXT_LEN {
+        return Err(SettingsError::TextTooLong);
+    }
+    Ok(text.to_owned())
+}
+
+fn optional_text(text: Option<String>) -> Result<Option<String>, SettingsError> {
+    match text.as_deref().map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(text) => bounded(text).map(Some),
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub(crate) fn input() -> SettingsInput {
+        SettingsInput {
+            name: "ChessForge klubo čempionatas".into(),
+            place: Some("Vilnius".into()),
+            start_date: "2026-12-05".parse().unwrap(),
+            end_date: "2026-12-07".parse().unwrap(),
+            time_control: TimeControl::Standard,
+            time_control_text: Some("90 min + 30 s/ėjimui".into()),
+            pairing_system: PairingSystem::SingleRoundRobin,
+            bye_points: ByePoints::Zero,
+            tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
+        }
+    }
+
+    #[test]
+    fn accepts_valid_settings() {
+        let settings = TournamentSettings::new(input()).unwrap();
+        assert_eq!(settings.name(), "ChessForge klubo čempionatas");
+        assert_eq!(settings.tiebreaks(), &TiebreakOrder::round_robin_default());
+    }
+
+    #[test]
+    fn one_day_tournament_is_fine() {
+        let day: Date = "2026-12-05".parse().unwrap();
+        let settings = TournamentSettings::new(SettingsInput {
+            start_date: day,
+            end_date: day,
+            ..input()
+        });
+        assert!(settings.is_ok());
+    }
+
+    #[test]
+    fn rejects_bad_settings() {
+        let err = |i| TournamentSettings::new(i).unwrap_err();
+        assert_eq!(
+            err(SettingsInput {
+                name: "  ".into(),
+                ..input()
+            }),
+            SettingsError::NameEmpty
+        );
+        assert_eq!(
+            err(SettingsInput {
+                end_date: "2026-12-04".parse().unwrap(),
+                ..input()
+            }),
+            SettingsError::EndBeforeStart
+        );
+        assert_eq!(
+            err(SettingsInput {
+                tiebreaks: vec![Tiebreak::Wins, Tiebreak::Koya, Tiebreak::Wins],
+                ..input()
+            }),
+            SettingsError::DuplicateTiebreak
+        );
+        assert_eq!(
+            err(SettingsInput {
+                place: Some("x".repeat(201)),
+                ..input()
+            }),
+            SettingsError::TextTooLong
+        );
+    }
+
+    #[test]
+    fn empty_optional_text_becomes_none() {
+        let settings = TournamentSettings::new(SettingsInput {
+            place: Some(" ".into()),
+            time_control_text: Some(String::new()),
+            ..input()
+        })
+        .unwrap();
+        assert_eq!(settings.place(), None);
+        assert_eq!(settings.time_control_text(), None);
+    }
+
+    #[test]
+    fn no_tiebreaks_is_allowed() {
+        let settings = TournamentSettings::new(SettingsInput {
+            tiebreaks: vec![],
+            ..input()
+        })
+        .unwrap();
+        assert!(settings.tiebreaks().as_slice().is_empty());
+    }
+
+    #[test]
+    fn detects_changes_to_fixed_settings() {
+        let base = TournamentSettings::new(input()).unwrap();
+        let renamed = TournamentSettings::new(SettingsInput {
+            name: "Kitas pavadinimas".into(),
+            end_date: "2026-12-08".parse().unwrap(),
+            ..input()
+        })
+        .unwrap();
+        assert!(!base.changes_fixed_settings(&renamed));
+
+        let new_bye = TournamentSettings::new(SettingsInput {
+            bye_points: ByePoints::One,
+            ..input()
+        })
+        .unwrap();
+        assert!(base.changes_fixed_settings(&new_bye));
+
+        let reordered = TournamentSettings::new(SettingsInput {
+            tiebreaks: vec![Tiebreak::SonnebornBerger, Tiebreak::DirectEncounter],
+            ..input()
+        })
+        .unwrap();
+        assert!(base.changes_fixed_settings(&reordered));
+    }
+
+    #[test]
+    fn picks_rating_for_time_control() {
+        let ratings = Ratings {
+            standard: Some(Rating::new(2000).unwrap()),
+            rapid: Some(Rating::new(1950).unwrap()),
+            blitz: None,
+        };
+        assert_eq!(
+            ratings
+                .for_time_control(TimeControl::Rapid)
+                .map(Rating::get),
+            Some(1950)
+        );
+        assert_eq!(ratings.for_time_control(TimeControl::Blitz), None);
+    }
+}
