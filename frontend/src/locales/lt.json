@@ -297,7 +297,11 @@
       "lot": "Burtų keliu",
       "white": "Baltosios",
       "black": "Juodosios"
-    }
+    },
+    "swissRoundsWarning_one": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratas arba ratų sistema.",
+    "swissRoundsWarning_few": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratai arba ratų sistema.",
+    "swissRoundsWarning_many": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} rato arba ratų sistema.",
+    "swissRoundsWarning_other": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratų arba ratų sistema."
   },
   "rounds": {
     "title": "Ratai",

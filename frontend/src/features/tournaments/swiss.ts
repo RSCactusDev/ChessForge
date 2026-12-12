@@ -55,3 +55,13 @@ export function halfByeBlocked(
 export function absencesOf(choices: ReadonlyMap<number, AbsenceKind>): Absence[] {
   return [...choices].map(([player, kind]) => ({ player, kind }));
 }
+
+/** Mirrors `SwissSettings::recommended_max_rounds`: half the players. */
+export const recommendedMaxRounds = (players: number) => Math.floor(players / 2);
+
+/**
+ * Mirrors `SwissSettings::too_many_rounds_for`: more rounds than half the players
+ * (a rule of thumb; late rounds may have no pairing without a rematch).
+ */
+export const tooManySwissRounds = (rounds: number, players: number) =>
+  players >= 2 && rounds > recommendedMaxRounds(players);

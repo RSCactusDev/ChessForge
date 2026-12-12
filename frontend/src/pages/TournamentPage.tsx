@@ -70,6 +70,12 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
 
   const { settings } = tournament;
   const draft = tournament.status === "draft";
+  const roundsWarning = tournament.tooManySwissRounds
+    ? t("tournaments.swissRoundsWarning", {
+        players: tournament.players.length,
+        count: tournament.recommendedMaxRounds,
+      })
+    : undefined;
   const seeded = tournament.seeding !== null;
   const details = [
     formatDateRange(settings.startDate, settings.endDate, locale),
@@ -106,6 +112,15 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           </Button>
         </div>
       </header>
+
+      {draft && roundsWarning && (
+        <p
+          role="status"
+          className="rounded-md border border-warning px-3 py-2 text-sm text-warning"
+        >
+          {roundsWarning}
+        </p>
+      )}
 
       <section className="grid gap-3" aria-labelledby="entries-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -194,6 +209,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         onOpenChange={close}
         title={t("tournaments.start.dialogTitle")}
         description={t("tournaments.start.dialogDescription")}
+        warning={roundsWarning}
         confirm={t("tournaments.start.confirm")}
         pending={start.isPending}
         error={start.error}

@@ -289,7 +289,9 @@
       "lot": "Drawn by lot",
       "white": "White",
       "black": "Black"
-    }
+    },
+    "swissRoundsWarning_one": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} round, or a round-robin.",
+    "swissRoundsWarning_other": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} rounds, or a round-robin."
   },
   "rounds": {
     "title": "Rounds",

@@ -1342,6 +1342,13 @@ export type TournamentDetails_Deserialize = {
 	roundCount: number,
 	/**  The round that can be paired now, if any. */
 	nextRound?: number | null,
+	/**
+	 *  A Swiss with more rounds than suit its players (half of them): a warning
+	 *  shown before the start, since late rounds may have no legal pairing.
+	 */
+	tooManySwissRounds: boolean,
+	/**  The most rounds that comfortably suit the players entered (Swiss). */
+	recommendedMaxRounds: number,
 } & Tournament_Deserialize;
 
 /**  A tournament with its progress, as the app shows it. */
@@ -1350,6 +1357,13 @@ export type TournamentDetails_Serialize = {
 	roundCount: number,
 	/**  The round that can be paired now, if any. */
 	nextRound: number | null,
+	/**
+	 *  A Swiss with more rounds than suit its players (half of them): a warning
+	 *  shown before the start, since late rounds may have no legal pairing.
+	 */
+	tooManySwissRounds: boolean,
+	/**  The most rounds that comfortably suit the players entered (Swiss). */
+	recommendedMaxRounds: number,
 } & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */

@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use crate::round::{Absence, Correction, RoundStatus};
-use crate::{GameResult, Points, Tournament, TournamentError, TournamentPlayerId};
+use crate::{GameResult, Points, SwissSettings, Tournament, TournamentError, TournamentPlayerId};
 
 /// One board of a round.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -67,15 +67,30 @@ pub struct TournamentDetails {
     pub round_count: u16,
     /// The round that can be paired now, if any.
     pub next_round: Option<u16>,
+    /// A Swiss with more rounds than suit its players (half of them): a warning
+    /// shown before the start, since late rounds may have no legal pairing.
+    pub too_many_swiss_rounds: bool,
+    /// The most rounds that comfortably suit the players entered (Swiss).
+    pub recommended_max_rounds: u16,
 }
 
 impl Tournament {
+    /// Whether this is a Swiss with more rounds than suit its players
+    /// ([`SwissSettings::too_many_rounds_for`]).
+    pub fn too_many_swiss_rounds(&self) -> bool {
+        let settings = self.settings();
+        settings.pairing_system().is_swiss()
+            && settings.swiss().too_many_rounds_for(self.players().len())
+    }
+
     /// The tournament with its round count and the next round to pair.
     pub fn details(&self) -> TournamentDetails {
         TournamentDetails {
             tournament: self.clone(),
             round_count: self.round_count(),
             next_round: self.next_round_number(),
+            too_many_swiss_rounds: self.too_many_swiss_rounds(),
+            recommended_max_rounds: SwissSettings::recommended_max_rounds(self.players().len()),
         }
     }
 

@@ -94,6 +94,19 @@ pub struct SwissSettings {
 impl SwissSettings {
     /// The TRF format has room for 99 rounds.
     pub const MAX_ROUNDS: u16 = 99;
+
+    /// The most rounds that comfortably suit `players`: half of them. A rule of
+    /// thumb, not a FIDE rule: with more rounds, the last ones often have no
+    /// pairing without a rematch (spec §5).
+    pub fn recommended_max_rounds(players: usize) -> u16 {
+        u16::try_from(players / 2).unwrap_or(u16::MAX)
+    }
+
+    /// Whether to warn that these rounds are too many for `players` (2 or more;
+    /// fewer can't be judged yet). Only a warning: the arbiter may go ahead.
+    pub fn too_many_rounds_for(&self, players: usize) -> bool {
+        players >= 2 && self.rounds > Self::recommended_max_rounds(players)
+    }
 }
 
 impl Default for SwissSettings {
@@ -501,6 +514,25 @@ pub(crate) mod tests {
             input.double_round_robin_order,
             DoubleRoundRobinOrder::FideRecommended
         );
+    }
+
+    #[test]
+    fn warns_when_swiss_rounds_exceed_half_the_players() {
+        let rounds = |rounds| SwissSettings {
+            rounds,
+            ..SwissSettings::default()
+        };
+        // Test3: 8 players, 7 rounds got stuck in round 7.
+        assert!(rounds(7).too_many_rounds_for(8));
+        assert!(rounds(5).too_many_rounds_for(8));
+        assert!(!rounds(4).too_many_rounds_for(8));
+        assert!(!rounds(7).too_many_rounds_for(14));
+        assert!(rounds(7).too_many_rounds_for(13));
+        assert!(!rounds(9).too_many_rounds_for(60));
+        // No players yet, or one: nothing to judge.
+        assert!(!rounds(7).too_many_rounds_for(0));
+        assert!(!rounds(7).too_many_rounds_for(1));
+        assert_eq!(SwissSettings::recommended_max_rounds(9), 4);
     }
 
     #[test]

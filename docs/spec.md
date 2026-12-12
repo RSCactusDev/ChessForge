@@ -181,6 +181,11 @@ Standings count closed rounds only, with corrections applied.
 **Default order (decided 2026-12-12):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
 **Swiss default order:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Number of wins.
 
+**Swiss rounds warning (decided 2026-12-12):** when a Swiss has more rounds than half its
+players, the settings form, the tournament page (while a draft) and the Start confirmation warn
+that the last rounds may have no pairing without a rematch, and suggest at most half the players
+as rounds, or a round-robin. A rule of thumb, not a FIDE rule: it's a warning only.
+
 **Remaining ties:** players still tied after all tiebreaks share the place, shown as e.g. `3–4`.
 
 ## 8. Rating changes

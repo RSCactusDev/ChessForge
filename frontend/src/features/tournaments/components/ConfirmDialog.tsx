@@ -16,6 +16,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  /** Shown under the description, highlighted; the action is still allowed. */
+  warning?: string;
   confirm: string;
   /** The button that closes without doing anything; "Cancel" by default. */
   cancel?: string;
@@ -35,6 +37,7 @@ export function ConfirmDialog(props: Props) {
           <AlertDialogTitle>{props.title}</AlertDialogTitle>
           <AlertDialogDescription>{props.description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {props.warning && <p className="text-sm text-warning">{props.warning}</p>}
         {props.error != null && (
           <p role="alert" className="text-destructive text-sm">
             {errorMessage(t, props.error)}

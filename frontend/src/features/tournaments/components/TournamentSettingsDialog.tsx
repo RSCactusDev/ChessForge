@@ -34,6 +34,7 @@ import {
   settingsFormValuesOf,
   toSettingsInput,
 } from "../schemas";
+import { recommendedMaxRounds, tooManySwissRounds } from "../swiss";
 import { TiebreakList } from "./TiebreakList";
 
 type Props = {
@@ -178,6 +179,8 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
   const system = form.watch("pairingSystem");
   const isDouble = system === "doubleRoundRobin";
   const isSwiss = system === "swissDutch";
+  const swissRounds = form.watch("swissRounds");
+  const playerCount = tournament?.players.length ?? 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -230,7 +233,17 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
             {isSwiss && (
               <fieldset className="grid gap-4 rounded-md border p-4 sm:col-span-2 sm:grid-cols-2">
                 <legend className="px-1 font-medium text-sm">{t("tournaments.form.swiss")}</legend>
-                {numberField("swissRounds", t("tournaments.form.swissRounds"))}
+                <div className="grid gap-1.5">
+                  {numberField("swissRounds", t("tournaments.form.swissRounds"))}
+                  {tooManySwissRounds(swissRounds, playerCount) && (
+                    <p className="text-warning text-xs">
+                      {t("tournaments.swissRoundsWarning", {
+                        players: playerCount,
+                        count: recommendedMaxRounds(playerCount),
+                      })}
+                    </p>
+                  )}
+                </div>
                 {selectField(
                   "swissFirstColor",
                   t("tournaments.form.firstColor"),

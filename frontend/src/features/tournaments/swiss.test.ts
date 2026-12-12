@@ -7,6 +7,8 @@ import {
   halfByeBlocked,
   halfByesUsed,
   playersToPair,
+  recommendedMaxRounds,
+  tooManySwissRounds,
   withdrawnBy,
 } from "./swiss";
 
@@ -115,5 +117,18 @@ describe("Swiss settings form", () => {
   it("needs whole numbers for the ½-point bye limits", () => {
     const result = settingsFormSchema.safeParse({ ...form, swissMaxHalfByes: -1 });
     expect(result.error?.issues[0]?.message).toBe("tournaments.form.wholeNumber");
+  });
+});
+
+describe("Swiss rounds warning", () => {
+  it("warns above half the players, like the domain", () => {
+    // Test3: 8 players, 7 rounds got stuck in round 7.
+    expect(tooManySwissRounds(7, 8)).toBe(true);
+    expect(tooManySwissRounds(5, 8)).toBe(true);
+    expect(tooManySwissRounds(4, 8)).toBe(false);
+    expect(tooManySwissRounds(7, 14)).toBe(false);
+    expect(tooManySwissRounds(7, 13)).toBe(true);
+    expect(tooManySwissRounds(7, 0)).toBe(false);
+    expect(recommendedMaxRounds(9)).toBe(4);
   });
 });
