@@ -74,6 +74,8 @@ codes!(tiebreak_code, tiebreak_from_code, Tiebreak {
     Tiebreak::Wins => "wins",
     Tiebreak::GamesWon => "gamesWon",
     Tiebreak::Koya => "koya",
+    Tiebreak::Buchholz => "buchholz",
+    Tiebreak::BuchholzCut1 => "buchholzCut1",
 });
 
 codes!(result_code, result_from_code, GameResult {

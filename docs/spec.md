@@ -143,6 +143,9 @@ Available tiebreaks (arbiter picks which and in what order, per tournament):
 - **Number of games won** (WON, 7.2) — games won over the board only.
 - **Koya system** (KS, 9.2) — points scored against players with at least 50% of the maximum
   possible score.
+- **Buchholz** (BH, 8.1) — Swiss only: the sum of the opponents' scores, unplayed rounds per
+  Art. 16 (below).
+- **Buchholz Cut-1** (BH-C1, 14.1) — Swiss only: Buchholz without the least significant value.
 
 Ranking: by points, then each tiebreak in order, applied only within each group still tied (4.2).
 Standings count closed rounds only, with corrections applied.
@@ -158,7 +161,25 @@ Standings count closed rounds only, with corrections applied.
   counted rounds (a game is 1 point, a bye its bye points; games against annulled players don't
   count). Example: 8 players, double round-robin, 14 rounds → 14 points, threshold 7.
 
+**Swiss (C.07 15.3, Art. 16):** forfeits are unplayed rounds, not games.
+- **Opponents' scores** are adjusted (16.3): a requested bye (½-point bye, absence, or a round
+  after withdrawing) in the last counted round, or followed only by voluntary unplayed rounds
+  (requested byes, forfeit losses), counts as a draw. Everything else counts as scored.
+- **The player's own unplayed rounds** count as a game against a dummy opponent with the
+  player's own score (16.4), at most the scheduled opponent's adjusted score for a forfeit,
+  otherwise at most ½ × the number of rounds.
+- **Cut-1** cuts the lowest value from a voluntary unplayed round if the player has one, else
+  the lowest value (16.5.1).
+- **Sonneborn-Berger** in a Swiss uses the same per-round values: points scored × value.
+- **Direct encounter** in a Swiss counts games played over the board only (6.1.1); so does Koya.
+- Buchholz tiebreaks can't be chosen for round-robin (note to Art. 8).
+- **Decided 2026-12-12 where C.07 needs reading:** "the number of rounds" in 16.4.2 and "the
+  last round" in 16.2.5 are the rounds counted, so standings after round 5 of 9 treat round 5 as
+  the last. Final standings are unaffected. Art. 16.6 lets tournament rules choose otherwise;
+  ChessForge doesn't offer that yet.
+
 **Default order (decided 2026-12-12):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
+**Swiss default order:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Number of wins.
 
 **Remaining ties:** players still tied after all tiebreaks share the place, shown as e.g. `3–4`.
 

@@ -1573,4 +1573,50 @@ mod tests {
                 .is_ok()
         );
     }
+
+    #[test]
+    fn swiss_crosstable_lists_each_round() {
+        use crate::{AbsenceKind, Points, RoundCellKind};
+        let mut t = started(5, PairingSystem::SwissDutch);
+        play_swiss(
+            &mut t,
+            &[(1, 2), (3, 4)],
+            None,
+            vec![absent(5, AbsenceKind::HalfPointBye)],
+        );
+        play_swiss(&mut t, &[(4, 1), (2, 5)], Some(3), vec![]);
+        let table = t.crosstable().unwrap();
+        assert!(table.swiss);
+        let row_of = |n: u16| {
+            table
+                .rows
+                .iter()
+                .position(|r| r.standing.player == id(n))
+                .unwrap()
+        };
+        // Every game appears from both sides, pointing at each other's row.
+        for (r, row) in table.rows.iter().enumerate() {
+            assert_eq!(row.rounds.len(), 2);
+            for cell in &row.rounds {
+                let Some(opponent) = cell.opponent else {
+                    continue;
+                };
+                let other =
+                    table.rows[usize::from(opponent) - 1].rounds[usize::from(cell.round) - 1];
+                assert_eq!(other.opponent, Some(u16::try_from(r + 1).unwrap()));
+                assert_ne!(other.color, cell.color);
+                assert_eq!(other.points.half_points() + cell.points.half_points(), 2);
+            }
+        }
+        let five = &table.rows[row_of(5)].rounds;
+        assert_eq!(five[0].kind, RoundCellKind::HalfPointBye);
+        assert_eq!(five[0].points, Points::HALF);
+        assert_eq!(five[1].kind, RoundCellKind::Game);
+        let three = &table.rows[row_of(3)].rounds;
+        assert_eq!(three[1].kind, RoundCellKind::PairingBye);
+        assert_eq!(three[1].opponent, None);
+        let one = &table.rows[row_of(1)].rounds;
+        assert_eq!(one[0].opponent, Some(u16::try_from(row_of(2) + 1).unwrap()));
+        assert_eq!(one[0].color, Some(Color::White));
+    }
 }

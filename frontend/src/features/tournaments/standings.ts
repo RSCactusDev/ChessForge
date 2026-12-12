@@ -3,6 +3,7 @@ import type {
   AbsenceKind,
   CrossGame,
   RoundAbsence,
+  RoundCell,
   RoundColor,
   TiebreakValue,
 } from "@/lib/bindings";
@@ -25,6 +26,36 @@ export function formatTiebreak(value: TiebreakValue | null): string {
 export function crossSymbol(game: CrossGame): string {
   if (game.forfeit) return game.points > 0 ? "+" : "-";
   return formatPoints(game.points);
+}
+
+/**
+ * A Swiss crosstable cell: opponent's row, color letter and result, e.g. `12w1`,
+ * `5b½`, `7w+` (forfeit). Byes: the pairing bye as e.g. `bye 1`, a ½-point bye
+ * `–½`, an absence `–0`. Empty when not paired.
+ */
+export function roundCellText(t: TFunction, cell: RoundCell): string {
+  const result = formatPoints(cell.points);
+  switch (cell.kind) {
+    case "game":
+    case "forfeit": {
+      const color = cell.color ? t(`standings.swiss.colorLetter.${cell.color}`) : "";
+      const symbol = cell.kind === "forfeit" ? (cell.points > 0 ? "+" : "-") : result;
+      return `${cell.opponent ?? ""}${color}${symbol}`;
+    }
+    case "pairingBye":
+      return `${t("standings.swiss.bye")} ${result}`;
+    case "halfPointBye":
+    case "zeroPointBye":
+      return `–${result}`;
+    case "notPaired":
+      return "";
+  }
+}
+
+/** What a Swiss cell means, in words (for hover text). */
+export function roundCellTitle(t: TFunction, cell: RoundCell): string {
+  const kind = t(`standings.swiss.kind.${cell.kind}`);
+  return t("standings.swiss.cellTitle", { round: cell.round, kind });
 }
 
 /**

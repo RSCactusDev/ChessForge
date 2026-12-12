@@ -8,20 +8,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Tiebreak } from "@/lib/bindings";
-import { DEFAULT_TIEBREAKS, moveItem, unusedTiebreaks } from "../lib";
+import type { PairingSystem, Tiebreak } from "@/lib/bindings";
+import { defaultTiebreaks, moveItem, unusedTiebreaks } from "../lib";
 
 type Props = {
   id: string;
   value: Tiebreak[];
   onChange: (value: Tiebreak[]) => void;
+  /** Decides which tiebreaks can be added and the default order. */
+  system: PairingSystem;
   disabled?: boolean;
 };
 
 /** An ordered list of tiebreaks: add, remove, move up and down. No duplicates. */
-export function TiebreakList({ id, value, onChange, disabled = false }: Props) {
+export function TiebreakList({ id, value, onChange, system, disabled = false }: Props) {
   const { t } = useTranslation();
-  const unused = unusedTiebreaks(value);
+  const unused = unusedTiebreaks(value, system);
   const name = (tb: Tiebreak) => t(`tournaments.tiebreak.${tb}`);
 
   return (
@@ -96,7 +98,7 @@ export function TiebreakList({ id, value, onChange, disabled = false }: Props) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onChange([...DEFAULT_TIEBREAKS])}
+            onClick={() => onChange(defaultTiebreaks(system))}
           >
             <RotateCcw />
             {t("tournaments.form.resetTiebreaks")}

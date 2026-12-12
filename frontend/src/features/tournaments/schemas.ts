@@ -5,7 +5,7 @@ import type {
   SettingsInput_Deserialize as SettingsInput,
   TournamentSettings_Serialize as TournamentSettings,
 } from "@/lib/bindings";
-import { DEFAULT_TIEBREAKS, TIEBREAKS, TIME_CONTROLS, today } from "./lib";
+import { DEFAULT_TIEBREAKS, isSwissOnlyTiebreak, TIEBREAKS, TIME_CONTROLS, today } from "./lib";
 
 // Mirrors the Rust rules in chessforge-domain (settings.rs). Rust has the final say;
 // these only give feedback while typing. Messages are i18n keys.
@@ -53,6 +53,10 @@ export const settingsFormSchema = z
       (Number.isInteger(v.swissRounds) && v.swissRounds >= 1 && v.swissRounds <= MAX_SWISS_ROUNDS),
     { message: errorKey("invalidRoundCount"), path: ["swissRounds"] },
   )
+  .refine((v) => v.pairingSystem === "swissDutch" || !v.tiebreaks.some(isSwissOnlyTiebreak), {
+    message: errorKey("buchholzOnlyInSwiss"),
+    path: ["tiebreaks"],
+  })
   // ISO dates compare correctly as text.
   .refine((v) => v.endDate >= v.startDate, {
     message: errorKey("endBeforeStart"),
@@ -137,6 +141,7 @@ export function settingsFieldOfError(code: ErrorCode): SettingsFormField | null 
     case "endBeforeStart":
       return "endDate";
     case "duplicateTiebreak":
+    case "buchholzOnlyInSwiss":
       return "tiebreaks";
     case "invalidRoundCount":
       return "swissRounds";

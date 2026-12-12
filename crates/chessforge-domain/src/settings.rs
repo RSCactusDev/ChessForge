@@ -137,6 +137,19 @@ pub enum Tiebreak {
     GamesWon,
     /// KS (9.2): points scored against players with at least 50% of the maximum score.
     Koya,
+    /// BH (8.1): the sum of the opponents' scores, with unplayed rounds per Art. 16.
+    /// Swiss only (not for round-robin, note to Art. 8).
+    Buchholz,
+    /// BH-C1 (14.1): Buchholz without the least significant value; a voluntary
+    /// unplayed round's is cut first (16.5). Swiss only.
+    BuchholzCut1,
+}
+
+impl Tiebreak {
+    /// Buchholz tiebreaks: FIDE C.07 Art. 8 rules them out for round-robin.
+    pub fn is_swiss_only(self) -> bool {
+        matches!(self, Tiebreak::Buchholz | Tiebreak::BuchholzCut1)
+    }
 }
 
 /// Tiebreaks in the order they're applied. No tiebreak appears twice; may be empty.
@@ -154,6 +167,16 @@ impl TiebreakOrder {
             Tiebreak::SonnebornBerger,
             Tiebreak::Wins,
             Tiebreak::Koya,
+        ])
+    }
+
+    /// Default order for Swiss: BH-C1, BH, SB, WIN.
+    pub fn swiss_default() -> Self {
+        TiebreakOrder(vec![
+            Tiebreak::BuchholzCut1,
+            Tiebreak::Buchholz,
+            Tiebreak::SonnebornBerger,
+            Tiebreak::Wins,
         ])
     }
 
@@ -228,6 +251,9 @@ impl TournamentSettings {
             && !(1..=SwissSettings::MAX_ROUNDS).contains(&input.swiss.rounds)
         {
             return Err(SettingsError::InvalidRoundCount);
+        }
+        if !input.pairing_system.is_swiss() && input.tiebreaks.iter().any(|t| t.is_swiss_only()) {
+            return Err(SettingsError::BuchholzOnlyInSwiss);
         }
         Ok(TournamentSettings {
             name: bounded(name)?,
@@ -316,6 +342,8 @@ pub enum SettingsError {
     DuplicateTiebreak,
     #[error("a Swiss tournament has 1 to 99 rounds")]
     InvalidRoundCount,
+    #[error("Buchholz tiebreaks are for Swiss tournaments only")]
+    BuchholzOnlyInSwiss,
 }
 
 fn bounded(text: &str) -> Result<String, SettingsError> {
@@ -501,5 +529,35 @@ pub(crate) mod tests {
             Some(1950)
         );
         assert_eq!(ratings.for_time_control(TimeControl::Blitz), None);
+    }
+
+    #[test]
+    fn buchholz_only_in_swiss() {
+        let with = |system, tiebreaks: Vec<Tiebreak>| {
+            TournamentSettings::new(SettingsInput {
+                pairing_system: system,
+                tiebreaks,
+                ..input()
+            })
+            .map(|_| ())
+        };
+        assert_eq!(
+            with(
+                PairingSystem::SingleRoundRobin,
+                vec![Tiebreak::BuchholzCut1]
+            ),
+            Err(SettingsError::BuchholzOnlyInSwiss)
+        );
+        assert_eq!(
+            with(PairingSystem::DoubleRoundRobin, vec![Tiebreak::Buchholz]),
+            Err(SettingsError::BuchholzOnlyInSwiss)
+        );
+        assert_eq!(
+            with(
+                PairingSystem::SwissDutch,
+                TiebreakOrder::swiss_default().as_slice().to_vec()
+            ),
+            Ok(())
+        );
     }
 }

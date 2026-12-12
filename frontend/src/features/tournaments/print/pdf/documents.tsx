@@ -10,8 +10,8 @@ import type {
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
-import { formatTiebreak, unpairedNote } from "../../standings";
-import { chunk, crosstableNeedsLandscape, SLIPS_PER_PAGE, showsResult } from "../lib";
+import { formatTiebreak, roundCellText, unpairedNote } from "../../standings";
+import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult } from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
 import type { PrintT } from "../usePrintT";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
@@ -270,8 +270,9 @@ function crossSymbol(game: CrossResult): string {
 }
 
 export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT }) {
+  if (sheet.swiss) return <SwissCrosstablePdf sheet={sheet} p={p} />;
   const { t } = p;
-  const landscape = crosstableNeedsLandscape(sheet.lines.length, sheet.gamesPerPair);
+  const landscape = sheetNeedsLandscape(sheet);
   const slot = 17;
   const box = { borderWidth: 0.5, borderColor: "#999", width: slot, textAlign: "center" as const };
   const title = afterRoundTitle("crosstable", sheet.afterRound, sheet.roundCount, p);
@@ -342,6 +343,73 @@ export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT 
           </View>
         ))}
         <Text style={s.note}>{t("print.legend")}</Text>
+        <Annulled players={sheet.annulled} p={p} />
+        <PdfPageNumbers />
+      </Page>
+    </Document>
+  );
+}
+
+/** The Swiss crosstable as a PDF: ranking order, one column per round ("12w1"). */
+function SwissCrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT }) {
+  const { t } = p;
+  const landscape = sheetNeedsLandscape(sheet);
+  const rounds = sheet.lines[0]?.rounds.map((c) => c.round) ?? [];
+  const width = 34;
+  const box = { borderWidth: 0.5, borderColor: "#999", width, textAlign: "center" as const };
+  const title = afterRoundTitle("crosstable", sheet.afterRound, sheet.roundCount, p);
+  return (
+    <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
+      <Page
+        size="A4"
+        orientation={landscape ? "landscape" : "portrait"}
+        style={[s.page, { fontSize: 8 }]}
+      >
+        <PdfHeader header={sheet.header} title={title} p={p} />
+        <View style={s.headRow} fixed>
+          <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
+          <Text style={[s.th, s.right, { width: 22 }]}>{t("print.columns.startNumber")}</Text>
+          <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
+          <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
+          {rounds.map((round) => (
+            <Text key={round} style={[s.th, s.center, { width, paddingHorizontal: 0 }]}>
+              {t("standings.swiss.round", { number: round })}
+            </Text>
+          ))}
+          <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.points")}</Text>
+          {sheet.tiebreaks.map((tb) => (
+            <Text key={tb} style={[s.th, s.right, { width: 32 }]}>
+              {t(`standings.tiebreakShort.${tb}`)}
+            </Text>
+          ))}
+        </View>
+        {sheet.lines.map((l, row) => (
+          <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
+            <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
+            <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
+            <Text style={[s.td, { flex: 1 }]}>{`${row + 1}. ${playerName(l.player)}`}</Text>
+            <Text style={[s.td, s.right, { width: 30 }]}>{n(l.player.rating)}</Text>
+            {l.rounds.map((c) => (
+              <Text
+                key={c.round}
+                style={[
+                  box,
+                  { paddingVertical: 2.5 },
+                  c.color === "black" ? { backgroundColor: "#ddd" } : {},
+                ]}
+              >
+                {roundCellText(t, c)}
+              </Text>
+            ))}
+            <Text style={[s.td, s.right, s.bold, { width: 28 }]}>{formatPoints(l.points)}</Text>
+            {l.tiebreaks.map((v, i) => (
+              <Text key={sheet.tiebreaks[i]} style={[s.td, s.right, { width: 32 }]}>
+                {formatTiebreak(v)}
+              </Text>
+            ))}
+          </View>
+        ))}
+        <Text style={s.note}>{t("standings.swiss.legend")}</Text>
         <Annulled players={sheet.annulled} p={p} />
         <PdfPageNumbers />
       </Page>

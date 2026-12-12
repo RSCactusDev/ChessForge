@@ -8,6 +8,7 @@ import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
+import { SwissCrosstable } from "@/features/tournaments/components/SwissCrosstable";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
@@ -154,6 +155,8 @@ function Standings({ tournament }: { tournament: Tournament }) {
               ratingChanges={changes}
               locale={INTL_LOCALE[language]}
             />
+          ) : crosstable.data.swiss ? (
+            <SwissCrosstable crosstable={crosstable.data} players={players} />
           ) : (
             <CrosstableGrid
               crosstable={crosstable.data}

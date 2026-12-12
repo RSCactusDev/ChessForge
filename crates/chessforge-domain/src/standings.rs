@@ -6,6 +6,10 @@
 //! - a bye scores its bye points but adds nothing to DE, SB or Koya; a 1-point bye
 //!   counts for WIN;
 //! - players withdrawn with [`WithdrawalTreatment::Annul`] are left out entirely.
+//!
+//! Swiss tournaments follow C.07 Art. 16 instead (15.3): forfeits are unplayed
+//! rounds, and Buchholz and Sonneborn-Berger count every round through its
+//! "contribution" (see [`Entry`]). Direct encounter counts games played only (6.1.1).
 
 use std::collections::HashMap;
 
@@ -114,6 +118,40 @@ impl Tournament {
     }
 }
 
+/// What a player had in one counted round of a Swiss (C.07 Art. 16).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Entry {
+    /// A game played over the board.
+    Played { opponent: usize, scored: u32 },
+    /// A forfeit won or lost (16.2.2, 16.2.4): an unplayed round.
+    Forfeit { opponent: usize, scored: u32 },
+    /// The pairing-allocated bye (16.2.1).
+    PairingBye { scored: u32 },
+    /// A requested bye: ½-point bye, known absence, or no game after withdrawing
+    /// (16.1.1).
+    Requested { scored: u32 },
+}
+
+impl Entry {
+    fn scored(self) -> u32 {
+        match self {
+            Entry::Played { scored, .. }
+            | Entry::Forfeit { scored, .. }
+            | Entry::PairingBye { scored }
+            | Entry::Requested { scored } => scored,
+        }
+    }
+
+    /// A voluntary unplayed round (16.1.2): a requested bye or a forfeit loss.
+    fn is_voluntary(self) -> bool {
+        match self {
+            Entry::Requested { .. } => true,
+            Entry::Forfeit { scored, .. } => scored == 0,
+            Entry::Played { .. } | Entry::PairingBye { .. } => false,
+        }
+    }
+}
+
 /// Everything the tiebreaks need, with ranked players by index.
 struct Calculation<'a> {
     tournament: &'a Tournament,
@@ -131,6 +169,11 @@ struct Calculation<'a> {
     games: Vec<Vec<(usize, u32)>>,
     /// The maximum possible score (Koya), in half-points.
     max_points: u32,
+    /// Swiss: each player's counted rounds (empty for round-robin).
+    entries: Vec<Vec<Entry>>,
+    /// Swiss: each player's score adjusted for their opponents' tiebreaks (16.3),
+    /// in half-points.
+    adjusted: Vec<u32>,
 }
 
 impl<'a> Calculation<'a> {
@@ -163,11 +206,15 @@ impl<'a> Calculation<'a> {
             won: vec![0; n],
             games: vec![Vec::new(); n],
             max_points: 0,
+            entries: vec![Vec::new(); n],
+            adjusted: vec![0; n],
         };
+        let swiss = tournament.settings.pairing_system().is_swiss();
         // The most each player could have scored in the counted rounds.
         let mut possible = vec![0u32; n];
 
         for round in tournament.rounds.iter().filter(|r| r.number <= after_round) {
+            let mut entry: Vec<Option<Entry>> = vec![None; n];
             for (board, game) in (1u16..).zip(&round.games) {
                 let (Some(&white), Some(&black)) = (index.get(&game.white), index.get(&game.black))
                 else {
@@ -181,7 +228,15 @@ impl<'a> Calculation<'a> {
                 {
                     let scored = result.points(color).half_points();
                     calc.points[me] += scored;
-                    calc.games[me].push((opponent, scored));
+                    // Swiss: a forfeit is an unplayed round, not a game (C.07 15.3).
+                    if !swiss || result.is_played() {
+                        calc.games[me].push((opponent, scored));
+                    }
+                    entry[me] = Some(if result.is_played() {
+                        Entry::Played { opponent, scored }
+                    } else {
+                        Entry::Forfeit { opponent, scored }
+                    });
                     possible[me] += Points::ONE.half_points();
                     if result.outcome(color) == Outcome::Win {
                         calc.wins[me] += 1;
@@ -192,6 +247,7 @@ impl<'a> Calculation<'a> {
                 }
             }
             if let Some(&player) = round.bye.as_ref().and_then(|b| index.get(b)) {
+                entry[player] = Some(Entry::PairingBye { scored: bye_points });
                 calc.points[player] += bye_points;
                 possible[player] += bye_points;
                 if bye_points == Points::ONE.half_points() {
@@ -202,13 +258,57 @@ impl<'a> Calculation<'a> {
             for absence in &round.absences {
                 if let Some(&player) = index.get(&absence.player) {
                     let points = absence.kind.points().half_points();
+                    entry[player] = Some(Entry::Requested { scored: points });
                     calc.points[player] += points;
                     possible[player] += points;
                 }
             }
+            if swiss {
+                // Not in the round at all: withdrawn, a zero-point bye (16.1.1).
+                for (rounds, e) in calc.entries.iter_mut().zip(entry) {
+                    rounds.push(e.unwrap_or(Entry::Requested { scored: 0 }));
+                }
+            }
         }
         calc.max_points = possible.into_iter().max().unwrap_or(0);
+        calc.adjusted = calc.entries.iter().map(|e| adjusted_score(e)).collect();
         calc
+    }
+
+    /// Swiss: what round `i` of player `p` adds to their Buchholz (C.07 16.3, 16.4).
+    /// A game: the opponent's adjusted score. An unplayed round: a dummy opponent
+    /// with the player's own score, at most the scheduled opponent's adjusted score
+    /// for a forfeit (16.4.1), or a draw per counted round otherwise (16.4.2).
+    fn contribution(&self, p: usize, entry: Entry) -> u32 {
+        let own = self.points[p];
+        match entry {
+            Entry::Played { opponent, .. } => self.adjusted[opponent],
+            Entry::Forfeit { opponent, .. } => own.min(self.adjusted[opponent]),
+            // ½ point × the rounds counted, in half-points.
+            Entry::PairingBye { .. } | Entry::Requested { .. } => {
+                own.min(u32::from(self.after_round))
+            }
+        }
+    }
+
+    /// Swiss Buchholz in half-points, without (`cut`) or with Cut-1.
+    fn buchholz(&self, p: usize, cut: bool) -> u32 {
+        let values: Vec<(u32, bool)> = self.entries[p]
+            .iter()
+            .map(|&e| (self.contribution(p, e), e.is_voluntary()))
+            .collect();
+        let total: u32 = values.iter().map(|&(v, _)| v).sum();
+        if !cut {
+            return total;
+        }
+        // 16.5.1: with voluntary unplayed rounds, the lowest of theirs is cut.
+        let voluntary = values
+            .iter()
+            .filter(|&&(_, vur)| vur)
+            .map(|&(v, _)| v)
+            .min();
+        let lowest = voluntary.or_else(|| values.iter().map(|&(v, _)| v).min());
+        total - lowest.unwrap_or(0)
     }
 
     fn standings(&self) -> Standings {
@@ -324,12 +424,27 @@ impl<'a> Calculation<'a> {
     fn value(&self, tiebreak: Tiebreak, p: usize) -> Option<TiebreakValue> {
         Some(match tiebreak {
             Tiebreak::DirectEncounter => return None,
+            // Swiss: every round, through its contribution (C.07 16.4).
+            Tiebreak::SonnebornBerger if self.tournament.settings.pairing_system().is_swiss() => {
+                TiebreakValue::QuarterPoints(
+                    self.entries[p]
+                        .iter()
+                        .map(|&e| e.scored() * self.contribution(p, e))
+                        .sum(),
+                )
+            }
             Tiebreak::SonnebornBerger => TiebreakValue::QuarterPoints(
                 self.games[p]
                     .iter()
                     .map(|&(opponent, scored)| self.points[opponent] * scored)
                     .sum(),
             ),
+            Tiebreak::Buchholz => {
+                TiebreakValue::Points(Points::from_half_points(self.buchholz(p, false)))
+            }
+            Tiebreak::BuchholzCut1 => {
+                TiebreakValue::Points(Points::from_half_points(self.buchholz(p, true)))
+            }
             Tiebreak::Wins => TiebreakValue::Count(self.wins[p]),
             Tiebreak::GamesWon => TiebreakValue::Count(self.won[p]),
             Tiebreak::Koya => TiebreakValue::Points(Points::from_half_points(
@@ -367,6 +482,23 @@ impl<'a> Calculation<'a> {
     }
 }
 
+/// A Swiss player's score adjusted for their opponents' tiebreaks (C.07 16.3), in
+/// half-points: every round scores what it gave, except a requested bye that is in
+/// the last counted round or followed only by voluntary unplayed rounds (16.2.5),
+/// which counts as a draw.
+fn adjusted_score(entries: &[Entry]) -> u32 {
+    entries
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| match e {
+            Entry::Requested { .. } if entries[i + 1..].iter().all(|e| e.is_voluntary()) => {
+                Points::HALF.half_points()
+            }
+            e => e.scored(),
+        })
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;
@@ -399,6 +531,8 @@ mod tests {
         withdrawals: Vec<Withdrawal>,
         corrections: Vec<(u16, Correction)>,
         reverse_player_list: bool,
+        /// (round, start number, kind).
+        absences: Vec<(u16, u16, crate::AbsenceKind)>,
     }
 
     impl Default for Setup {
@@ -412,6 +546,7 @@ mod tests {
                 withdrawals: Vec::new(),
                 corrections: Vec::new(),
                 reverse_player_list: false,
+                absences: Vec::new(),
             }
         }
     }
@@ -469,7 +604,17 @@ mod tests {
                     .filter(|(r, _)| *r == number)
                     .map(|(_, c)| c.clone())
                     .collect();
+                let absences = setup
+                    .absences
+                    .iter()
+                    .filter(|(r, _, _)| *r == number)
+                    .map(|&(_, n, kind)| crate::Absence {
+                        player: id(n),
+                        kind,
+                    })
+                    .collect();
                 Round::from_parts(number, RoundStatus::Closed, games, bye.map(id), corrections)
+                    .with_absences(absences)
             })
             .collect();
         Tournament::from_parts(TournamentParts {
@@ -1091,5 +1236,133 @@ mod tests {
             // The order players are listed in never changes the standings.
             prop_assert_eq!(&build(setup(true)).standings().unwrap(), &s);
         }
+    }
+
+    fn half_points(h: u32) -> Option<TiebreakValue> {
+        Some(TiebreakValue::Points(Points::from_half_points(h)))
+    }
+
+    /// C.07 Art. 8, 14.1 and 16, worked by hand. 5 players, 3 rounds, bye 1 point:
+    ///
+    /// | round | games and byes                                            |
+    /// |-------|-----------------------------------------------------------|
+    /// | 1     | 1–3 1-0, 2–4 ½-½, 5 pairing bye                            |
+    /// | 2     | 5–1 0-1, 3–2 +/- (forfeit), 4 ½-point bye                  |
+    /// | 3     | 1–2 ½-½, 4–5 1-0, 3 absent                                 |
+    ///
+    /// Scores: 1 2½, 4 2, 2 1, 3 1, 5 1. Adjusted scores (16.3): 3's absence is in
+    /// the last round, so it counts as a draw: 1½; 4's ½-point bye is followed by a
+    /// game, so it stays ½: 2. Others as scored. Unplayed rounds (16.4) count the
+    /// player's own score, at most 1½ (½ × 3 rounds), or for a forfeit at most the
+    /// scheduled opponent's adjusted score.
+    ///
+    /// | player | contributions | BH  | BH-C1 (cut)         | SB              |
+    /// |--------|---------------|-----|---------------------|-----------------|
+    /// | 1      | 1½, 1, 1      | 3½  | 2½ (lowest, 1)      | 1·1½+1·1+½·1 = 3 |
+    /// | 2      | 2, 1*, 2½     | 5½  | 4½ (forfeit loss 1) | ½·2+0+½·2½ = 2¼ |
+    /// | 3      | 2½, 1, 1*     | 4½  | 3½ (absence 1)      | 0+1·1+0 = 1     |
+    /// | 4      | 1, 1½*, 1     | 3½  | 2 (½-bye 1½, cut first though not lowest) | ½·1+½·1½+1·1 = 2¼ |
+    /// | 5      | 1, 2½, 2      | 5½  | 4½ (lowest, 1)      | 1·1 = 1         |
+    ///
+    /// (* voluntary unplayed rounds, 16.1.2.) Ranking: 1, 4, then 2, 5, 3 on one
+    /// point: BH-C1 puts 3 last; 2 and 5 are equal on BH-C1 and BH; SB puts 2 first.
+    #[test]
+    fn buchholz_with_unplayed_rounds() {
+        use crate::AbsenceKind::*;
+        let t = build(Setup {
+            players: 5,
+            system: PairingSystem::SwissDutch,
+            bye_points: ByePoints::One,
+            tiebreaks: vec![BuchholzCut1, Buchholz, SonnebornBerger],
+            rounds: vec![
+                played(&[(1, 3, WhiteWin), (2, 4, Draw)], Some(5)),
+                played(&[(5, 1, BlackWin), (3, 2, WhiteForfeitWin)], None),
+                played(&[(1, 2, Draw), (4, 5, WhiteWin)], None),
+            ],
+            absences: vec![(2, 4, HalfPointBye), (3, 3, ZeroPointBye)],
+            ..Default::default()
+        });
+        let s = t.standings().unwrap();
+        let expected = [
+            // (player, BH-C1, BH, SB) in half-points, half-points, quarter-points.
+            (1, 5, 7, 12),
+            (2, 9, 11, 9),
+            (3, 7, 9, 4),
+            (4, 4, 7, 9),
+            (5, 9, 11, 4),
+        ];
+        for (n, cut, bh, sb) in expected {
+            assert_eq!(value(&s, n, BuchholzCut1), half_points(cut), "BH-C1 of {n}");
+            assert_eq!(value(&s, n, Buchholz), half_points(bh), "BH of {n}");
+            assert_eq!(value(&s, n, SonnebornBerger), quarters(sb), "SB of {n}");
+        }
+        assert_eq!(
+            table(&s),
+            [
+                (1, 1, 1, 5),
+                (4, 2, 2, 4),
+                (2, 3, 3, 2),
+                (5, 4, 4, 2),
+                (3, 5, 5, 2)
+            ]
+        );
+    }
+
+    /// A withdrawn Swiss player's rounds after withdrawing are zero-point byes
+    /// (16.1.1). For their opponents they count as draws, being followed only by
+    /// voluntary unplayed rounds (16.2.5, 16.3.2).
+    ///
+    /// 4 players, 3 rounds, bye 1 point. Round 1: 1–2 1-0, 3–4 1-0; 4 withdraws.
+    /// Round 2: 1–3 ½-½, 2 bye. Round 3: 3–2 1-0, 1 bye.
+    /// 4 scored 0 but counts 1 for opponents (0 + ½ + ½). 1 and 3 are on 2½:
+    /// 1: 2's 1, 3's 2½, bye min(2½, 1½) = 1½: BH 5, BH-C1 4 (cut 1).
+    /// 3: 4's 1, 1's 2½, 2's 1: BH 4½, BH-C1 3½. 4: 3's 2½ + 0 + 0: BH 2½, BH-C1 2½
+    /// (a withdrawn round, 0, is cut).
+    #[test]
+    fn buchholz_counts_a_withdrawn_players_rounds_as_draws() {
+        let t = build(Setup {
+            players: 4,
+            system: PairingSystem::SwissDutch,
+            bye_points: ByePoints::One,
+            tiebreaks: vec![BuchholzCut1, Buchholz],
+            rounds: vec![
+                played(&[(1, 2, WhiteWin), (3, 4, WhiteWin)], None),
+                played(&[(1, 3, Draw)], Some(2)),
+                played(&[(3, 2, WhiteWin)], Some(1)),
+            ],
+            withdrawals: vec![Withdrawal {
+                player: id(4),
+                treatment: WithdrawalTreatment::ForfeitRemaining,
+                from_round: 2,
+            }],
+            ..Default::default()
+        });
+        let s = t.standings().unwrap();
+        for (n, cut, bh) in [(1, 8, 10), (3, 7, 9), (4, 5, 5)] {
+            assert_eq!(value(&s, n, BuchholzCut1), half_points(cut), "BH-C1 of {n}");
+            assert_eq!(value(&s, n, Buchholz), half_points(bh), "BH of {n}");
+        }
+        assert_eq!(table(&s)[..2], [(1, 1, 1, 5), (3, 2, 2, 5)]);
+    }
+
+    /// In a Swiss, a forfeit isn't a game for direct encounter (C.07 6.1.1).
+    #[test]
+    fn swiss_direct_encounter_leaves_out_forfeits() {
+        let t = build(Setup {
+            players: 4,
+            system: PairingSystem::SwissDutch,
+            tiebreaks: vec![DirectEncounter],
+            rounds: vec![
+                played(&[(1, 2, WhiteForfeitWin), (3, 4, Draw)], None),
+                played(&[(2, 3, WhiteWin), (1, 4, BlackWin)], None),
+            ],
+            ..Default::default()
+        });
+        let s = t.standings().unwrap();
+        // Only 1 and 2 are on 1 point (4 has 1½, 3 ½), and they "met" only by
+        // forfeit: DE decides nothing. (In a round-robin the forfeit would count.)
+        assert_eq!(table(&s)[1..3], [(1, 2, 3, 2), (2, 2, 3, 2)]);
+        assert_eq!(value(&s, 1, DirectEncounter), None);
+        assert_eq!(value(&s, 2, DirectEncounter), None);
     }
 }

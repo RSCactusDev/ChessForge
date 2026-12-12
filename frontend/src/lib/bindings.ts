@@ -313,6 +313,11 @@ export type CrossLine_Deserialize = {
 	byes: number[],
 	/**  Rounds left out by request or absence. */
 	absences: RoundAbsence[],
+	/**
+	 *  Swiss layout: one cell per counted round (opponent's line number, color,
+	 *  result).
+	 */
+	rounds: RoundCell_Deserialize[],
 };
 
 /**  A crosstable row. */
@@ -331,6 +336,11 @@ export type CrossLine_Serialize = {
 	byes: number[],
 	/**  Rounds left out by request or absence. */
 	absences: RoundAbsence[],
+	/**
+	 *  Swiss layout: one cell per counted round (opponent's line number, color,
+	 *  result).
+	 */
+	rounds: RoundCell_Serialize[],
 };
 
 /**  One game in a crosstable cell, from the row player's side. */
@@ -360,6 +370,11 @@ export type CrosstableRow_Deserialize = {
 	byes: number[],
 	/**  Rounds the player was left out by request or absence, in round order. */
 	absences: RoundAbsence[],
+	/**
+	 *  One cell per counted round, in round order: the Swiss layout
+	 *  (opponent's row, color, result).
+	 */
+	rounds: RoundCell_Deserialize[],
 };
 
 /**  A row: the player's standing and their games against each column player. */
@@ -375,6 +390,11 @@ export type CrosstableRow_Serialize = {
 	byes: number[],
 	/**  Rounds the player was left out by request or absence, in round order. */
 	absences: RoundAbsence[],
+	/**
+	 *  One cell per counted round, in round order: the Swiss layout
+	 *  (opponent's row, color, result).
+	 */
+	rounds: RoundCell_Serialize[],
 };
 
 /**  The crosstable after a round. */
@@ -386,6 +406,8 @@ export type CrosstableSheet_Deserialize = {
 	afterRound: number,
 	roundCount: number,
 	gamesPerPair: number,
+	/**  Swiss: print round by round ([`CrossLine::rounds`]), not as a grid. */
+	swiss: boolean,
 	tiebreaks: Tiebreak[],
 	lines: CrossLine_Deserialize[],
 	annulled: PrintPlayer_Deserialize[],
@@ -397,6 +419,8 @@ export type CrosstableSheet_Serialize = {
 	afterRound: number,
 	roundCount: number,
 	gamesPerPair: number,
+	/**  Swiss: print round by round ([`CrossLine::rounds`]), not as a grid. */
+	swiss: boolean,
 	tiebreaks: Tiebreak[],
 	lines: CrossLine_Serialize[],
 	annulled: PrintPlayer_Serialize[],
@@ -408,6 +432,8 @@ export type Crosstable_Deserialize = {
 	afterRound: number,
 	/**  Games per pair: 1 for single round-robin, 2 for double (two cells per opponent). */
 	gamesPerPair: number,
+	/**  Swiss: shown round by round ([`CrosstableRow::rounds`]), not as a grid. */
+	swiss: boolean,
 	/**  In ranking order; columns follow the same order. */
 	rows: CrosstableRow_Deserialize[],
 	/**  Players withdrawn with their games annulled: not in the grid, listed below. */
@@ -420,6 +446,8 @@ export type Crosstable_Serialize = {
 	afterRound: number,
 	/**  Games per pair: 1 for single round-robin, 2 for double (two cells per opponent). */
 	gamesPerPair: number,
+	/**  Swiss: shown round by round ([`CrosstableRow::rounds`]), not as a grid. */
+	swiss: boolean,
 	/**  In ranking order; columns follow the same order. */
 	rows: CrosstableRow_Serialize[],
 	/**  Players withdrawn with their games annulled: not in the grid, listed below. */
@@ -904,6 +932,48 @@ export type RoundAbsence = {
 	kind: AbsenceKind,
 };
 
+/**  One round of a crosstable row. */
+export type RoundCell = RoundCell_Serialize | RoundCell_Deserialize;
+
+/**  What a player had in one round, for the Swiss crosstable. */
+export type RoundCellKind = 
+/**  A game played over the board. */
+"game" | 
+/**  A game decided by forfeit. */
+"forfeit" | 
+/**  The pairing-allocated bye. */
+"pairingBye" | 
+/**  A requested ½-point bye. */
+"halfPointBye" | 
+/**  A known absence (0 points). */
+"zeroPointBye" | 
+/**  Not in the round: withdrawn, or a game against an annulled player. */
+"notPaired";
+
+/**  One round of a crosstable row. */
+export type RoundCell_Deserialize = {
+	round: number,
+	kind: RoundCellKind,
+	/**  The opponent's row number in this table (1-based), for games and forfeits. */
+	opponent?: number | null,
+	/**  The row player's color, for games and forfeits. */
+	color?: Color | null,
+	/**  Points the row player scored this round. */
+	points: Points,
+};
+
+/**  One round of a crosstable row. */
+export type RoundCell_Serialize = {
+	round: number,
+	kind: RoundCellKind,
+	/**  The opponent's row number in this table (1-based), for games and forfeits. */
+	opponent: number | null,
+	/**  The row player's color, for games and forfeits. */
+	color: Color | null,
+	/**  Points the row player scored this round. */
+	points: Points,
+};
+
 /**  What a player had in one round. */
 export type RoundColor = "white" | "black" | 
 /**  Pairing-allocated bye. */
@@ -1015,7 +1085,7 @@ export type SeedingRequest = { method: "byRating" } |
 { method: "random"; seed: number } | { method: "manual"; numbers: SeededPlayer[] };
 
 /**  Why tournament settings were rejected. Sent to the frontend as a code. */
-export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount";
+export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount" | "buchholzOnlyInSwiss";
 
 /**  Unvalidated tournament settings, as entered in a form. */
 export type SettingsInput = SettingsInput_Serialize | SettingsInput_Deserialize;
@@ -1201,7 +1271,17 @@ export type Tiebreak =
 /**  WON (7.2): games won over the board. */
 "gamesWon" | 
 /**  KS (9.2): points scored against players with at least 50% of the maximum score. */
-"koya";
+"koya" | 
+/**
+ *  BH (8.1): the sum of the opponents' scores, with unplayed rounds per Art. 16.
+ *  Swiss only (not for round-robin, note to Art. 8).
+ */
+"buchholz" | 
+/**
+ *  BH-C1 (14.1): Buchholz without the least significant value; a voluntary
+ *  unplayed round's is cut first (16.5). Swiss only.
+ */
+"buchholzCut1";
 
 /**  Tiebreaks in the order they're applied. No tiebreak appears twice; may be empty. */
 export type TiebreakOrder = Tiebreak[];

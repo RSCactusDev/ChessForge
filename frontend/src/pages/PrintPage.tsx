@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/features/settings/queries";
 import { CrosstableSheet } from "@/features/tournaments/print/CrosstableSheet";
 import {
-  crosstableNeedsLandscape,
   PRINT_KINDS,
   type PrintKind,
   type PrintOptions,
   parsePrintOptions,
   pdfFileName,
+  sheetNeedsLandscape,
 } from "@/features/tournaments/print/lib";
 import { PairingsSheet } from "@/features/tournaments/print/PairingsSheet";
 import { SlipsSheet } from "@/features/tournaments/print/SlipsSheet";
@@ -130,8 +130,7 @@ function Standings({ id, options, p }: Props) {
 
 function Crosstable({ id, options, p }: Props) {
   const q = usePrintCrosstable(id, options.round);
-  const landscape =
-    q.data !== undefined && crosstableNeedsLandscape(q.data.lines.length, q.data.gamesPerPair);
+  const landscape = q.data !== undefined && sheetNeedsLandscape(q.data);
   const pdf = q.data
     ? async () => {
         const m = await import("@/features/tournaments/print/pdf");

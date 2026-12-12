@@ -3,8 +3,8 @@
 //! numbers and dates in the printout's language.
 
 use chessforge_domain::{
-    AbsenceKind, Color, Date, GameResult, Points, Rating, RoundAbsence, RoundStatus, Tiebreak,
-    TiebreakValue, TimeControl, Title, Tournament, TournamentError, TournamentPlayer,
+    AbsenceKind, Color, Date, GameResult, Points, Rating, RoundAbsence, RoundCell, RoundStatus,
+    Tiebreak, TiebreakValue, TimeControl, Title, Tournament, TournamentError, TournamentPlayer,
     TournamentPlayerId, WithdrawalTreatment,
 };
 use serde::Serialize;
@@ -171,6 +171,9 @@ pub struct CrossLine {
     pub byes: Vec<u16>,
     /// Rounds left out by request or absence.
     pub absences: Vec<RoundAbsence>,
+    /// Swiss layout: one cell per counted round (opponent's line number, color,
+    /// result).
+    pub rounds: Vec<RoundCell>,
 }
 
 /// The crosstable after a round.
@@ -182,6 +185,8 @@ pub struct CrosstableSheet {
     pub after_round: u16,
     pub round_count: u16,
     pub games_per_pair: u16,
+    /// Swiss: print round by round ([`CrossLine::rounds`]), not as a grid.
+    pub swiss: bool,
     pub tiebreaks: Vec<Tiebreak>,
     pub lines: Vec<CrossLine>,
     pub annulled: Vec<PrintPlayer>,
@@ -389,6 +394,7 @@ pub fn crosstable(
                 tiebreaks: row.standing.tiebreaks.iter().map(|tb| tb.value).collect(),
                 byes: row.byes.clone(),
                 absences: row.absences.clone(),
+                rounds: row.rounds.clone(),
             })
         })
         .collect::<Result<_, TournamentError>>()?;
@@ -397,6 +403,7 @@ pub fn crosstable(
         after_round: table.after_round,
         round_count: t.round_count(),
         games_per_pair: table.games_per_pair,
+        swiss: table.swiss,
         tiebreaks: t.settings().tiebreaks().as_slice().to_vec(),
         lines,
         annulled: players(t, &table.annulled)?,

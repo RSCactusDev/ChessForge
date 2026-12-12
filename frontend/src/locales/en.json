@@ -74,7 +74,8 @@
     "tooManyHalfByes": "This player has already had the most ½-point byes allowed.",
     "halfByeNotAllowed": "½-point byes aren't allowed in this round.",
     "playerWithdrawn": "A withdrawn player can't be paired or given a bye.",
-    "annulOnlyInRoundRobin": "In a Swiss tournament the games played stand; they can't be annulled."
+    "annulOnlyInRoundRobin": "In a Swiss tournament the games played stand; they can't be annulled.",
+    "buchholzOnlyInSwiss": "Buchholz tiebreaks are for Swiss tournaments only."
   },
   "common": {
     "save": "Save",
@@ -178,7 +179,9 @@
       "sonnebornBerger": "Sonneborn-Berger",
       "wins": "Number of wins",
       "gamesWon": "Games won over the board",
-      "koya": "Koya system"
+      "koya": "Koya system",
+      "buchholz": "Buchholz",
+      "buchholzCut1": "Buchholz Cut-1"
     },
     "form": {
       "newTitle": "New tournament",
@@ -433,7 +436,9 @@
       "sonnebornBerger": "SB",
       "wins": "WIN",
       "gamesWon": "WON",
-      "koya": "KS"
+      "koya": "KS",
+      "buchholz": "BH",
+      "buchholzCut1": "BH-C1"
     },
     "withdrawn": "withdrawn",
     "annulled": "Withdrawn, games annulled (not ranked)",
@@ -466,6 +471,24 @@
       "longRunCount_other": "{{count}} players have the same color three or more times in a row.",
       "noLongRun": "No player has the same color three times in a row.",
       "legend": "○ White, ● Black, + bye, ½ ½-point bye, 0 absent, – not played. Faded: decided by forfeit."
+    },
+    "swiss": {
+      "bye": "bye",
+      "cellTitle": "Round {{round}}: {{kind}}",
+      "legend": "Each round: the opponent's row number, color (w White, b Black) and result: 1 win, ½ draw, 0 loss, + / - forfeit. bye: pairing bye; –½: ½-point bye; –0: absent.",
+      "round": "R{{number}}",
+      "colorLetter": {
+        "white": "w",
+        "black": "b"
+      },
+      "kind": {
+        "game": "game played",
+        "forfeit": "decided by forfeit",
+        "pairingBye": "pairing bye",
+        "halfPointBye": "½-point bye",
+        "zeroPointBye": "absent",
+        "notPaired": "not paired"
+      }
     }
   },
   "ratings": {

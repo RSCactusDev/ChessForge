@@ -55,6 +55,7 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   noValidPairing: true,
   fileNotSaved: true,
   invalidRoundCount: true,
+  buchholzOnlyInSwiss: true,
   tooManyRounds: true,
   absencesOnlyInSwiss: true,
   tooManyHalfByes: true,

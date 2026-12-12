@@ -3,6 +3,7 @@ import type { TournamentPlayer_Serialize as TournamentPlayer } from "@/lib/bindi
 import { compareNames, matchesWords } from "@/lib/names";
 import {
   DEFAULT_TIEBREAKS,
+  defaultTiebreaks,
   formatDateRange,
   invalidStartNumbers,
   moveItem,
@@ -87,12 +88,31 @@ describe("tiebreak list", () => {
   });
 
   it("offers only tiebreaks not yet used, so the list never has duplicates", () => {
-    expect(unusedTiebreaks(DEFAULT_TIEBREAKS)).toEqual(["gamesWon"]);
-    expect(unusedTiebreaks([])).toHaveLength(5);
+    expect(unusedTiebreaks(DEFAULT_TIEBREAKS, "singleRoundRobin")).toEqual(["gamesWon"]);
+    expect(unusedTiebreaks([], "doubleRoundRobin")).toHaveLength(5);
     let list = [...DEFAULT_TIEBREAKS];
-    for (const tb of unusedTiebreaks(list)) list = [...list, tb];
+    for (const tb of unusedTiebreaks(list, "singleRoundRobin")) list = [...list, tb];
     expect(new Set(list).size).toBe(list.length);
-    expect(unusedTiebreaks(list)).toEqual([]);
+    expect(unusedTiebreaks(list, "singleRoundRobin")).toEqual([]);
+  });
+
+  it("offers Buchholz only for Swiss, which defaults to BH-C1, BH, SB, WIN", () => {
+    expect(defaultTiebreaks("swissDutch")).toEqual([
+      "buchholzCut1",
+      "buchholz",
+      "sonnebornBerger",
+      "wins",
+    ]);
+    expect(defaultTiebreaks("singleRoundRobin")).toEqual(DEFAULT_TIEBREAKS);
+    expect(unusedTiebreaks(defaultTiebreaks("swissDutch"), "swissDutch")).toEqual([
+      "directEncounter",
+      "gamesWon",
+      "koya",
+    ]);
+    expect(unusedTiebreaks([], "swissDutch")).toHaveLength(7);
+    expect(errorsOf({ ...valid, tiebreaks: ["buchholz"] })).toEqual({
+      tiebreaks: "errors.buchholzOnlyInSwiss",
+    });
   });
 });
 

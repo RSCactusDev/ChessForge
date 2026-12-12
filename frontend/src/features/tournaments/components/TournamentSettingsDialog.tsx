@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage, isErrorCode } from "@/lib/errors";
-import { TIME_CONTROLS } from "../lib";
+import { defaultTiebreaks, TIME_CONTROLS } from "../lib";
 import { useCreateTournament, useUpdateSettings } from "../queries";
 import {
   defaultSettingsForm,
@@ -217,8 +217,12 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
               t("tournaments.form.pairingSystem"),
               SYSTEMS,
               (v) => t(`tournaments.pairingSystem.${v}`),
-              // FIDE gives a pairing-allocated bye 1 point in a Swiss.
-              (v) => form.setValue("byePoints", v === "swissDutch" ? "one" : "zero"),
+              (v) => {
+                // FIDE gives a pairing-allocated bye 1 point in a Swiss.
+                form.setValue("byePoints", v === "swissDutch" ? "one" : "zero");
+                // Each system has its own tiebreaks (Buchholz is Swiss only).
+                form.setValue("tiebreaks", defaultTiebreaks(v));
+              },
             )}
             {selectField("byePoints", t("tournaments.form.byePoints"), BYE_POINTS, (v) =>
               t(`tournaments.byePoints.${v}`),
@@ -262,6 +266,7 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
                   id="tournament-tiebreaks"
                   value={field.value}
                   onChange={field.onChange}
+                  system={system}
                   disabled={locked}
                 />
               )}

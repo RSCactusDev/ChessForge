@@ -25,7 +25,9 @@ mod tournament;
 
 pub use collation::compare_lt;
 pub use colors::{ColorCell, ColorHistory, ColorRow, LONG_RUN, RoundColor};
-pub use crosstable::{CrossGame, Crosstable, CrosstableRow, RoundAbsence};
+pub use crosstable::{
+    CrossGame, Crosstable, CrosstableRow, RoundAbsence, RoundCell, RoundCellKind,
+};
 pub use date::{Date, InvalidDate};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;

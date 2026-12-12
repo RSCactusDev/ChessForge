@@ -176,12 +176,14 @@ describe("PDF printouts", () => {
       tiebreaks: [null],
       byes: r === 0 ? [4] : [],
       absences: r === 1 ? [{ round: 5, kind: "halfPointBye" as const }] : [],
+      rounds: [],
     }));
     const sheet: CrosstableSheet = {
       header,
       afterRound: 14,
       roundCount: 14,
       gamesPerPair: 2,
+      swiss: false,
       tiebreaks: ["directEncounter"],
       lines,
       annulled: [],
@@ -193,6 +195,53 @@ describe("PDF printouts", () => {
     const narrow = { ...sheet, gamesPerPair: 1, lines: lines.slice(0, 6) };
     const portrait = await renderToBuffer(<CrosstablePdf sheet={narrow} p={en} />);
     expect(pages(portrait).landscape).toBe(false);
+  });
+
+  it("prints a Swiss crosstable round by round, landscape above 7 rounds", async () => {
+    const swissLines = (rounds: number) =>
+      players.slice(0, 10).map((pl, r) => ({
+        place: r + 1,
+        placeTo: r + 1,
+        player: pl,
+        cells: [],
+        points: 2 * rounds - r,
+        tiebreaks: [{ unit: "points" as const, value: 30 - r }],
+        byes: [],
+        absences: [],
+        rounds: Array.from({ length: rounds }, (_, i) =>
+          r === 9 && i === 0
+            ? {
+                round: 1,
+                kind: "pairingBye" as const,
+                opponent: null,
+                color: null,
+                points: 2,
+              }
+            : {
+                round: i + 1,
+                kind: (i === 2 ? "forfeit" : "game") as "forfeit" | "game",
+                opponent: ((r + i + 1) % 9) + 1,
+                color: (i + r) % 2 === 0 ? ("white" as const) : ("black" as const),
+                points: (i + r) % 3,
+              },
+        ),
+      }));
+    const sheet: CrosstableSheet = {
+      header,
+      afterRound: 9,
+      roundCount: 9,
+      gamesPerPair: 1,
+      swiss: true,
+      tiebreaks: ["buchholzCut1"],
+      lines: swissLines(9),
+      annulled: [],
+    };
+    const wide = await renderToBuffer(<CrosstablePdf sheet={sheet} p={lt} />);
+    expectPdf(wide);
+    expect(pages(wide)).toEqual({ count: 1, landscape: true });
+    const short = { ...sheet, afterRound: 5, lines: swissLines(5) };
+    const portrait = await renderToBuffer(<CrosstablePdf sheet={short} p={en} />);
+    expect(pages(portrait)).toEqual({ count: 1, landscape: false });
   });
 });
 

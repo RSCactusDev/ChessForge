@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CrossGame } from "@/lib/bindings";
+import type { CrossGame, RoundCell } from "@/lib/bindings";
 import i18next from "@/lib/i18n";
 import { formatPlace, formatQuarterPoints } from "@/lib/score";
 import en from "@/locales/en.json";
@@ -11,6 +11,7 @@ import {
   colorSymbol,
   crossSymbol,
   formatTiebreak,
+  roundCellText,
   unpairedNote,
 } from "./standings";
 
@@ -104,5 +105,41 @@ describe("colors table", () => {
     // Lithuanian letters: B = baltieji (White), J = juodieji (Black).
     expect([lt.standings.colors.whites, lt.standings.colors.blacks]).toEqual(["B", "J"]);
     expect([en.standings.colors.whites, en.standings.colors.blacks]).toEqual(["W", "B"]);
+  });
+});
+
+describe("Swiss crosstable cells", () => {
+  const cell = (c: Partial<RoundCell>): RoundCell => ({
+    round: 1,
+    kind: "game",
+    opponent: null,
+    color: null,
+    points: 0,
+    ...c,
+  });
+  const enT = i18next.getFixedT("en");
+  const ltT = i18next.getFixedT("lt");
+
+  it("shows opponent row, color and result", () => {
+    const won = cell({ opponent: 12, color: "white", points: 2 });
+    expect(roundCellText(enT, won)).toBe("12w1");
+    expect(roundCellText(ltT, won)).toBe("12b1");
+    const drew = cell({ opponent: 5, color: "black", points: 1 });
+    expect(roundCellText(enT, drew)).toBe("5b½");
+    expect(roundCellText(ltT, drew)).toBe("5j½");
+  });
+
+  it("shows forfeits as + / - and byes and absences without an opponent", () => {
+    expect(
+      roundCellText(enT, cell({ kind: "forfeit", opponent: 7, color: "white", points: 2 })),
+    ).toBe("7w+");
+    expect(
+      roundCellText(enT, cell({ kind: "forfeit", opponent: 7, color: "black", points: 0 })),
+    ).toBe("7b-");
+    expect(roundCellText(enT, cell({ kind: "pairingBye", points: 2 }))).toBe("bye 1");
+    expect(roundCellText(ltT, cell({ kind: "pairingBye", points: 2 }))).toBe("l. r. 1");
+    expect(roundCellText(enT, cell({ kind: "halfPointBye", points: 1 }))).toBe("–½");
+    expect(roundCellText(enT, cell({ kind: "zeroPointBye", points: 0 }))).toBe("–0");
+    expect(roundCellText(enT, cell({ kind: "notPaired" }))).toBe("");
   });
 });

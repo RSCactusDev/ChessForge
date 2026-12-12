@@ -1,6 +1,6 @@
 import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { formatTiebreak, unpairedNote } from "../standings";
+import { formatTiebreak, roundCellText, unpairedNote } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
@@ -15,6 +15,7 @@ function symbol(game: CrossResult): string {
 
 /** The crosstable: rows and columns in ranking order, one slot per cycle. */
 export function CrosstableSheet({ sheet, p }: Props) {
+  if (sheet.swiss) return <SwissCrosstableSheet sheet={sheet} p={p} />;
   const { t } = p;
   const cell = "border border-gray-400 w-6 text-center tabular-nums";
   return (
@@ -86,6 +87,69 @@ export function CrosstableSheet({ sheet, p }: Props) {
         </tbody>
       </table>
       <p className="mt-3 text-[8.5pt]">{t("print.legend")}</p>
+      <AnnulledList players={sheet.annulled} p={p} />
+    </>
+  );
+}
+
+/** The Swiss crosstable: ranking order, one column per round ("12w1"). */
+function SwissCrosstableSheet({ sheet, p }: Props) {
+  const { t } = p;
+  const rounds = sheet.lines[0]?.rounds.map((c) => c.round) ?? [];
+  const cell = "border border-gray-400 px-1 text-center tabular-nums whitespace-nowrap";
+  return (
+    <>
+      <PrintHeader
+        header={sheet.header}
+        title={afterRoundTitle("crosstable", sheet.afterRound, sheet.roundCount, p)}
+        p={p}
+      />
+      <table className="text-[9pt]">
+        <thead>
+          <tr>
+            <th className={`${th} ${num}`}>{t("print.columns.place")}</th>
+            <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
+            <th className={th}>{t("print.columns.name")}</th>
+            <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
+            {rounds.map((round) => (
+              <th key={round} className={`${th} text-center`}>
+                {t("standings.swiss.round", { number: round })}
+              </th>
+            ))}
+            <th className={`${th} ${num}`}>{t("print.columns.points")}</th>
+            {sheet.tiebreaks.map((tb) => (
+              <th key={tb} className={`${th} ${num}`}>
+                {t(`standings.tiebreakShort.${tb}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sheet.lines.map((l, row) => (
+            <tr key={l.player.id}>
+              <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
+              <td className={`${td} ${num}`}>{l.player.startNumber}</td>
+              <td className={`${td} whitespace-nowrap`}>
+                <span className="mr-1 tabular-nums">{row + 1}.</span>
+                <PlayerName player={l.player} />
+              </td>
+              <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
+              {l.rounds.map((c) => (
+                <td key={c.round} className={`${cell} ${c.color === "black" ? "bg-gray-200" : ""}`}>
+                  {roundCellText(t, c)}
+                </td>
+              ))}
+              <td className={`${td} ${num} font-semibold`}>{formatPoints(l.points)}</td>
+              {l.tiebreaks.map((v, i) => (
+                <td key={sheet.tiebreaks[i]} className={`${td} ${num}`}>
+                  {formatTiebreak(v)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-[8.5pt]">{t("standings.swiss.legend")}</p>
       <AnnulledList players={sheet.annulled} p={p} />
     </>
   );

@@ -1,5 +1,6 @@
 import type {
   Date as IsoDate,
+  PairingSystem,
   Tiebreak,
   TimeControl,
   TournamentPlayer_Serialize as TournamentPlayer,
@@ -17,9 +18,25 @@ export const TIEBREAKS = [
   "wins",
   "gamesWon",
   "koya",
+  "buchholzCut1",
+  "buchholz",
 ] as const satisfies readonly Tiebreak[];
 /** The default order for round-robin (spec §7). */
 export const DEFAULT_TIEBREAKS: Tiebreak[] = ["directEncounter", "sonnebornBerger", "wins", "koya"];
+/** The default order for Swiss (spec §7). */
+export const SWISS_DEFAULT_TIEBREAKS: Tiebreak[] = [
+  "buchholzCut1",
+  "buchholz",
+  "sonnebornBerger",
+  "wins",
+];
+
+/** Buchholz tiebreaks are for Swiss only (FIDE C.07 Art. 8; mirrors `is_swiss_only`). */
+export const isSwissOnlyTiebreak = (tb: Tiebreak) => tb === "buchholz" || tb === "buchholzCut1";
+
+export const defaultTiebreaks = (system: PairingSystem): Tiebreak[] => [
+  ...(system === "swissDutch" ? SWISS_DEFAULT_TIEBREAKS : DEFAULT_TIEBREAKS),
+];
 
 /** A `YYYY-MM-DD` date as a UTC midnight, so formatting never shifts the day. */
 function utc(date: IsoDate): Date {
@@ -92,7 +109,9 @@ export function moveItem<T>(list: readonly T[], index: number, delta: number): T
   return copy;
 }
 
-/** Tiebreaks not yet in the list, in their usual order. */
-export function unusedTiebreaks(list: readonly Tiebreak[]): Tiebreak[] {
-  return TIEBREAKS.filter((tb) => !list.includes(tb));
+/** Tiebreaks not yet in the list that `system` allows, in their usual order. */
+export function unusedTiebreaks(list: readonly Tiebreak[], system: PairingSystem): Tiebreak[] {
+  return TIEBREAKS.filter(
+    (tb) => !list.includes(tb) && (system === "swissDutch" || !isSwissOnlyTiebreak(tb)),
+  );
 }

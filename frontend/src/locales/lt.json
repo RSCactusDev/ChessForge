@@ -74,7 +74,8 @@
     "tooManyHalfByes": "Šis žaidėjas jau gavo leistiną daugiausią ½ taško laisvų ratų skaičių.",
     "halfByeNotAllowed": "Šiame rate ½ taško laisvi ratai neleidžiami.",
     "playerWithdrawn": "Pasitraukusio žaidėjo negalima poruoti ar skirti jam laisvo rato.",
-    "annulOnlyInRoundRobin": "Šveicariškos sistemos turnyre sužaistos partijos lieka; jų anuliuoti negalima."
+    "annulOnlyInRoundRobin": "Šveicariškos sistemos turnyre sužaistos partijos lieka; jų anuliuoti negalima.",
+    "buchholzOnlyInSwiss": "Buchholzo koeficientai skirti tik šveicariškos sistemos turnyrams."
   },
   "common": {
     "save": "Išsaugoti",
@@ -182,7 +183,9 @@
       "sonnebornBerger": "Sonneborno-Bergerio koeficientas",
       "wins": "Pergalių skaičius",
       "gamesWon": "Laimėtos partijos prie lentos",
-      "koya": "Koya sistema"
+      "koya": "Koya sistema",
+      "buchholz": "Buchholzo koeficientas",
+      "buchholzCut1": "Buchholzo koeficientas be mažiausio"
     },
     "form": {
       "newTitle": "Naujas turnyras",
@@ -445,7 +448,9 @@
       "sonnebornBerger": "SB",
       "wins": "WIN",
       "gamesWon": "WON",
-      "koya": "KS"
+      "koya": "KS",
+      "buchholz": "BH",
+      "buchholzCut1": "BH-C1"
     },
     "withdrawn": "pasitraukė",
     "annulled": "Pasitraukė, partijos anuliuotos (neįskaitomi)",
@@ -480,6 +485,24 @@
       "longRunCount_other": "{{count}} žaidėjų turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
       "noLongRun": "Nė vienas žaidėjas neturi tos pačios spalvos tris kartus iš eilės.",
       "legend": "○ baltieji, ● juodieji, + laisvas ratas, ½ laisvas už ½, 0 nedalyvavo, – nežaista. Blyškiai: be žaidimo."
+    },
+    "swiss": {
+      "bye": "l. r.",
+      "cellTitle": "{{round}} ratas: {{kind}}",
+      "legend": "Kiekviename rate: varžovo eilutės numeris, spalva (b baltosios, j juodosios) ir rezultatas: 1 pergalė, ½ lygiosios, 0 pralaimėjimas, + / - be žaidimo. l. r.: laisvas ratas dėl poravimo; –½: ½ taško laisvas ratas; –0: nedalyvavo.",
+      "round": "{{number}} r.",
+      "colorLetter": {
+        "white": "b",
+        "black": "j"
+      },
+      "kind": {
+        "game": "sužaista partija",
+        "forfeit": "rezultatas be žaidimo",
+        "pairingBye": "laisvas ratas dėl poravimo",
+        "halfPointBye": "½ taško laisvas ratas",
+        "zeroPointBye": "nedalyvavo",
+        "notPaired": "neporuotas"
+      }
     }
   },
   "ratings": {

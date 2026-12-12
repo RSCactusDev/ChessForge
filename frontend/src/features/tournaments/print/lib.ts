@@ -53,6 +53,19 @@ export function crosstableNeedsLandscape(players: number, gamesPerPair: number):
   return players * gamesPerPair > PORTRAIT_RESULT_COLUMNS;
 }
 
+/** Swiss round columns ("12w½") that still fit on a portrait A4 page. */
+const PORTRAIT_SWISS_ROUNDS = 7;
+
+/** Whether a crosstable sheet needs a landscape page (Swiss: one column per round). */
+export function sheetNeedsLandscape(sheet: {
+  swiss: boolean;
+  gamesPerPair: number;
+  lines: readonly { rounds: readonly unknown[] }[];
+}): boolean {
+  if (sheet.swiss) return (sheet.lines[0]?.rounds.length ?? 0) > PORTRAIT_SWISS_ROUNDS;
+  return crosstableNeedsLandscape(sheet.lines.length, sheet.gamesPerPair);
+}
+
 /** Whether a pairings line shows its result: always for forfeits known in advance. */
 export function showsResult(
   line: { result: unknown; decidedByWithdrawal: boolean },
