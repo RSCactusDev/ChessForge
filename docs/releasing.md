@@ -44,9 +44,12 @@ database is kept in that `data` folder instead of the system's app-data folder.
 
 The builds are not code-signed, so the first start shows a warning:
 
-- **macOS:** "cannot be checked for malicious software" → right-click the app,
-  **Open**, then **Open**. Signing and notarization need an Apple Developer
-  account (99 USD a year).
+- **macOS:** the app is signed ad hoc (`bundle.macOS.signingIdentity: "-"`), so
+  macOS says it "can't be verified" → System Settings → Privacy & Security →
+  **Open Anyway**. If a copy still says it "is damaged", run
+  `xattr -dr com.apple.quarantine <path to the app or its folder>`. Removing the
+  warning entirely needs an Apple Developer account (99 USD a year) for signing
+  and notarization.
 - **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
   Removing it needs a code-signing certificate.
 

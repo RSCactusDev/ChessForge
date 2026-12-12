@@ -14,6 +14,9 @@ Make a copy of the "data" folder from time to time as a backup.
 First start
 - Windows: if "Windows protected your PC" appears, click "More info" then
   "Run anyway". Needs WebView2, which Windows 10 and 11 already have.
-- macOS: right-click ChessForge.app, choose Open, then Open again.
+- macOS: open ChessForge.app; when macOS says it can't be verified, go to
+  System Settings > Privacy & Security and click "Open Anyway". If it says the
+  app "is damaged", run this in Terminal (with the folder's real path):
+      xattr -dr com.apple.quarantine ~/Downloads/ChessForge-portable
 
 ChessForge is free and open-source (MIT): https://github.com/RSCactusDev/ChessForge

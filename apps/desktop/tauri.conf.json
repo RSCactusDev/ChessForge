@@ -36,6 +36,9 @@
     ],
     "externalBin": [
       "binaries/bbpPairings"
-    ]
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    }
   }
 }
