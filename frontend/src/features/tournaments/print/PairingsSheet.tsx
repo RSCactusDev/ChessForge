@@ -1,10 +1,10 @@
+import type { PrintT } from "@/components/print/usePrintT";
 import type { PairingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPoints } from "@/lib/score";
 import { NOTATION } from "../results";
 import { num, PlayerName, td, th } from "./cells";
 import { showsResult } from "./lib";
 import { PrintHeader } from "./PrintHeader";
-import type { PrintT } from "./usePrintT";
 
 type Props = { sheet: Sheet; withResults: boolean; p: PrintT };
 

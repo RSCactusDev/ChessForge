@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { AddStageDialog } from "@/features/marathons/components/AddStageDialog";
+import { MarathonPrintButton } from "@/features/marathons/components/MarathonPrintButton";
 import { MarathonSettingsDialog } from "@/features/marathons/components/MarathonSettingsDialog";
 import { MarathonStandingsTable } from "@/features/marathons/components/MarathonStandingsTable";
 import { stageProgress } from "@/features/marathons/lib";
@@ -169,7 +170,12 @@ export function MarathonPage() {
       </div>
 
       <div className="grid gap-3">
-        <h2 className="font-semibold text-lg">{t("marathons.page.standings")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-lg">{t("marathons.page.standings")}</h2>
+          {standings.data && standings.data.rows.length > 0 && (
+            <MarathonPrintButton marathon={id} />
+          )}
+        </div>
         {standings.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
         {standings.isError && (
           <p role="alert" className="text-destructive">

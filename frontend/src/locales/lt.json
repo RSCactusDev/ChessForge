@@ -754,6 +754,15 @@
       "title": "Ištrinti maratoną?",
       "description": "Maratonas ir jo lentelė ištrinami. Jo turnyrai lieka nepakeisti.",
       "confirm": "Ištrinti"
+    },
+    "print": {
+      "title": "Maratono turnyrinė lentelė",
+      "dialogTitle": "Spausdinti maratono lentelę",
+      "stages": "Etapai",
+      "stageFinal": "baigtas",
+      "stageAfter": "po {{round}} rato iš {{rounds}}",
+      "stageNotCounted": "dar neskaičiuojamas",
+      "legend": "Etapo langelyje – ką etapas prideda, skliaustuose – vieta tame etape. – = nežaidė."
     }
   }
 }

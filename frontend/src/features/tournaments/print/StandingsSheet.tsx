@@ -1,10 +1,10 @@
+import type { PrintT } from "@/components/print/usePrintT";
 import type { StandingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../ratings";
 import { formatTiebreak } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
-import type { PrintT } from "./usePrintT";
 
 type Props = { sheet: Sheet; withRatingChange: boolean; p: PrintT };
 

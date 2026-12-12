@@ -1,9 +1,9 @@
 import { Text, View } from "@react-pdf/renderer";
+import { s } from "@/components/print/pdf/styles";
+import type { PrintT } from "@/components/print/usePrintT";
 import type { PrintHeader, PrintPlayer_Serialize as PrintPlayer } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
 import { formatDateRange } from "../../lib";
-import type { PrintT } from "../usePrintT";
-import { s } from "./styles";
 
 /** Tournament name, place, dates and time control, then the printout's title. */
 export function PdfHeader({ header, title, p }: { header: PrintHeader; title: string; p: PrintT }) {
@@ -23,16 +23,7 @@ export function PdfHeader({ header, title, p }: { header: PrintHeader; title: st
   );
 }
 
-/** "1 / 3" at the bottom of every page. */
-export function PdfPageNumbers() {
-  return (
-    <Text
-      style={s.footer}
-      fixed
-      render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
-    />
-  );
-}
+export { PdfPageNumbers } from "@/components/print/pdf/PdfPageNumbers";
 
 /** "GM Surname, First name". */
 export function playerName(player: PrintPlayer): string {

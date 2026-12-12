@@ -722,6 +722,15 @@
       "title": "Delete marathon?",
       "description": "The marathon and its standings are deleted. Its tournaments stay as they are.",
       "confirm": "Delete"
+    },
+    "print": {
+      "title": "Marathon standings",
+      "dialogTitle": "Print marathon standings",
+      "stages": "Stages",
+      "stageFinal": "finished",
+      "stageAfter": "after round {{round}} of {{rounds}}",
+      "stageNotCounted": "not counted yet",
+      "legend": "Each stage cell shows what the stage adds, with the place in that stage in brackets. – = didn't play."
     }
   }
 }

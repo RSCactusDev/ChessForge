@@ -2,10 +2,10 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { FileOutput } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { safeFileName } from "@/features/tournaments/print/lib";
 import { useExportTrf } from "@/features/tournaments/queries";
 import type { TournamentId } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
+import { safeFileName } from "@/lib/fileName";
 
 /** The last part of a path, for "Saved: …". */
 export function baseName(path: string): string {

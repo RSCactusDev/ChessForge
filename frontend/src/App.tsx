@@ -5,6 +5,7 @@ import { useLanguage, useTheme } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { MarathonPage } from "@/pages/MarathonPage";
+import { MarathonPrintPage } from "@/pages/MarathonPrintPage";
 import { MarathonsPage } from "@/pages/MarathonsPage";
 import { PlayersPage } from "@/pages/PlayersPage";
 import { PrintPage } from "@/pages/PrintPage";
@@ -39,6 +40,7 @@ const router = createHashRouter([
   },
   // Printouts: outside the app layout, so only the sheet is printed.
   { path: "print/tournaments/:id/:kind", element: <PrintPage /> },
+  { path: "print/marathons/:id", element: <MarathonPrintPage /> },
 ]);
 
 /**

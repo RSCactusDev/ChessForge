@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeFileName } from "@/features/tournaments/print/lib";
+import { safeFileName } from "@/lib/fileName";
 import { baseName } from "./ExportTrfButton";
 
 describe("TRF file names", () => {

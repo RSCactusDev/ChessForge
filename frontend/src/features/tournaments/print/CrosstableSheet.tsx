@@ -1,10 +1,10 @@
+import type { PrintT } from "@/components/print/usePrintT";
 import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatTiebreak, roundCellText, unpairedNote } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
-import type { PrintT } from "./usePrintT";
 
 type Props = { sheet: Sheet; p: PrintT };
 

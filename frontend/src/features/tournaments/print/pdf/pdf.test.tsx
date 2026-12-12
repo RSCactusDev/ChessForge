@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
+import { registerPdfFonts } from "@/components/print/pdf/fonts";
 import type {
   CrosstableSheet_Serialize as CrosstableSheet,
   PairingsSheet_Serialize as PairingsSheet,
@@ -9,11 +10,10 @@ import type {
   ResultSlips_Serialize as ResultSlips,
   StandingsSheet_Serialize as StandingsSheet,
 } from "@/lib/bindings";
+import { pdfFileName } from "@/lib/fileName";
 import i18n from "@/lib/i18n";
 import { INTL_LOCALE } from "@/lib/language";
-import { pdfFileName } from "../lib";
 import { CrosstablePdf, PairingsPdf, SlipsPdf, StandingsPdf } from "./documents";
-import { registerPdfFonts } from "./fonts";
 
 const font = (file: string) =>
   resolve(process.cwd(), "node_modules/@expo-google-fonts/noto-sans", file);

@@ -1,6 +1,6 @@
+import type { PrintT } from "@/components/print/usePrintT";
 import type { PrintHeader_Serialize as Header } from "@/lib/bindings";
 import { formatDateRange } from "../lib";
-import type { PrintT } from "./usePrintT";
 
 type Props = { header: Header; title: string; p: PrintT };
 

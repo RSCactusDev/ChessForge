@@ -1,4 +1,6 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
+import { s } from "@/components/print/pdf/styles";
+import type { PrintT } from "@/components/print/usePrintT";
 import type {
   CrossResult,
   CrosstableSheet_Serialize as CrosstableSheet,
@@ -13,9 +15,7 @@ import { NOTATION } from "../../results";
 import { formatTiebreak, roundCellText, unpairedNote } from "../../standings";
 import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult } from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
-import type { PrintT } from "../usePrintT";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
-import { s } from "./styles";
 
 const score = (points: number | null) => (points === null ? "" : formatPoints(points));
 const n = (value: number | null | undefined) =>

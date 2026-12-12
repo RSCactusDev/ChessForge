@@ -1,10 +1,10 @@
+import type { PrintT } from "@/components/print/usePrintT";
 import type {
   ResultSlips_Serialize as ResultSlips,
   ResultSlip_Serialize as Slip,
 } from "@/lib/bindings";
 import { PlayerName } from "./cells";
 import { chunk, SLIPS_PER_PAGE } from "./lib";
-import type { PrintT } from "./usePrintT";
 
 type Props = { sheet: ResultSlips; p: PrintT };
 
