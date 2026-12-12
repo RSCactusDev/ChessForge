@@ -81,9 +81,12 @@ apps/desktop         → all crates
 
 The frontend lives in `frontend/`, not next to the Tauri app, so `apps/desktop/tauri.conf.json` uses:
 - `build.devUrl`: `http://localhost:5173`
-- `build.frontendDist`: `../../frontend/dist`
-- `build.beforeDevCommand`: `pnpm --dir ../../frontend dev`
-- `build.beforeBuildCommand`: `pnpm --dir ../../frontend build`
+- `build.frontendDist`: `../../frontend/dist` (relative to `tauri.conf.json`)
+- `build.beforeDevCommand`: `pnpm --dir ../frontend dev`
+- `build.beforeBuildCommand`: `pnpm --dir ../frontend build`
+
+The `before*` commands run from `apps/` (the parent of the Tauri folder), not from
+`apps/desktop/`, hence `../frontend`.
 
 Storage loads migrations with `sqlx::migrate!("../../migrations")`.
 
