@@ -14,6 +14,7 @@ mod round;
 mod score;
 mod seeding;
 mod settings;
+mod standings;
 mod timestamp;
 mod tournament;
 
@@ -35,6 +36,7 @@ pub use settings::{
     DoubleRoundRobinOrder, PairingSystem, SettingsError, SettingsInput, Tiebreak, TiebreakOrder,
     TimeControl, TournamentSettings,
 };
+pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{
     Tournament, TournamentError, TournamentId, TournamentParts, TournamentPlayer,

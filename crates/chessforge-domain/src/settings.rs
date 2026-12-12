@@ -71,14 +71,21 @@ pub enum DoubleRoundRobinOrder {
     PlainBerger,
 }
 
-/// A tiebreak (FIDE Tiebreak Regulations, Handbook C.07). Calculations come in a later stage.
+/// A tiebreak (FIDE Tiebreak Regulations, Handbook C.07, version of 1 March 2026).
+/// Calculated in [`crate::Standings`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum Tiebreak {
+    /// DE (Art. 6): points scored against the other tied players.
     DirectEncounter,
+    /// SB (9.1): for each game, the opponent's score times the points scored against them.
     SonnebornBerger,
+    /// WIN (7.1): rounds won with or without playing (forfeit wins and 1-point byes count).
     Wins,
+    /// WON (7.2): games won over the board.
+    GamesWon,
+    /// KS (9.2): points scored against players with at least 50% of the maximum score.
     Koya,
 }
 

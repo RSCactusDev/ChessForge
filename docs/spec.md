@@ -126,14 +126,37 @@ as a hint, but does not enforce it.
 
 Standings are always computed from results; never stored as source of truth.
 
-Available tiebreaks (arbiter picks which and in what order, per tournament):
-- **Direct encounter**
-- **Sonneborn-Berger**
-- **Number of wins**
-- **Koya system**
+Definitions follow the FIDE Tiebreak Regulations, Handbook C.07, **version effective 1 March 2026**
+(https://handbook.fide.com/chapter/TieBreakRegulations032026). Each tiebreak gets a reference test.
 
-Definitions follow the FIDE Tiebreak Regulations (Handbook C.07), including how forfeits and byes
-are treated. Each tiebreak gets a reference test.
+Available tiebreaks (arbiter picks which and in what order, per tournament):
+- **Direct encounter** (DE, Art. 6) — points scored in games among the tied players only.
+  - Used only if all tied players have met each other; otherwise it decides nothing and the
+    next tiebreak is used.
+  - If it splits the group but leaves a smaller group still tied, it is applied again among
+    just those players (6.2).
+  - Double round-robin: a pair's games count as their average (6.1.2).
+- **Sonneborn-Berger** (SB, 9.1) — for each game, the opponent's final score × points scored
+  against them.
+- **Number of wins** (WIN, 7.1) — rounds won with or without playing: forfeit wins and a
+  1-point bye count.
+- **Number of games won** (WON, 7.2) — games won over the board only.
+- **Koya system** (KS, 9.2) — points scored against players with at least 50% of the maximum
+  possible score.
+
+Ranking: by points, then each tiebreak in order, applied only within each group still tied (4.2).
+Standings count closed rounds only, with corrections applied.
+
+**Forfeits (C.07 15.2):** in round-robin, forfeit results are treated as regular games.
+
+**Decisions where C.07 is silent (decided 2026-12-12):**
+- **Byes** (odd player count) are a round with no opponent. Their points count in the score, but
+  they add nothing to DE, SB or Koya. For WIN, a 1-point bye counts as a win.
+- **Players withdrawn with "Annul"** are left out of the ranking entirely, as if never entered:
+  their games count for no one, and they're listed below the ranking as withdrawn.
+- **Koya's "maximum possible score"** is the most any ranked player could have scored in the
+  counted rounds (a game is 1 point, a bye its bye points; games against annulled players don't
+  count). Example: 8 players, double round-robin, 14 rounds → 14 points, threshold 7.
 
 **Default order (decided 2026-12-12):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
 
@@ -182,6 +205,5 @@ Scores display half-points as `½` (e.g. `3½`).
 - ~~Q1 — Manual pairing edits~~ — decided, see §5.3.
 - ~~Q2 — Default tiebreak order~~ — decided, see §7.
 - ~~Q3 — Unrated players~~ — decided, see §8.
-- **Q4 — Byes and tiebreaks:** for Sonneborn-Berger and Koya, confirm we follow C.07's treatment
-  of unplayed games (virtual opponent) exactly.
+- ~~Q4 — Byes and forfeits in tiebreaks~~ — decided, see §7.
 - **Q5 — Maximum players:** is ~20 a safe upper bound for round-robin?
