@@ -624,6 +624,8 @@
     "description": "Nemokama atvirojo kodo šachmatų turnyrų valdymo programa.",
     "source": "Programos kodas „GitHub“ svetainėje",
     "copy": "Kopijuoti",
-    "copied": "Nukopijuota"
+    "copied": "Nukopijuota",
+    "openInBrowser": "Atidaryti naršyklėje",
+    "openFailed": "Nepavyko atidaryti naršyklės. Nukopijuokite adresą."
   }
 }

@@ -1,4 +1,5 @@
-import { Check, Copy, Info } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Check, Copy, ExternalLink, Info } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { APP_VERSION, SOURCE_URL } from "@/lib/about";
 export function AboutDialog() {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [openFailed, setOpenFailed] = useState(false);
   const label = t("about.open");
 
   const copy = async () => {
@@ -27,8 +29,23 @@ export function AboutDialog() {
     }
   };
 
+  const open = async () => {
+    try {
+      await openUrl(SOURCE_URL);
+      setOpenFailed(false);
+    } catch {
+      // Offline or no browser: the address can still be copied.
+      setOpenFailed(true);
+    }
+  };
+
   return (
-    <Dialog onOpenChange={() => setCopied(false)}>
+    <Dialog
+      onOpenChange={() => {
+        setCopied(false);
+        setOpenFailed(false);
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="outline" size="icon-sm" aria-label={label} title={label}>
           <Info />
@@ -45,14 +62,25 @@ export function AboutDialog() {
         <div className="grid gap-1.5">
           <span className="font-medium text-sm">{t("about.source")}</span>
           <div className="flex items-center gap-2">
-            <code className="flex-1 select-all break-all rounded-md border px-2 py-1.5 text-sm">
+            <button
+              type="button"
+              onClick={open}
+              title={t("about.openInBrowser")}
+              className="flex flex-1 items-center gap-1.5 break-all rounded-md border px-2 py-1.5 text-left text-sm underline-offset-4 hover:underline"
+            >
+              <ExternalLink className="size-4 shrink-0" />
               {SOURCE_URL}
-            </code>
+            </button>
             <Button variant="outline" size="sm" onClick={copy}>
               {copied ? <Check /> : <Copy />}
               {copied ? t("about.copied") : t("about.copy")}
             </Button>
           </div>
+          {openFailed && (
+            <p role="alert" className="text-destructive text-sm">
+              {t("about.openFailed")}
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>

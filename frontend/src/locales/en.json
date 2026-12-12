@@ -606,6 +606,8 @@
     "description": "A free, open-source chess tournament manager.",
     "source": "Source code on GitHub",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "openInBrowser": "Open in your browser",
+    "openFailed": "Couldn't open the browser. Copy the address instead."
   }
 }
