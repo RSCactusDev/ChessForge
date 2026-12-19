@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ChevronLeft, ChevronRight, Grid3x3, Lock, Megaphone, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -106,7 +107,14 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="font-semibold text-2xl">{t("rounds.round", { number })}</h1>
-          <span className="rounded-full border px-2 py-0.5 text-muted-foreground text-xs">
+          <span
+            className={cn(
+              "rounded-full border px-2 py-0.5 text-xs",
+              status === "closed"
+                ? "border-success bg-success text-success-foreground"
+                : "text-muted-foreground",
+            )}
+          >
             {t(`rounds.status.${status}`)}
           </span>
         </div>

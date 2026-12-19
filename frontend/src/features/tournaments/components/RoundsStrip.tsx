@@ -9,7 +9,7 @@ import { PairRoundButton } from "./PairRoundButton";
 const STATUS_STYLE = {
   pending: "border-dashed",
   published: "border-primary",
-  closed: "bg-secondary",
+  closed: "border-success bg-success text-success-foreground hover:bg-success/90",
 } as const;
 
 /** Rounds 1…n with their status, and the button that pairs the next one. */
@@ -49,12 +49,18 @@ export function RoundsStrip({ tournament }: { tournament: Tournament }) {
                 <Link
                   to={`/tournaments/${tournament.id}/rounds/${number}`}
                   className={cn(
-                    "grid min-w-28 gap-0.5 rounded-md border px-3 py-2 text-sm hover:bg-accent",
+                    "grid min-w-28 gap-0.5 rounded-md border px-3 py-2 text-sm",
+                    round.status !== "closed" && "hover:bg-accent",
                     STATUS_STYLE[round.status],
                   )}
                 >
                   <span className="font-medium">{label}</span>
-                  <span className="text-muted-foreground text-xs">
+                  <span
+                    className={cn(
+                      "text-xs",
+                      round.status === "closed" ? "opacity-90" : "text-muted-foreground",
+                    )}
+                  >
                     {t(`rounds.status.${round.status}`)}
                   </span>
                 </Link>
