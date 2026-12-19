@@ -545,6 +545,7 @@ mod tests {
                     ..Ratings::default()
                 },
                 title: None,
+                city: None,
                 club: None,
                 birth_year: None,
                 sex: None,
@@ -704,6 +705,7 @@ mod tests {
                     ..Ratings::default()
                 },
                 title: None,
+                city: None,
                 club: None,
                 birth_year: None,
                 sex: None,

@@ -26,7 +26,8 @@ export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 62 }]}>{t("print.columns.fideId")}</Text>
         <Text style={[s.th, s.right, { width: 34 }]}>{t("print.columns.rating")}</Text>
-        <Text style={[s.th, { width: 130 }]}>{t("print.columns.club")}</Text>
+        <Text style={[s.th, { width: 70 }]}>{t("print.columns.city")}</Text>
+        <Text style={[s.th, { width: 110 }]}>{t("print.columns.club")}</Text>
         <Text style={[s.th, s.right, { width: 44 }]}>{t("print.columns.birthYear")}</Text>
       </View>
       {sheet.lines.map((l) => {
@@ -39,7 +40,8 @@ export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT
             </Text>
             <Text style={[s.td, s.right, { width: 62 }]}>{n(l.fideId)}</Text>
             <Text style={[s.td, s.right, { width: 34 }]}>{n(l.player.rating)}</Text>
-            <Text style={[s.td, { width: 130 }]}>{l.player.club ?? ""}</Text>
+            <Text style={[s.td, { width: 70 }]}>{l.player.city ?? ""}</Text>
+            <Text style={[s.td, { width: 110 }]}>{l.player.club ?? ""}</Text>
             <Text style={[s.td, s.right, { width: 44 }]}>{n(l.birthYear)}</Text>
           </View>
         );

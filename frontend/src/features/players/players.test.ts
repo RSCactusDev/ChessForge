@@ -27,6 +27,7 @@ function player(
       fideId: null,
       ratings: { standard: null, rapid: null, blitz: null },
       title: null,
+      city: null,
       club: null,
       birthYear: null,
       sex: null,
@@ -57,6 +58,7 @@ describe("player form checks match the Rust rules", () => {
     expect(errors({ surname: "Ž".repeat(100) })).toEqual({});
     expect(errors({ surname: "Ž".repeat(101) })).toEqual({ surname: "errors.textTooLong" });
     expect(errors({ club: "♞".repeat(100) })).toEqual({});
+    expect(errors({ city: "x".repeat(101) })).toEqual({ city: "errors.textTooLong" });
     expect(errors({ club: "x".repeat(101) })).toEqual({ club: "errors.textTooLong" });
   });
 
@@ -80,6 +82,7 @@ describe("player form checks match the Rust rules", () => {
       rapidRating: "",
       blitzRating: "2080",
       title: "WFM",
+      city: "  ",
       club: "  ",
       birthYear: "2008",
       sex: "female",
@@ -93,6 +96,7 @@ describe("player form checks match the Rust rules", () => {
       rapidRating: null,
       blitzRating: 2080,
       title: "WFM",
+      city: null,
       club: null,
       birthYear: 2008,
       sex: "female",
@@ -158,7 +162,7 @@ describe("player names", () => {
 });
 
 describe("player search", () => {
-  const p = player("Žemaitytė", "Eglė", { fideId: 12345678, club: "Bokštas" });
+  const p = player("Žemaitytė", "Eglė", { fideId: 12345678, city: "Šiauliai", club: "Bokštas" });
 
   it("ignores case and accents", () => {
     expect(matchesSearch(p, "zemaityte")).toBe(true);
@@ -199,6 +203,7 @@ describe("filling the form from the FIDE list", () => {
       rapidRating: "",
       blitzRating: "2438",
       title: "GM",
+      city: "",
       club: "",
       birthYear: "1983",
       sex: "female",

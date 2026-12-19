@@ -51,6 +51,7 @@ export function EntriesTable({
           <TableHead>{t("tournaments.entries.columns.name")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.title")}</TableHead>
           <TableHead className="text-right">{t("tournaments.entries.columns.rating")}</TableHead>
+          <TableHead>{t("tournaments.entries.columns.city")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
           {withdrawals && <TableHead>{t("tournaments.entries.columns.status")}</TableHead>}
           {actions && (
@@ -67,6 +68,7 @@ export function EntriesTable({
             <TableCell className="font-medium">{displayName(p)}</TableCell>
             <TableCell>{p.title}</TableCell>
             <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
+            <TableCell>{p.city}</TableCell>
             <TableCell>{p.club}</TableCell>
             {withdrawals && (
               <TableCell className="text-muted-foreground text-sm">

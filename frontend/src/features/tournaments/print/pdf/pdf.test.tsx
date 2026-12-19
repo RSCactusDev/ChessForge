@@ -69,6 +69,7 @@ const players: PrintPlayer[] = NAMES.map(([surname, firstName], i) => ({
   surname,
   firstName,
   rating: i === 3 ? null : 2100 - i * 25,
+  city: null,
   club: null,
 }));
 const player = (n: number) => players[n - 1] as PrintPlayer;
@@ -293,7 +294,11 @@ describe("PDF file names", () => {
     const playerList: PlayerListSheet = {
       header,
       lines: players.map((pl, i) => ({
-        player: { ...pl, club: i % 2 === 0 ? "Šiaulių „Šachmatų žirgas“" : null },
+        player: {
+          ...pl,
+          city: i % 2 === 0 ? "Šiauliai" : null,
+          club: i % 2 === 0 ? "„Šachmatų žirgas“" : null,
+        },
         fideId: i === 3 ? null : 12881163 + i,
         birthYear: 1990 + i,
         withdrawn:

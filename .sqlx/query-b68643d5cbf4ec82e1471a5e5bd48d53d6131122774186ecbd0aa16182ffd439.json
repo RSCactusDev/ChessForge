@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO tournament_players\n                (id, tournament_id, player_id, surname, first_name, fide_id, standard_rating,\n                 rapid_rating, blitz_rating, title, city, birth_year, sex, start_number, k_factor,\n                 club)\n            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)\n            ON CONFLICT (id) DO UPDATE\n                SET surname = excluded.surname,\n                    first_name = excluded.first_name,\n                    fide_id = excluded.fide_id,\n                    standard_rating = excluded.standard_rating,\n                    rapid_rating = excluded.rapid_rating,\n                    blitz_rating = excluded.blitz_rating,\n                    title = excluded.title,\n                    city = excluded.city,\n                    club = excluded.club,\n                    birth_year = excluded.birth_year,\n                    sex = excluded.sex,\n                    start_number = excluded.start_number,\n                    k_factor = excluded.k_factor\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 16
+    },
+    "nullable": []
+  },
+  "hash": "b68643d5cbf4ec82e1471a5e5bd48d53d6131122774186ecbd0aa16182ffd439"
+}

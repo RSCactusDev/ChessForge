@@ -57,6 +57,7 @@ pub struct TournamentPlayer {
     /// All three ratings, so changing the time control in Draft needs no new snapshot.
     pub ratings: Ratings,
     pub title: Option<Title>,
+    pub city: Option<String>,
     pub club: Option<String>,
     pub birth_year: Option<u16>,
     pub sex: Option<Sex>,
@@ -78,6 +79,7 @@ impl TournamentPlayer {
             fide_id: d.fide_id(),
             ratings: d.ratings(),
             title: d.title(),
+            city: d.city().map(str::to_owned),
             club: d.club().map(str::to_owned),
             birth_year: d.birth_year(),
             sex: d.sex(),
@@ -378,7 +380,7 @@ impl Tournament {
         Ok(&self.players[self.players.len() - 1])
     }
 
-    /// Copies `player`'s current details (name, ratings, title, club, birth year,
+    /// Copies `player`'s current details (name, ratings, title, city, club, birth year,
     /// sex, FIDE ID) into their entry: before the start, a tournament follows the
     /// player list. Start number and K-factor stay. Draft only; returns whether the
     /// player is in this tournament.
@@ -564,6 +566,7 @@ mod tests {
                 first_name: "Jonas".into(),
                 standard_rating: Some(1800),
                 rapid_rating: Some(1750),
+                city: Some("Vilnius".into()),
                 club: Some("ChessForge".into()),
                 ..Default::default()
             })
@@ -723,6 +726,7 @@ mod tests {
         let entry = t.player(TournamentPlayerId(100)).unwrap();
         assert_eq!(entry.player_id, PlayerId(10));
         assert_eq!(entry.surname, "Kazlauskas");
+        assert_eq!(entry.city.as_deref(), Some("Vilnius"));
         assert_eq!(entry.club.as_deref(), Some("ChessForge"));
     }
 

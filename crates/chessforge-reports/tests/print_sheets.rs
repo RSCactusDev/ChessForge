@@ -582,9 +582,9 @@ fn render_player_list(s: &chessforge_reports::PlayerListSheet) -> String {
             .map(|id| format!(" FIDE {id}"))
             .unwrap_or_default();
         let year = l.birth_year.map(|y| format!(" b. {y}")).unwrap_or_default();
-        let club = l
+        let city = l
             .player
-            .club
+            .city
             .as_deref()
             .map(|c| format!(" [{c}]"))
             .unwrap_or_default();
@@ -594,7 +594,7 @@ fn render_player_list(s: &chessforge_reports::PlayerListSheet) -> String {
             None => String::new(),
         };
         out.push_str(&format!(
-            "{}{fide}{year}{club}{withdrawn}\n",
+            "{}{fide}{year}{city}{withdrawn}\n",
             name(&l.player)
         ));
     }

@@ -1155,6 +1155,7 @@ export type PlayerDetails_Deserialize = {
 	fideId?: FideId | null,
 	ratings: Ratings_Deserialize,
 	title?: Title | null,
+	city?: string | null,
 	club?: string | null,
 	birthYear?: number | null,
 	sex?: Sex | null,
@@ -1167,6 +1168,7 @@ export type PlayerDetails_Serialize = {
 	fideId: FideId | null,
 	ratings: Ratings_Serialize,
 	title: Title | null,
+	city: string | null,
 	club: string | null,
 	birthYear: number | null,
 	sex: Sex | null,
@@ -1190,6 +1192,7 @@ export type PlayerInput_Deserialize = {
 	rapidRating?: number | null,
 	blitzRating?: number | null,
 	title?: Title | null,
+	city?: string | null,
 	club?: string | null,
 	birthYear?: number | null,
 	sex?: Sex | null,
@@ -1204,6 +1207,7 @@ export type PlayerInput_Serialize = {
 	rapidRating: number | null,
 	blitzRating: number | null,
 	title: Title | null,
+	city: string | null,
 	club: string | null,
 	birthYear: number | null,
 	sex: Sex | null,
@@ -1314,6 +1318,7 @@ export type PrintPlayer_Deserialize = {
 	firstName: string,
 	/**  The rating for the tournament's time control. */
 	rating?: Rating | null,
+	city?: string | null,
 	club?: string | null,
 };
 
@@ -1326,6 +1331,7 @@ export type PrintPlayer_Serialize = {
 	firstName: string,
 	/**  The rating for the tournament's time control. */
 	rating: Rating | null,
+	city: string | null,
 	club: string | null,
 };
 
@@ -2038,6 +2044,7 @@ export type TournamentPlayer_Deserialize = {
 	/**  All three ratings, so changing the time control in Draft needs no new snapshot. */
 	ratings: Ratings_Deserialize,
 	title?: Title | null,
+	city?: string | null,
 	club?: string | null,
 	birthYear?: number | null,
 	sex?: Sex | null,
@@ -2060,6 +2067,7 @@ export type TournamentPlayer_Serialize = {
 	/**  All three ratings, so changing the time control in Draft needs no new snapshot. */
 	ratings: Ratings_Serialize,
 	title: Title | null,
+	city: string | null,
 	club: string | null,
 	birthYear: number | null,
 	sex: Sex | null,

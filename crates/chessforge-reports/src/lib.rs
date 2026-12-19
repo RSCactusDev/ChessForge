@@ -36,6 +36,7 @@ pub struct PrintPlayer {
     pub first_name: String,
     /// The rating for the tournament's time control.
     pub rating: Option<Rating>,
+    pub city: Option<String>,
     pub club: Option<String>,
 }
 
@@ -348,6 +349,7 @@ fn print_player(t: &Tournament, p: &TournamentPlayer) -> PrintPlayer {
         surname: p.surname.clone(),
         first_name: p.first_name.clone(),
         rating: t.rating_of(p),
+        city: p.city.clone(),
         club: p.club.clone(),
     }
 }

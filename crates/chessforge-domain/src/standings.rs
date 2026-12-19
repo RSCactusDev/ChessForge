@@ -575,6 +575,7 @@ mod tests {
                 fide_id: None,
                 ratings: Ratings::default(),
                 title: None,
+                city: None,
                 club: None,
                 birth_year: None,
                 sex: None,

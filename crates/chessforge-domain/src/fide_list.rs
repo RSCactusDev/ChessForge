@@ -169,7 +169,7 @@ pub fn rating_updates(players: &[Player], list: &[FideListPlayer]) -> RatingUpda
 
 impl PlayerDetails {
     /// These details linked to a FIDE list entry: its FIDE ID and ratings, and its
-    /// title, birth year and sex where the player has none. Name and club stay.
+    /// title, birth year and sex where the player has none. Name and city stay.
     pub fn linked_to(self, entry: &FideListPlayer) -> Result<PlayerDetails, PlayerError> {
         let ratings = entry.ratings();
         let rating = |r: Option<Rating>| r.map(|r| r.get());
@@ -181,6 +181,7 @@ impl PlayerDetails {
             rapid_rating: rating(ratings.rapid),
             blitz_rating: rating(ratings.blitz),
             title: self.title().or(entry.title),
+            city: self.city().map(str::to_owned),
             club: self.club().map(str::to_owned),
             birth_year: self.birth_year().or(entry.birth_year),
             sex: self.sex().or(entry.sex),
@@ -289,7 +290,8 @@ mod tests {
                 rapid_rating: rapid,
                 blitz_rating: None,
                 title: None,
-                club: Some("Šachmatų klubas".into()),
+                city: Some("Šachmatų klubas".into()),
+                club: None,
                 birth_year: Some(2000),
                 sex: Some(Sex::Male),
             })
@@ -352,7 +354,8 @@ mod tests {
             rapid_rating: None,
             blitz_rating: None,
             title: None,
-            club: Some("Skuodas".into()),
+            city: Some("Skuodas".into()),
+            club: None,
             birth_year: born,
             sex: None,
         })
@@ -423,7 +426,7 @@ mod tests {
             (Some(Title::CM), Some(1998), Some(Sex::Male))
         );
         assert_eq!(
-            (linked.surname(), linked.club()),
+            (linked.surname(), linked.city()),
             ("Gulbinas", Some("Skuodas"))
         );
 
@@ -443,7 +446,7 @@ mod tests {
             .clone()
             .with_ratings(ratings(Some(1812), Some(1750)));
         assert_eq!(updated.ratings(), ratings(Some(1812), Some(1750)));
-        assert_eq!(updated.club(), Some("Šachmatų klubas"));
+        assert_eq!(updated.city(), Some("Šachmatų klubas"));
         assert_eq!(updated.surname(), p.details.surname());
         assert_eq!(updated.fide_id(), p.details.fide_id());
     }

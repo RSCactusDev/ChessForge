@@ -15,6 +15,7 @@ struct PlayerRow {
     rapid_rating: Option<i64>,
     blitz_rating: Option<i64>,
     title: Option<String>,
+    city: Option<String>,
     club: Option<String>,
     birth_year: Option<i64>,
     sex: Option<String>,
@@ -41,6 +42,7 @@ impl PlayerRow {
                 .title
                 .map(|t| title_from_code(&t).ok_or_else(invalid))
                 .transpose()?,
+            city: self.city,
             club: self.club,
             birth_year: small(self.birth_year)?,
             sex: self
@@ -80,6 +82,7 @@ struct Columns<'a> {
     rapid_rating: Option<i64>,
     blitz_rating: Option<i64>,
     title: Option<&'static str>,
+    city: Option<&'a str>,
     club: Option<&'a str>,
     birth_year: Option<i64>,
     sex: Option<&'static str>,
@@ -97,6 +100,7 @@ impl<'a> Columns<'a> {
             rapid_rating: rating(ratings.rapid),
             blitz_rating: rating(ratings.blitz),
             title: d.title().map(title_code),
+            city: d.city(),
             club: d.club(),
             birth_year: d.birth_year().map(i64::from),
             sex: d.sex().map(sex_code),
@@ -111,7 +115,7 @@ impl Storage {
             PlayerRow,
             r#"
             SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,
-                   blitz_rating, title, club, birth_year, sex
+                   blitz_rating, title, city, club, birth_year, sex
             FROM players
             ORDER BY id
             "#
@@ -129,7 +133,7 @@ impl Storage {
             PlayerRow,
             r#"
             SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,
-                   blitz_rating, title, club, birth_year, sex
+                   blitz_rating, title, city, club, birth_year, sex
             FROM players
             WHERE id = ?
             "#,
@@ -147,9 +151,9 @@ impl Storage {
         let id = sqlx::query_scalar!(
             r#"
             INSERT INTO players (surname, first_name, fide_id, standard_rating, rapid_rating,
-                                 blitz_rating, title, club, birth_year, sex,
+                                 blitz_rating, title, city, birth_year, sex, club,
                                  created_at, updated_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
                     strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
             RETURNING id
             "#,
@@ -160,9 +164,10 @@ impl Storage {
             c.rapid_rating,
             c.blitz_rating,
             c.title,
-            c.club,
+            c.city,
             c.birth_year,
             c.sex,
+            c.club,
         )
         .fetch_one(&self.pool)
         .await
@@ -224,8 +229,8 @@ async fn update_in(
         r#"
         UPDATE players
         SET surname = ?2, first_name = ?3, fide_id = ?4, standard_rating = ?5,
-            rapid_rating = ?6, blitz_rating = ?7, title = ?8, club = ?9,
-            birth_year = ?10, sex = ?11,
+            rapid_rating = ?6, blitz_rating = ?7, title = ?8, city = ?9,
+            birth_year = ?10, sex = ?11, club = ?12,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?1
         "#,
@@ -237,9 +242,10 @@ async fn update_in(
         c.rapid_rating,
         c.blitz_rating,
         c.title,
-        c.club,
+        c.city,
         c.birth_year,
         c.sex,
+        c.club,
     )
     .execute(&mut *tx)
     .await
@@ -270,6 +276,7 @@ mod tests {
             rapid_rating: None,
             blitz_rating: Some(2080),
             title: Some(Title::FM),
+            city: Some("Šiauliai".into()),
             club: Some("Šachmatų klubas „Bokštas“".into()),
             birth_year: Some(2008),
             sex: Some(Sex::Male),
@@ -287,6 +294,7 @@ mod tests {
         let read = storage.player(created.id).await.unwrap().unwrap();
         assert_eq!(read, created);
         assert_eq!(read.details.surname(), "Žemaitytė-Čiurlionienė");
+        assert_eq!(read.details.city(), Some("Šiauliai"));
         assert_eq!(read.details.club(), Some("Šachmatų klubas „Bokštas“"));
         assert_eq!(read.details.ratings().rapid, None);
         assert_eq!(storage.players().await.unwrap(), [created]);

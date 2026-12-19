@@ -52,6 +52,13 @@ const optionalNumber = ([min, max]: readonly [number, number], invalid: ErrorCod
       errorKey(invalid),
     );
 
+/** A city or club name: may be empty, at most MAX_TEXT_LEN characters. */
+const optionalText = () =>
+  z
+    .string()
+    .trim()
+    .refine((v) => charCount(v) <= MAX_TEXT_LEN, errorKey("textTooLong"));
+
 export const playerFormSchema = z.object({
   surname: requiredText("surnameEmpty"),
   firstName: requiredText("firstNameEmpty"),
@@ -60,10 +67,8 @@ export const playerFormSchema = z.object({
   rapidRating: optionalNumber(RATING_RANGE, "invalidRating"),
   blitzRating: optionalNumber(RATING_RANGE, "invalidRating"),
   title: z.enum([NONE, ...TITLES]),
-  club: z
-    .string()
-    .trim()
-    .refine((v) => charCount(v) <= MAX_TEXT_LEN, errorKey("textTooLong")),
+  city: optionalText(),
+  club: optionalText(),
   birthYear: optionalNumber(BIRTH_YEAR_RANGE, "invalidBirthYear"),
   sex: z.enum([NONE, ...SEXES]),
 });
@@ -79,6 +84,7 @@ export const emptyPlayerForm: PlayerFormValues = {
   rapidRating: "",
   blitzRating: "",
   title: NONE,
+  city: "",
   club: "",
   birthYear: "",
   sex: NONE,
@@ -87,7 +93,7 @@ export const emptyPlayerForm: PlayerFormValues = {
 const text = (n: number | null) => (n === null ? "" : String(n));
 const number = (v: string) => (v.trim() === "" ? null : Number(v.trim()));
 
-/** Form values filled in from a FIDE rating list entry. The club stays empty. */
+/** Form values filled in from a FIDE rating list entry. City and club stay empty. */
 export function formValuesFromFide(p: FideListPlayer): PlayerFormValues {
   return {
     surname: p.surname,
@@ -97,6 +103,7 @@ export function formValuesFromFide(p: FideListPlayer): PlayerFormValues {
     rapidRating: text(p.rapidRating),
     blitzRating: text(p.blitzRating),
     title: p.title ?? NONE,
+    city: "",
     club: "",
     birthYear: text(p.birthYear),
     sex: p.sex ?? NONE,
@@ -114,6 +121,7 @@ export function formValuesOf(player: Player): PlayerFormValues {
     rapidRating: text(d.ratings.rapid),
     blitzRating: text(d.ratings.blitz),
     title: d.title ?? NONE,
+    city: d.city ?? "",
     club: d.club ?? "",
     birthYear: text(d.birthYear),
     sex: d.sex ?? NONE,
@@ -130,6 +138,7 @@ export function toPlayerInput(values: PlayerFormValues): PlayerInput {
     rapidRating: number(values.rapidRating),
     blitzRating: number(values.blitzRating),
     title: values.title === NONE ? null : values.title,
+    city: values.city.trim() === "" ? null : values.city.trim(),
     club: values.club.trim() === "" ? null : values.club.trim(),
     birthYear: number(values.birthYear),
     sex: values.sex === NONE ? null : values.sex,

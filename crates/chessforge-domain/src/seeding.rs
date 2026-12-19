@@ -120,6 +120,7 @@ mod tests {
                 blitz: None,
             },
             title: None,
+            city: None,
             club: None,
             birth_year: None,
             sex: None,

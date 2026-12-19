@@ -419,7 +419,8 @@ mod tests {
             rapid_rating: None,
             blitz_rating: None,
             title: None,
-            club: Some("Klubas".into()),
+            city: Some("Klubas".into()),
+            club: None,
             birth_year: None,
             sex: None,
         };
@@ -435,7 +436,7 @@ mod tests {
         storage.set_player_ratings(&[(ona.id, new)]).await.unwrap();
         let saved = storage.player(ona.id).await.unwrap().unwrap();
         assert_eq!(saved.details.ratings(), new);
-        assert_eq!(saved.details.club(), Some("Klubas"));
+        assert_eq!(saved.details.city(), Some("Klubas"));
 
         // An unknown player: nothing is saved, not even the valid first update.
         let other = Ratings::default();
@@ -471,7 +472,8 @@ mod tests {
                     rapid_rating: None,
                     blitz_rating: None,
                     title: None,
-                    club: Some("Skuodas".into()),
+                    city: Some("Skuodas".into()),
+                    club: None,
                     birth_year: None,
                     sex: None,
                 })
@@ -501,7 +503,7 @@ mod tests {
             saved.details.ratings().standard.map(|r| r.get()),
             Some(2150)
         );
-        assert_eq!(saved.details.club(), Some("Skuodas"));
+        assert_eq!(saved.details.city(), Some("Skuodas"));
     }
 
     #[tokio::test]

@@ -53,7 +53,7 @@ export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Pr
       .sort((a, b) => compareNames(a.details, b.details));
   }, [players, tournament.players]);
   const visible = available.filter(({ details: d }) =>
-    matchesWords([d.surname, d.firstName, d.fideId, d.club], search),
+    matchesWords([d.surname, d.firstName, d.fideId, d.city, d.club], search),
   );
 
   const toggle = (id: PlayerId) =>
@@ -116,7 +116,9 @@ export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Pr
                       {displayName(p.details)}
                     </span>
                     <span className="text-muted-foreground tabular-nums">{rating}</span>
-                    <span className="w-32 truncate text-muted-foreground">{p.details.club}</span>
+                    <span className="w-40 truncate text-muted-foreground">
+                      {[p.details.city, p.details.club].filter(Boolean).join(" · ")}
+                    </span>
                   </label>
                 </li>
               );

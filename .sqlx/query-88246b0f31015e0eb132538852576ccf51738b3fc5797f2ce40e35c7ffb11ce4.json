@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT id, player_id, surname, first_name, fide_id, standard_rating, rapid_rating,\n               blitz_rating, title, club, birth_year, sex, start_number, k_factor\n        FROM tournament_players\n        WHERE tournament_id = ?\n        ORDER BY id\n        ",
+  "query": "\n            SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,\n                   blitz_rating, title, city, club, birth_year, sex\n            FROM players\n            WHERE id = ?\n            ",
   "describe": {
     "columns": [
       {
@@ -9,96 +9,96 @@
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "id"
           }
         }
       },
       {
-        "name": "player_id",
-        "ordinal": 1,
-        "type_info": "Integer",
-        "origin": {
-          "Table": {
-            "table": "tournament_players",
-            "name": "player_id"
-          }
-        }
-      },
-      {
         "name": "surname",
-        "ordinal": 2,
+        "ordinal": 1,
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "surname"
           }
         }
       },
       {
         "name": "first_name",
-        "ordinal": 3,
+        "ordinal": 2,
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "first_name"
           }
         }
       },
       {
         "name": "fide_id",
-        "ordinal": 4,
+        "ordinal": 3,
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "fide_id"
           }
         }
       },
       {
         "name": "standard_rating",
-        "ordinal": 5,
+        "ordinal": 4,
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "standard_rating"
           }
         }
       },
       {
         "name": "rapid_rating",
-        "ordinal": 6,
+        "ordinal": 5,
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "rapid_rating"
           }
         }
       },
       {
         "name": "blitz_rating",
-        "ordinal": 7,
+        "ordinal": 6,
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "blitz_rating"
           }
         }
       },
       {
         "name": "title",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "city",
         "ordinal": 8,
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "tournament_players",
-            "name": "title"
+            "table": "players",
+            "name": "city"
           }
         }
       },
@@ -108,7 +108,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "club"
           }
         }
@@ -119,7 +119,7 @@
         "type_info": "Integer",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "birth_year"
           }
         }
@@ -130,30 +130,8 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "tournament_players",
+            "table": "players",
             "name": "sex"
-          }
-        }
-      },
-      {
-        "name": "start_number",
-        "ordinal": 12,
-        "type_info": "Integer",
-        "origin": {
-          "Table": {
-            "table": "tournament_players",
-            "name": "start_number"
-          }
-        }
-      },
-      {
-        "name": "k_factor",
-        "ordinal": 13,
-        "type_info": "Integer",
-        "origin": {
-          "Table": {
-            "table": "tournament_players",
-            "name": "k_factor"
           }
         }
       }
@@ -165,8 +143,6 @@
       false,
       false,
       false,
-      false,
-      true,
       true,
       true,
       true,
@@ -178,5 +154,5 @@
       true
     ]
   },
-  "hash": "1034dd8ecf868a4a453aada0c35d1f6db0ec1d8df1450271bb61c1c7fe18fbbf"
+  "hash": "88246b0f31015e0eb132538852576ccf51738b3fc5797f2ce40e35c7ffb11ce4"
 }

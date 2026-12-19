@@ -15,7 +15,7 @@ export function withdrawalNote(line: PlayerListLine, { t }: PrintT): string {
   });
 }
 
-/** The tournament's players: start number, name, FIDE ID, rating, club and birth year. */
+/** The tournament's players: start number, name, FIDE ID, rating, city, club and birth year. */
 export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
   const { t } = p;
   return (
@@ -28,6 +28,7 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
             <th className={th}>{t("print.columns.name")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.fideId")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
+            <th className={th}>{t("print.columns.city")}</th>
             <th className={th}>{t("print.columns.club")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.birthYear")}</th>
           </tr>
@@ -44,6 +45,7 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                 </td>
                 <td className={`${td} ${num}`}>{l.fideId ?? ""}</td>
                 <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
+                <td className={td}>{l.player.city ?? ""}</td>
                 <td className={td}>{l.player.club ?? ""}</td>
                 <td className={`${td} ${num}`}>{l.birthYear ?? ""}</td>
               </tr>

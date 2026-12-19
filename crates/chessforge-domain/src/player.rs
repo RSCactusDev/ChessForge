@@ -107,6 +107,7 @@ pub struct PlayerInput {
     pub rapid_rating: Option<u16>,
     pub blitz_rating: Option<u16>,
     pub title: Option<Title>,
+    pub city: Option<String>,
     pub club: Option<String>,
     pub birth_year: Option<u16>,
     pub sex: Option<Sex>,
@@ -122,26 +123,29 @@ pub struct PlayerDetails {
     fide_id: Option<FideId>,
     ratings: Ratings,
     title: Option<Title>,
+    city: Option<String>,
     club: Option<String>,
     birth_year: Option<u16>,
     sex: Option<Sex>,
 }
 
 impl PlayerDetails {
-    /// Longest accepted name part or club name, in characters.
+    /// Longest accepted name part, city or club name, in characters.
     pub const MAX_TEXT_LEN: usize = 100;
     /// Accepted birth years. A guard against typing mistakes only.
     pub const BIRTH_YEARS: std::ops::RangeInclusive<u16> = 1900..=2100;
 
     /// Validates the input. Names are trimmed at both ends but otherwise kept exactly
-    /// as entered (full Unicode, never transliterated). An empty club becomes `None`.
+    /// as entered (full Unicode, never transliterated). An empty city or club becomes `None`.
     pub fn new(input: PlayerInput) -> Result<Self, PlayerError> {
         let surname = required_text(&input.surname, PlayerError::SurnameEmpty)?;
         let first_name = required_text(&input.first_name, PlayerError::FirstNameEmpty)?;
-        let club = match input.club.as_deref().map(str::trim) {
-            None | Some("") => None,
-            Some(club) => Some(bounded_text(club)?),
+        let optional = |text: Option<&str>| match text.map(str::trim) {
+            None | Some("") => Ok(None),
+            Some(text) => bounded_text(text).map(Some),
         };
+        let city = optional(input.city.as_deref())?;
+        let club = optional(input.club.as_deref())?;
         let rating = |r: Option<u16>| r.map(Rating::new).transpose();
         if let Some(year) = input.birth_year
             && !Self::BIRTH_YEARS.contains(&year)
@@ -159,6 +163,7 @@ impl PlayerDetails {
                 blitz: rating(input.blitz_rating)?,
             },
             title: input.title,
+            city,
             club,
             birth_year: input.birth_year,
             sex: input.sex,
@@ -185,6 +190,9 @@ impl PlayerDetails {
     }
     pub fn title(&self) -> Option<Title> {
         self.title
+    }
+    pub fn city(&self) -> Option<&str> {
+        self.city.as_deref()
     }
     pub fn club(&self) -> Option<&str> {
         self.club.as_deref()
@@ -300,20 +308,33 @@ mod tests {
     }
 
     #[test]
-    fn empty_club_becomes_none() {
+    fn empty_city_and_club_become_none() {
         let details = PlayerDetails::new(PlayerInput {
-            club: Some("   ".into()),
+            city: Some("   ".into()),
+            club: Some("".into()),
             ..input()
         })
         .unwrap();
-        assert_eq!(details.club(), None);
+        assert_eq!((details.city(), details.club()), (None, None));
 
         let details = PlayerDetails::new(PlayerInput {
+            city: Some(" Vilnius ".into()),
             club: Some(" ŠK Vilnius ".into()),
             ..input()
         })
         .unwrap();
+        assert_eq!(details.city(), Some("Vilnius"));
         assert_eq!(details.club(), Some("ŠK Vilnius"));
+    }
+
+    #[test]
+    fn too_long_club_is_refused() {
+        let err = PlayerDetails::new(PlayerInput {
+            club: Some("k".repeat(PlayerDetails::MAX_TEXT_LEN + 1)),
+            ..input()
+        })
+        .unwrap_err();
+        assert_eq!(err, PlayerError::TextTooLong);
     }
 
     #[test]

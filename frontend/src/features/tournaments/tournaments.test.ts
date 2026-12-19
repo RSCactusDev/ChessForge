@@ -163,6 +163,7 @@ function entry(id: number, surname: string, startNumber: number | null): Tournam
     fideId: null,
     ratings: { standard: null, rapid: null, blitz: null },
     title: null,
+    city: null,
     club: null,
     birthYear: null,
     sex: null,

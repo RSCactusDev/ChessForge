@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE players\n        SET surname = ?2, first_name = ?3, fide_id = ?4, standard_rating = ?5,\n            rapid_rating = ?6, blitz_rating = ?7, title = ?8, city = ?9,\n            birth_year = ?10, sex = ?11, club = ?12,\n            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n        WHERE id = ?1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "284cba4b605bfce8d51d56149cb53fe43b3e22a59a052e4715380d53d9e0dfa0"
+}

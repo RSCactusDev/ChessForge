@@ -71,6 +71,7 @@ struct EntryRow {
     rapid_rating: Option<i64>,
     blitz_rating: Option<i64>,
     title: Option<String>,
+    city: Option<String>,
     club: Option<String>,
     birth_year: Option<i64>,
     sex: Option<String>,
@@ -109,6 +110,7 @@ impl EntryRow {
                 .title
                 .map(|t| title_from_code(&t).ok_or_else(&invalid))
                 .transpose()?,
+            city: self.city,
             club: self.club,
             birth_year: small(self.birth_year)?,
             sex: self
@@ -204,7 +206,7 @@ pub(crate) async fn load(
         EntryRow,
         r#"
         SELECT id, player_id, surname, first_name, fide_id, standard_rating, rapid_rating,
-               blitz_rating, title, club, birth_year, sex, start_number, k_factor
+               blitz_rating, title, city, club, birth_year, sex, start_number, k_factor
         FROM tournament_players
         WHERE tournament_id = ?
         ORDER BY id
@@ -350,8 +352,9 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
             r#"
             INSERT INTO tournament_players
                 (id, tournament_id, player_id, surname, first_name, fide_id, standard_rating,
-                 rapid_rating, blitz_rating, title, club, birth_year, sex, start_number, k_factor)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+                 rapid_rating, blitz_rating, title, city, birth_year, sex, start_number, k_factor,
+                 club)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
             ON CONFLICT (id) DO UPDATE
                 SET surname = excluded.surname,
                     first_name = excluded.first_name,
@@ -360,6 +363,7 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
                     rapid_rating = excluded.rapid_rating,
                     blitz_rating = excluded.blitz_rating,
                     title = excluded.title,
+                    city = excluded.city,
                     club = excluded.club,
                     birth_year = excluded.birth_year,
                     sex = excluded.sex,
@@ -376,11 +380,12 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
             rapid,
             blitz,
             title,
-            p.club,
+            p.city,
             birth_year,
             sex,
             start_number,
             k_factor,
+            p.club,
         )
         .execute(&mut *conn)
         .await

@@ -17,11 +17,11 @@ export function compareNames(a: Player, b: Player): number {
 
 /**
  * Whether a player matches a search: every word must appear in the name, FIDE ID or
- * club. Case and accents are ignored. An empty search matches everyone.
+ * city or club. Case and accents are ignored. An empty search matches everyone.
  */
 export function matchesSearch(player: Player, search: string): boolean {
-  const { surname, firstName, fideId, club } = player.details;
-  return matchesWords([surname, firstName, fideId, club], search);
+  const { surname, firstName, fideId, city, club } = player.details;
+  return matchesWords([surname, firstName, fideId, city, club], search);
 }
 
 /** Which of a rating update's three ratings change, in display order. */

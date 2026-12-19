@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,\n                   blitz_rating, title, club, birth_year, sex\n            FROM players\n            ORDER BY id\n            ",
+  "query": "\n            SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,\n                   blitz_rating, title, city, club, birth_year, sex\n            FROM players\n            ORDER BY id\n            ",
   "describe": {
     "columns": [
       {
@@ -92,8 +92,19 @@
         }
       },
       {
-        "name": "club",
+        "name": "city",
         "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "name": "club",
+        "ordinal": 9,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -104,7 +115,7 @@
       },
       {
         "name": "birth_year",
-        "ordinal": 9,
+        "ordinal": 10,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -115,7 +126,7 @@
       },
       {
         "name": "sex",
-        "ordinal": 10,
+        "ordinal": 11,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -139,8 +150,9 @@
       true,
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "3c68c8a2313d5efd548e1d1a58666a56f767875983a8b52a4d8bab4efa213d7e"
+  "hash": "0aecd99cc64d1f2d433b8cf01704572ec45e0870d824f142add889f3cf380bfe"
 }

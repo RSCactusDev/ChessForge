@@ -99,6 +99,12 @@ export function PlayersTable({ players, locale, local, onEdit, onDelete }: Props
             }),
           ]
         : []),
+      helper.accessor((p) => p.details.city ?? "", {
+        id: "city",
+        header: t("players.columns.city"),
+        sortFn: (a, b) =>
+          ltCollator.compare(a.original.details.city ?? "", b.original.details.city ?? ""),
+      }),
       helper.accessor((p) => p.details.club ?? "", {
         id: "club",
         header: t("players.columns.club"),

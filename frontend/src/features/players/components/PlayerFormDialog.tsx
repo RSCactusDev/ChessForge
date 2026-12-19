@@ -194,10 +194,12 @@ export function PlayerFormDialog({ open, player, onOpenChange }: Props) {
               <p className="text-muted-foreground text-sm">{t("players.form.ratingsHint")}</p>
             </fieldset>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field("city", t("players.form.city"), { autoComplete: "off" })}
+              {field("club", t("players.form.club"), { autoComplete: "off" })}
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="sm:col-span-1">
-                {field("club", t("players.form.club"), { autoComplete: "off" })}
-              </div>
               {field("birthYear", t("players.form.birthYear"), digits)}
               <div className="grid gap-1.5">
                 <Label htmlFor="player-sex">{t("players.form.sex")}</Label>
