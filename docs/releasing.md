@@ -9,17 +9,19 @@ and puts the files on a **draft** release. Nothing is public until you publish i
    - `Cargo.toml` → `[workspace.package] version`
    - `apps/desktop/tauri.conf.json` → `version`
    - `frontend/package.json` → `version`
-2. Run the checks (see `CLAUDE.md`), commit, and push `main`.
-3. Tag and push the tag:
+2. Add a `## vX.Y.Z` section to `CHANGELOG.md` with what changed. The release
+   build copies it into the release under "What's Changed".
+3. Run the checks (see `CLAUDE.md`), commit, and push `main`.
+4. Tag and push the tag:
 
    ```bash
    git tag v2.0.4
    git push origin v2.0.4
    ```
 
-4. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
-5. On GitHub → Releases, open the draft **ChessForge v2.0.4**, check the files,
-   edit the notes, and click **Publish release**.
+5. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
+6. On GitHub → Releases, open the draft **ChessForge v2.0.4**, check the files
+   and the notes, and click **Publish release**.
 
 If a build fails, fix it, delete the draft release and the tag
 (`git push --delete origin v2.0.4`, `git tag -d v2.0.4`), and tag again.

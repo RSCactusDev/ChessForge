@@ -68,6 +68,31 @@ jobs:
         shell: bash
         run: scripts/fetch-bbppairings.sh ${{ matrix.target }}
 
+      # The release notes: this tag's section of CHANGELOG.md ("## vX.Y.Z" up to the
+      # next "## "), under "What's Changed".
+      - name: Release notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        run: |
+          section="$(awk -v tag="## ${GITHUB_REF_NAME}" '
+            $0 == tag { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)"
+          if [ -z "${section//[[:space:]]/}" ]; then
+            section="No notes in CHANGELOG.md for ${GITHUB_REF_NAME}."
+          fi
+          {
+            echo "body<<CHANGELOG_EOF"
+            echo "## What's Changed"
+            echo "$section"
+            echo
+            echo "---"
+            echo "Downloads below. See the install notes in docs/releasing.md"
+            echo "(unsigned builds: macOS and Windows show a warning the first time)."
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and upload to the draft release
         id: tauri
         uses: tauri-apps/tauri-action@v0
@@ -79,9 +104,7 @@ jobs:
           args: --target ${{ matrix.target }}
           tagName: ${{ github.ref_name }}
           releaseName: ChessForge ${{ github.ref_name }}
-          releaseBody: |
-            Downloads below. See the install notes in docs/releasing.md
-            (unsigned builds: macOS and Windows show a warning the first time).
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
 
