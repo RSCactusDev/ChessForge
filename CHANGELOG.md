@@ -5,6 +5,28 @@ into the GitHub release, under "What's Changed".
 
 ## v2.0.4
 
+### Added
+- **Checkers tournaments.** Choose *Chess* or *Checkers* when creating a tournament.
+  Checkers tournaments have their own local checkers rating; FIDE-only parts (FIDE
+  rating changes, TRF export, titles) are hidden.
+- **Chess + checkers tournaments.** One tournament where each round, or any single
+  board, can be played as chess or checkers. Chess games count for the local chess
+  rating, checkers games for the local checkers rating. The crosstable, colors table
+  and printouts mark checkers games with "š".
+- **Groups in one tournament.** A tournament can have several groups (for example
+  *Adults* and *Children*) shown as tabs under one name. Split a tournament into
+  groups, join existing tournaments into one, add, rename, reorder, take out or
+  delete groups. Each group keeps its own players, rounds and standings.
+- **Fix player details during a tournament.** A typo in a name (or city, club) can be
+  corrected from the tournament page with the pencil button, even after the
+  tournament has started. Scores, results, start numbers and standings stay exactly
+  as they were.
+
+### Tested
+- **Round robin has been used at a live event:** a real club tournament was run start
+  to finish with ChessForge, including pairing, results, standings, crosstable and
+  printed reports.
+
 ### Fixed
 - **Save as PDF works in the installed app** (Windows and macOS). It failed with
   "Įvyko nenumatyta klaida" / "An unexpected error occurred"; it only worked when
