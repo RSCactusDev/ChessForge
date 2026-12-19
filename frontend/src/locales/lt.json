@@ -359,16 +359,17 @@
     },
     "picker": {
       "title": "Pridėti žaidėjų",
-      "description": "Pasirinkite žaidėjus iš bendro žaidėjų sąrašo.",
+      "description": "Pasirinkite žaidėjus iš bendro žaidėjų sąrašo arba sukurkite naują.",
       "search": "Ieškoti pagal vardą, FIDE ID ar klubą",
-      "noPlayers": "Žaidėjų sąrašas tuščias. Pirmiausia pridėkite žaidėjų puslapyje „Žaidėjai“.",
+      "noPlayers": "Žaidėjų sąrašas tuščias. Sukurkite žaidėją mygtuku „Naujas žaidėjas“.",
       "allEntered": "Visi sąrašo žaidėjai jau yra šiame turnyre.",
       "noMatches": "Paieškos atitinkančių žaidėjų nėra.",
       "select": "Pasirinkti {{name}}",
       "add_one": "Pridėti {{count}} žaidėją",
       "add_few": "Pridėti {{count}} žaidėjus",
       "add_many": "Pridėti {{count}} žaidėjų",
-      "add_other": "Pridėti {{count}} žaidėjų"
+      "add_other": "Pridėti {{count}} žaidėjų",
+      "newPlayer": "Naujas žaidėjas"
     },
     "seeding": {
       "title": "Starto numeriai",

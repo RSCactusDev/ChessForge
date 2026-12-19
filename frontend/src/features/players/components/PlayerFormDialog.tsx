@@ -45,9 +45,11 @@ type Props = {
   open: boolean;
   player: Player | null;
   onOpenChange: (open: boolean) => void;
+  /** Told about the player just saved (e.g. to enter a new player in a tournament). */
+  onSaved?: (player: Player) => void;
 };
 
-export function PlayerFormDialog({ open, player, onOpenChange }: Props) {
+export function PlayerFormDialog({ open, player, onOpenChange, onSaved }: Props) {
   const { t } = useTranslation();
   const save = useSavePlayer();
   // After a rename: started or finished tournaments still using the old name.
@@ -72,8 +74,9 @@ export function PlayerFormDialog({ open, player, onOpenChange }: Props) {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const input = toPlayerInput(values);
-      await save.mutateAsync({ id: player?.id ?? null, input });
+      const saved = await save.mutateAsync({ id: player?.id ?? null, input });
       onOpenChange(false);
+      onSaved?.(saved);
       const d = player?.details;
       const nameChanged =
         player !== null &&

@@ -337,14 +337,15 @@
     },
     "picker": {
       "title": "Add players",
-      "description": "Choose players from the shared player list.",
+      "description": "Choose players from the shared player list, or create a new one.",
       "search": "Search by name, FIDE ID or club",
-      "noPlayers": "The player list is empty. Add players on the Players page first.",
+      "noPlayers": "The player list is empty. Create a player with “New player”.",
       "allEntered": "Everyone in the player list is already in this tournament.",
       "noMatches": "No players match the search.",
       "select": "Select {{name}}",
       "add_one": "Add {{count}} player",
-      "add_other": "Add {{count}} players"
+      "add_other": "Add {{count}} players",
+      "newPlayer": "New player"
     },
     "seeding": {
       "title": "Start numbers",

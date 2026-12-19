@@ -77,6 +77,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const [syncOpen, setSyncOpen] = useState(false);
   // The player being edited from this tournament (in the shared player list).
   const [editingPlayer, setEditingPlayer] = useState<number | null>(null);
+  // A new player created from the Add players dialog, and the one just made.
+  const [creatingPlayer, setCreatingPlayer] = useState(false);
+  const [createdPlayer, setCreatedPlayer] = useState<number | null>(null);
   const editedPlayer = players.data?.find((p) => p.id === editingPlayer) ?? null;
   const [groupsOpen, setGroupsOpen] = useState(false);
   const event = useTournamentEvent(tournament.id).data ?? null;
@@ -277,6 +280,12 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         />
       )}
       <PlayerFormDialog
+        open={creatingPlayer}
+        player={null}
+        onOpenChange={setCreatingPlayer}
+        onSaved={(p) => setCreatedPlayer(p.id)}
+      />
+      <PlayerFormDialog
         open={editedPlayer !== null}
         player={editedPlayer}
         onOpenChange={(open) => {
@@ -301,6 +310,8 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           onOpenChange={close}
           tournament={tournament}
           players={players.data ?? []}
+          onNewPlayer={() => setCreatingPlayer(true)}
+          created={createdPlayer}
         />
       )}
       <ConfirmDialog

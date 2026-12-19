@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -28,10 +28,21 @@ type Props = {
   tournament: Tournament;
   /** The shared player list (the page loads it). */
   players: Player[];
+  /** Opens the new-player form (the page owns it). */
+  onNewPlayer?: () => void;
+  /** A player just created from here: ticked, ready to add. */
+  created?: PlayerId | null;
 };
 
 /** Picks players from the shared list, several at once. */
-export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Props) {
+export function AddPlayersDialog({
+  open,
+  onOpenChange,
+  tournament,
+  players,
+  onNewPlayer,
+  created = null,
+}: Props) {
   const { t } = useTranslation();
   const add = useAddPlayers(tournament.id);
   const [search, setSearch] = useState("");
@@ -45,6 +56,13 @@ export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Pr
       add.reset();
     }
   }, [open, add.reset]);
+
+  useEffect(() => {
+    if (created !== null) {
+      setSelected((current) => new Set(current).add(created));
+      setSearch("");
+    }
+  }, [created]);
 
   const available = useMemo(() => {
     const entered = new Set(tournament.players.map((p) => p.playerId));
@@ -79,6 +97,13 @@ export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Pr
           <DialogTitle>{t("tournaments.picker.title")}</DialogTitle>
           <DialogDescription>{t("tournaments.picker.description")}</DialogDescription>
         </DialogHeader>
+
+        {onNewPlayer && (
+          <Button variant="outline" className="w-fit" onClick={onNewPlayer}>
+            <UserPlus />
+            {t("tournaments.picker.newPlayer")}
+          </Button>
+        )}
 
         <div className="relative">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
