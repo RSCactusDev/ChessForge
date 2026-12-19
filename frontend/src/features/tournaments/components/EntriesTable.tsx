@@ -33,6 +33,8 @@ type Props = {
   canEdit?: (player: TournamentPlayer) => boolean;
   /** Chess + checkers: local checkers ratings, shown beside the chess rating. */
   checkersRatings?: ReadonlyMap<TournamentPlayerId, number>;
+  /** Local ratings before the tournament, shown beside the FIDE rating when given. */
+  localBefore?: ReadonlyMap<TournamentPlayerId, number>;
 };
 
 /** Entered players, by start number once assigned, otherwise by name. */
@@ -46,6 +48,7 @@ export function EntriesTable({
   onEdit,
   canEdit = () => true,
   checkersRatings,
+  localBefore,
 }: Props) {
   const { t } = useTranslation();
   const withdrawn = new Map(withdrawals?.map((w) => [w.player, w.treatment]));
@@ -68,6 +71,11 @@ export function EntriesTable({
               {t("tournaments.ratingCheckers")}
             </TableHead>
           )}
+          {localBefore && (
+            <TableHead className="text-right" title={t("tournaments.localBeforeHint")}>
+              {t("tournaments.localBefore")}
+            </TableHead>
+          )}
           <TableHead>{t("tournaments.entries.columns.city")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
           {withdrawals && <TableHead>{t("tournaments.entries.columns.status")}</TableHead>}
@@ -88,6 +96,9 @@ export function EntriesTable({
             <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
             {checkersRatings && (
               <TableCell className="text-right tabular-nums">{checkersRatings.get(p.id)}</TableCell>
+            )}
+            {localBefore && (
+              <TableCell className="text-right tabular-nums">{localBefore.get(p.id)}</TableCell>
             )}
             <TableCell>{p.city}</TableCell>
             <TableCell>{p.club}</TableCell>

@@ -6,6 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { SyncNamesDialog } from "@/components/SyncNamesDialog";
 import { Button } from "@/components/ui/button";
 import { localRatingShown } from "@/features/local-ratings/lib";
+import { useLocalRatingsBefore } from "@/features/local-ratings/queries";
 import { PlayerFormDialog } from "@/features/players/components/PlayerFormDialog";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
@@ -84,6 +85,10 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const editedPlayer = players.data?.find((p) => p.id === editingPlayer) ?? null;
   const [groupsOpen, setGroupsOpen] = useState(false);
   const event = useTournamentEvent(tournament.id).data ?? null;
+  // Chess tournaments: the local rating before it, beside the FIDE one (on request).
+  const showLocalToggle = tournament.settings.timeControl !== "checkers";
+  const [showLocalBefore, setShowLocalBefore] = useState(false);
+  const localBefore = useLocalRatingsBefore(tournament.id, showLocalToggle && showLocalBefore);
   // Drafts follow the player list from now on; older differences show here too.
   const names = useEntryNameDifferences(null, tournament.id);
   const nameDiffs = names.data ?? [];
@@ -190,6 +195,17 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
               {t("tournaments.playerCount", { count: tournament.players.length })}
             </span>
           </h2>
+          {showLocalToggle && (
+            <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={showLocalBefore}
+                onChange={(e) => setShowLocalBefore(e.target.checked)}
+              />
+              {t("tournaments.showLocalBefore")}
+            </label>
+          )}
           {draft && (
             <Button variant="outline" onClick={() => setDialog("add")}>
               <Plus />
@@ -218,6 +234,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
             onEdit={(p) => setEditingPlayer(p.playerId)}
             canEdit={(p) => players.data?.some((pl) => pl.id === p.playerId) ?? false}
             checkersRatings={checkersRatingsOf(tournament)}
+            localBefore={showLocalBefore ? localBefore.data : undefined}
           />
         )}
       </section>

@@ -128,6 +128,11 @@ export const commands = {
 	getLocalRatings: (options?: InvokeOptions) => __TAURI_INVOKE<LocalRatings_Serialize>("get_local_ratings", undefined, options),
 	/** One tournament's local rating calculation (a running one counts its closed rounds). */
 	getLocalRatingReports: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<LocalRatingReport_Serialize[]>("get_local_rating_reports", { id }, options),
+	/**
+	 * Each player's local rating going into a tournament, in its time control (a chess
+	 * + checkers tournament: its chess one), to show beside the FIDE rating.
+	 */
+	getLocalRatingsBefore: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<EntryRating[]>("get_local_ratings_before", { id }, options),
 	/** The local rating players without a FIDE rating start with. */
 	getLocalStartRating: (options?: InvokeOptions) => __TAURI_INVOKE<Rating>("get_local_start_rating", undefined, options),
 	setLocalStartRating: (rating: number, options?: InvokeOptions) => __TAURI_INVOKE<Rating>("set_local_start_rating", { rating }, options),

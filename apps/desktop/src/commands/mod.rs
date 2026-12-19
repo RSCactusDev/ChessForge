@@ -63,6 +63,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         data::apply_import,
         local_ratings::get_local_ratings,
         local_ratings::get_local_rating_reports,
+        local_ratings::get_local_ratings_before,
         local_ratings::get_local_start_rating,
         local_ratings::set_local_start_rating,
         marathons::list_marathons,

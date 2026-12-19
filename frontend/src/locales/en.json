@@ -404,7 +404,10 @@
     },
     "ratingChess": "Chess",
     "ratingCheckers": "Check.",
-    "ratingCheckersHint": "Local checkers rating before this tournament"
+    "ratingCheckersHint": "Local checkers rating before this tournament",
+    "showLocalBefore": "Show local rating",
+    "localBefore": "Local",
+    "localBeforeHint": "Local rating before this tournament (in its time control)"
   },
   "rounds": {
     "title": "Rounds",

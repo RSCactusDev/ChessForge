@@ -36,6 +36,8 @@ type Props = {
   localRatings?: LocalStandings;
   /** Chess + checkers: local checkers ratings, shown beside the chess rating. */
   checkersRatings?: ReadonlyMap<TournamentPlayerId, number>;
+  /** Local ratings before the tournament, shown beside the FIDE rating when given. */
+  localBefore?: ReadonlyMap<TournamentPlayerId, number>;
   locale: string;
 };
 
@@ -49,6 +51,7 @@ export function StandingsTable({
   ratingChanges,
   localRatings,
   checkersRatings,
+  localBefore,
   locale,
   medals,
 }: Props) {
@@ -67,6 +70,11 @@ export function StandingsTable({
             {checkersRatings && (
               <TableHead className="text-right" title={t("tournaments.ratingCheckersHint")}>
                 {t("tournaments.ratingCheckers")}
+              </TableHead>
+            )}
+            {localBefore && (
+              <TableHead className="text-right" title={t("tournaments.localBeforeHint")}>
+                {t("tournaments.localBefore")}
               </TableHead>
             )}
             <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
@@ -126,6 +134,11 @@ export function StandingsTable({
                 {checkersRatings && (
                   <TableCell className="text-right tabular-nums">
                     {checkersRatings.get(standing.player)}
+                  </TableCell>
+                )}
+                {localBefore && (
+                  <TableCell className="text-right tabular-nums">
+                    {localBefore.get(standing.player)}
                   </TableCell>
                 )}
                 <TableCell className="text-right font-semibold tabular-nums">

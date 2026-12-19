@@ -25,6 +25,20 @@ export function useLocalRatingReports(id: TournamentId, enabled: boolean) {
   });
 }
 
+/**
+ * Each player's local rating going into a tournament, in its time control, by entry
+ * (`enabled` only while the column is shown).
+ */
+export function useLocalRatingsBefore(id: TournamentId, enabled: boolean) {
+  return useQuery({
+    queryKey: [...key, "before", id],
+    queryFn: () => commands.getLocalRatingsBefore(id),
+    select: (ratings) => new Map(ratings.map((r) => [r.player, r.rating])),
+    enabled,
+    refetchOnMount: "always",
+  });
+}
+
 export function useLocalStartRating() {
   return useQuery({
     queryKey: [...key, "start"],

@@ -1,8 +1,8 @@
 //! The club's local ratings (spec §8a): always recalculated from the tournaments.
 
 use chessforge_domain::{
-    LocalRatingReport, LocalRatings, LocalStart, Rating, TournamentId, local_rating_reports,
-    local_ratings,
+    EntryRating, LocalRatingReport, LocalRatings, LocalStart, Rating, TimeControl, TournamentId,
+    local_rating_reports, local_ratings, local_ratings_before,
 };
 use tauri::State;
 
@@ -30,6 +30,33 @@ pub async fn get_local_rating_reports(
         .ok_or(chessforge_storage::StorageError::TournamentNotFound)?;
     let start = local_start(&state).await?;
     Ok(local_rating_reports(&tournaments, target, &start)?)
+}
+
+/// Each player's local rating going into a tournament, in its time control (a chess
+/// + checkers tournament: its chess one), to show beside the FIDE rating.
+#[tauri::command]
+pub async fn get_local_ratings_before(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<Vec<EntryRating>, ErrorCode> {
+    let tournaments = state.storage.all_tournaments().await?;
+    let target = tournaments
+        .iter()
+        .find(|t| t.id() == id)
+        .ok_or(chessforge_storage::StorageError::TournamentNotFound)?;
+    let start = local_start(&state).await?;
+    let time_control: TimeControl = target.settings().time_control();
+    let before = local_ratings_before(&tournaments, target, &start, time_control)?;
+    Ok(target
+        .players()
+        .iter()
+        .filter_map(|p| {
+            before.get(&p.id).map(|&rating| EntryRating {
+                player: p.id,
+                rating,
+            })
+        })
+        .collect())
 }
 
 /// The local rating players without a FIDE rating start with.

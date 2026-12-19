@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localRatingShown, localStandings } from "@/features/local-ratings/lib";
-import { useLocalRatingReports } from "@/features/local-ratings/queries";
+import { useLocalRatingReports, useLocalRatingsBefore } from "@/features/local-ratings/queries";
 import { useLanguage, useShowMedals } from "@/features/settings/queries";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
@@ -64,6 +64,9 @@ function Standings({ tournament }: { tournament: Tournament }) {
   });
   const [showChange, setShowChange] = useState(false);
   const [showLocal, setShowLocal] = useState(false);
+  const [showLocalBefore, setShowLocalBefore] = useState(false);
+  const localBeforeShown = tournament.settings.timeControl !== "checkers";
+  const localBefore = useLocalRatingsBefore(tournament.id, localBeforeShown && showLocalBefore);
   const [crossOrder, setCrossOrder] = useState<CrosstableOrder>("place");
   const { data: showMedals = false } = useShowMedals();
   const isFinal =
@@ -186,6 +189,17 @@ function Standings({ tournament }: { tournament: Tournament }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CountedRounds afterRound={counted} />
+            {view === "table" && localBeforeShown && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={showLocalBefore}
+                  onChange={(e) => setShowLocalBefore(e.target.checked)}
+                />
+                {t("tournaments.showLocalBefore")}
+              </label>
+            )}
             {view === "table" && isFideRated(tournament.settings) && (
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
@@ -239,6 +253,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               ratingChanges={changes}
               localRatings={locals}
               checkersRatings={checkersRatingsOf(tournament)}
+              localBefore={showLocalBefore ? localBefore.data : undefined}
               locale={INTL_LOCALE[language]}
             />
           ) : (

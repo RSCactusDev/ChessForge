@@ -432,7 +432,10 @@
     },
     "ratingChess": "Šachm.",
     "ratingCheckers": "Šašk.",
-    "ratingCheckersHint": "Vietinis šaškių reitingas prieš šį turnyrą"
+    "ratingCheckersHint": "Vietinis šaškių reitingas prieš šį turnyrą",
+    "showLocalBefore": "Rodyti vietinį reitingą",
+    "localBefore": "Vietinis",
+    "localBeforeHint": "Vietinis reitingas prieš šį turnyrą (šio turnyro laiko kontrolės)"
   },
   "rounds": {
     "title": "Ratai",
