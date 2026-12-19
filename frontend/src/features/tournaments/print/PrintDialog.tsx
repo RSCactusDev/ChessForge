@@ -34,7 +34,12 @@ export function PrintButton({ tournament, kinds, defaults, localAvailable, asRep
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        // Next to the tournament page's other buttons, the report button is full size.
+        size={asReport ? "default" : "sm"}
+        onClick={() => setOpen(true)}
+      >
         {asReport ? <FileStack /> : <Printer />}
         {asReport ? t("print.reportButton") : t("print.button")}
       </Button>
