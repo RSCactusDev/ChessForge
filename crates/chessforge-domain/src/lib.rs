@@ -38,7 +38,8 @@ pub use event::{
     group_tournament_name,
 };
 pub use fide_list::{
-    FideListInfo, FideListPlayer, RatingUpdate, RatingUpdates, rating_updates, search_key,
+    FideListInfo, FideListPlayer, NameMatch, RatingUpdate, RatingUpdates, name_matches,
+    rating_updates, search_key, unlinked_name_keys,
 };
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;

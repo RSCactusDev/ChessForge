@@ -72,6 +72,13 @@ export const commands = {
 	 * date can't write old numbers.
 	 */
 	applyFideRatingUpdates: (players: PlayerId[], options?: InvokeOptions) => __TAURI_INVOKE<number>("apply_fide_rating_updates", { players }, options),
+	/**
+	 * Links players without a FIDE ID to the list entries the arbiter picked (by
+	 * name): FIDE ID and ratings, plus title, birth year and sex where empty. All or
+	 * none; returns how many were linked. Checked again here: a pick that is no
+	 * longer a name match (or a FIDE ID picked twice) is skipped.
+	 */
+	linkFidePlayers: (links: FideLink[], options?: InvokeOptions) => __TAURI_INVOKE<number>("link_fide_players", { links }, options),
 	/** Every player's local ratings, per time control. */
 	getLocalRatings: (options?: InvokeOptions) => __TAURI_INVOKE<LocalRatings_Serialize>("get_local_ratings", undefined, options),
 	/** One tournament's local rating calculation (a running one counts its closed rounds). */
@@ -602,6 +609,12 @@ export type FideImportProgress = {
 	total: number,
 };
 
+/**  A player without a FIDE ID and the list entry the arbiter picked for them. */
+export type FideLink = {
+	player: PlayerId,
+	fideId: number,
+};
+
 /**  The FIDE list currently imported. */
 export type FideListInfo = {
 	/**  The file it came from, e.g. "players_list.zip". */
@@ -934,6 +947,23 @@ export type MarathonStandings = {
 	stages: MarathonStage[],
 	/**  Best first. */
 	rows: MarathonRow[],
+};
+
+/**  A player without a FIDE ID and the list entries with the same name. */
+export type NameMatch = NameMatch_Serialize | NameMatch_Deserialize;
+
+/**  A player without a FIDE ID and the list entries with the same name. */
+export type NameMatch_Deserialize = {
+	player: PlayerId,
+	/**  By FIDE ID. A name alone can match the wrong person, so the arbiter picks one. */
+	candidates: FideListPlayer_Deserialize[],
+};
+
+/**  A player without a FIDE ID and the list entries with the same name. */
+export type NameMatch_Serialize = {
+	player: PlayerId,
+	/**  By FIDE ID. A name alone can match the wrong person, so the arbiter picks one. */
+	candidates: FideListPlayer_Serialize[],
 };
 
 /**  One board on the pairings sheet. */
@@ -1289,6 +1319,8 @@ export type RatingUpdates_Deserialize = {
 	unchanged: number,
 	/**  Players with a FIDE ID that the list doesn't have. */
 	notInList: PlayerId[],
+	/**  Players without a FIDE ID whose name is in the list (see [`name_matches`]). */
+	nameMatches: NameMatch_Deserialize[],
 };
 
 /**  What updating ratings from the FIDE list would change. */
@@ -1299,6 +1331,8 @@ export type RatingUpdates_Serialize = {
 	unchanged: number,
 	/**  Players with a FIDE ID that the list doesn't have. */
 	notInList: PlayerId[],
+	/**  Players without a FIDE ID whose name is in the list (see [`name_matches`]). */
+	nameMatches: NameMatch_Serialize[],
 };
 
 /**  A player's FIDE ratings. `None` = unrated in that time control. */

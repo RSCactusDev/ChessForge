@@ -3,6 +3,7 @@ import { Channel } from "@tauri-apps/api/core";
 import {
   commands,
   type FideImportProgress,
+  type FideLink,
   type PlayerId,
   type PlayerInput_Deserialize as PlayerInput,
 } from "@/lib/bindings";
@@ -74,6 +75,15 @@ export function useRatingUpdates(enabled: boolean) {
     queryKey: ratingUpdatesKey,
     queryFn: () => commands.previewFideRatingUpdates(),
     enabled,
+  });
+}
+
+/** Links players without a FIDE ID to the list entries picked for them. */
+export function useLinkFidePlayers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (links: FideLink[]) => commands.linkFidePlayers(links),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

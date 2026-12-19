@@ -4,7 +4,10 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use chessforge_domain::{FideListInfo, FideListPlayer, PlayerId, RatingUpdates, rating_updates};
+use chessforge_domain::{
+    FideListInfo, FideListPlayer, PlayerId, RatingUpdates, name_matches, rating_updates,
+    unlinked_name_keys,
+};
 use chessforge_storage::FideListImport;
 use chessforge_trf::FideListLayout;
 use serde::Serialize;
@@ -76,6 +79,47 @@ pub async fn apply_fide_rating_updates(
     Ok(u32::try_from(updates.len()).unwrap_or(u32::MAX))
 }
 
+/// Links players without a FIDE ID to the list entries the arbiter picked (by
+/// name): FIDE ID and ratings, plus title, birth year and sex where empty. All or
+/// none; returns how many were linked. Checked again here: a pick that is no
+/// longer a name match (or a FIDE ID picked twice) is skipped.
+#[tauri::command]
+pub async fn link_fide_players(
+    state: State<'_, AppState>,
+    links: Vec<FideLink>,
+) -> Result<u32, ErrorCode> {
+    let players = state.storage.players().await?;
+    let matches = compare_with_list(&state).await?.name_matches;
+    let mut used = std::collections::HashSet::new();
+    let mut changes = Vec::new();
+    for link in links {
+        let Some(candidate) = matches
+            .iter()
+            .find(|m| m.player == link.player)
+            .and_then(|m| m.candidates.iter().find(|c| c.fide_id == link.fide_id))
+        else {
+            continue;
+        };
+        let Some(player) = players.iter().find(|p| p.id == link.player) else {
+            continue;
+        };
+        if !used.insert(link.fide_id) || changes.iter().any(|(id, _)| *id == link.player) {
+            continue;
+        }
+        changes.push((player.id, player.details.clone().linked_to(candidate)?));
+    }
+    state.storage.update_players(&changes).await?;
+    Ok(u32::try_from(changes.len()).unwrap_or(u32::MAX))
+}
+
+/// A player without a FIDE ID and the list entry the arbiter picked for them.
+#[derive(Debug, Clone, Copy, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FideLink {
+    pub player: PlayerId,
+    pub fide_id: u32,
+}
+
 async fn compare_with_list(state: &AppState) -> Result<RatingUpdates, ErrorCode> {
     let players = state.storage.players().await?;
     let ids: Vec<u32> = players
@@ -83,7 +127,13 @@ async fn compare_with_list(state: &AppState) -> Result<RatingUpdates, ErrorCode>
         .filter_map(|p| p.details.fide_id().map(|id| id.get()))
         .collect();
     let list = state.storage.fide_list_players(&ids).await?;
-    Ok(rating_updates(&players, &list))
+    let mut result = rating_updates(&players, &list);
+    let by_name = state
+        .storage
+        .fide_list_by_keys(&unlinked_name_keys(&players))
+        .await?;
+    result.name_matches = name_matches(&players, &by_name);
+    Ok(result)
 }
 
 /// Replaces the FIDE list with the one in `path`: the zip from

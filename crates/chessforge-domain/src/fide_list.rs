@@ -6,7 +6,9 @@ use serde::Serialize;
 
 use std::collections::HashMap;
 
-use crate::{Player, PlayerId, Rating, Ratings, Sex, Title, UtcTimestamp};
+use crate::{
+    Player, PlayerDetails, PlayerError, PlayerId, Rating, Ratings, Sex, Title, UtcTimestamp,
+};
 
 /// One player of the FIDE rating list, as the app keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -66,6 +68,71 @@ pub struct RatingUpdates {
     pub unchanged: u32,
     /// Players with a FIDE ID that the list doesn't have.
     pub not_in_list: Vec<PlayerId>,
+    /// Players without a FIDE ID whose name is in the list (see [`name_matches`]).
+    pub name_matches: Vec<NameMatch>,
+}
+
+/// A player without a FIDE ID and the list entries with the same name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct NameMatch {
+    pub player: PlayerId,
+    /// By FIDE ID. A name alone can match the wrong person, so the arbiter picks one.
+    pub candidates: Vec<FideListPlayer>,
+}
+
+/// The search keys to look up for [`name_matches`]: those of players without a FIDE ID.
+pub fn unlinked_name_keys(players: &[Player]) -> Vec<String> {
+    let mut keys: Vec<String> = players
+        .iter()
+        .filter(|p| p.details.fide_id().is_none())
+        .map(|p| player_key(&p.details))
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys
+}
+
+/// For each player without a FIDE ID, the list entries with the same name
+/// ([`search_key`]: case and accents ignored). Left out: entries whose FIDE ID
+/// another player already has, and entries whose birth year or sex differs from
+/// one the player has. Players with no candidate are left out.
+pub fn name_matches(players: &[Player], list: &[FideListPlayer]) -> Vec<NameMatch> {
+    let taken: std::collections::HashSet<u32> = players
+        .iter()
+        .filter_map(|p| p.details.fide_id().map(|id| id.get()))
+        .collect();
+    let mut by_key: HashMap<String, Vec<&FideListPlayer>> = HashMap::new();
+    for entry in list {
+        by_key.entry(entry.search_key()).or_default().push(entry);
+    }
+    let differs = |a: Option<u16>, b: Option<u16>| a.is_some() && b.is_some() && a != b;
+    players
+        .iter()
+        .filter(|p| p.details.fide_id().is_none())
+        .filter_map(|p| {
+            let d = &p.details;
+            let mut candidates: Vec<FideListPlayer> = by_key
+                .get(&player_key(d))?
+                .iter()
+                .filter(|e| !taken.contains(&e.fide_id))
+                .filter(|e| !differs(d.birth_year(), e.birth_year))
+                .filter(|e| !(d.sex().is_some() && e.sex.is_some() && d.sex() != e.sex))
+                .map(|e| (*e).clone())
+                .collect();
+            candidates.sort_by_key(|e| e.fide_id);
+            candidates.dedup_by_key(|e| e.fide_id);
+            (!candidates.is_empty()).then_some(NameMatch {
+                player: p.id,
+                candidates,
+            })
+        })
+        .collect()
+}
+
+fn player_key(details: &PlayerDetails) -> String {
+    search_key(&format!("{} {}", details.surname(), details.first_name()))
 }
 
 /// Compares `players` that have a FIDE ID with their entries in `list`
@@ -76,6 +143,7 @@ pub fn rating_updates(players: &[Player], list: &[FideListPlayer]) -> RatingUpda
         updates: Vec::new(),
         unchanged: 0,
         not_in_list: Vec::new(),
+        name_matches: Vec::new(),
     };
     for player in players {
         let Some(fide_id) = player.details.fide_id() else {
@@ -97,6 +165,27 @@ pub fn rating_updates(players: &[Player], list: &[FideListPlayer]) -> RatingUpda
         }
     }
     result
+}
+
+impl PlayerDetails {
+    /// These details linked to a FIDE list entry: its FIDE ID and ratings, and its
+    /// title, birth year and sex where the player has none. Name and club stay.
+    pub fn linked_to(self, entry: &FideListPlayer) -> Result<PlayerDetails, PlayerError> {
+        let ratings = entry.ratings();
+        let rating = |r: Option<Rating>| r.map(|r| r.get());
+        PlayerDetails::new(crate::PlayerInput {
+            surname: self.surname().to_owned(),
+            first_name: self.first_name().to_owned(),
+            fide_id: Some(entry.fide_id),
+            standard_rating: rating(ratings.standard),
+            rapid_rating: rating(ratings.rapid),
+            blitz_rating: rating(ratings.blitz),
+            title: self.title().or(entry.title),
+            club: self.club().map(str::to_owned),
+            birth_year: self.birth_year().or(entry.birth_year),
+            sex: self.sex().or(entry.sex),
+        })
+    }
 }
 
 impl FideListPlayer {
@@ -245,6 +334,105 @@ mod tests {
         );
         assert_eq!(result.unchanged, 1);
         assert_eq!(result.not_in_list, [PlayerId(3)]);
+    }
+
+    fn named(
+        id: i64,
+        surname: &str,
+        first: &str,
+        fide_id: Option<u32>,
+        born: Option<u16>,
+    ) -> Player {
+        let mut p = player(id, fide_id, None, None);
+        p.details = PlayerDetails::new(PlayerInput {
+            surname: surname.into(),
+            first_name: first.into(),
+            fide_id,
+            standard_rating: None,
+            rapid_rating: None,
+            blitz_rating: None,
+            title: None,
+            club: Some("Skuodas".into()),
+            birth_year: born,
+            sex: None,
+        })
+        .unwrap();
+        p
+    }
+
+    fn listed(fide_id: u32, surname: &str, first: &str, born: Option<u16>) -> FideListPlayer {
+        FideListPlayer {
+            surname: surname.into(),
+            first_name: first.into(),
+            birth_year: born,
+            ..entry(fide_id, None, Some(1747))
+        }
+    }
+
+    #[test]
+    fn players_without_a_fide_id_are_matched_by_name() {
+        let players = [
+            named(1, "Gulbinas", "Ignas", None, None),
+            named(2, "Banevičius", "Rokas", None, Some(1990)),
+            named(3, "Mockus", "Juozas", Some(700), None), // has a FIDE ID: left out
+            named(4, "Petraitis", "Jonas", None, None),    // not in the list
+            named(5, "Kazlauskas", "Tomas", None, None),
+        ];
+        let list = [
+            listed(12881163, "Gulbinas", "Ignas", Some(1998)),
+            listed(12821160, "Gulbinas", "Taurius", Some(1983)),
+            listed(300, "Banevicius", "Rokas", Some(1990)), // accents ignored
+            listed(301, "Banevicius", "Rokas", Some(2010)), // other birth year
+            listed(700, "Mockus", "Juozas", None),
+            listed(500, "Kazlauskas", "Tomas", None),
+            listed(501, "Kazlauskas", "Tomas", None),
+            listed(700, "Kazlauskas", "Tomas", None), // FIDE ID already used
+        ];
+        assert_eq!(
+            unlinked_name_keys(&players),
+            [
+                "banevicius rokas",
+                "gulbinas ignas",
+                "kazlauskas tomas",
+                "petraitis jonas"
+            ]
+        );
+        let found: Vec<(i64, Vec<u32>)> = name_matches(&players, &list)
+            .into_iter()
+            .map(|m| (m.player.0, m.candidates.iter().map(|c| c.fide_id).collect()))
+            .collect();
+        assert_eq!(
+            found,
+            [(1, vec![12881163]), (2, vec![300]), (5, vec![500, 501])]
+        );
+    }
+
+    #[test]
+    fn linking_takes_the_fide_id_and_ratings_and_fills_empty_details() {
+        let p = named(1, "Gulbinas", "Ignas", None, None);
+        let entry = FideListPlayer {
+            title: Some(Title::CM),
+            sex: Some(Sex::Male),
+            ..listed(12881163, "Gulbinas", "Ignas", Some(1998))
+        };
+        let linked = p.details.clone().linked_to(&entry).unwrap();
+        assert_eq!(linked.fide_id().map(|id| id.get()), Some(12881163));
+        assert_eq!(linked.ratings(), entry.ratings());
+        assert_eq!(
+            (linked.title(), linked.birth_year(), linked.sex()),
+            (Some(Title::CM), Some(1998), Some(Sex::Male))
+        );
+        assert_eq!(
+            (linked.surname(), linked.club()),
+            ("Gulbinas", Some("Skuodas"))
+        );
+
+        // Details the player already has are kept.
+        let born = named(2, "Gulbinas", "Ignas", None, Some(1999));
+        assert_eq!(
+            born.details.linked_to(&entry).unwrap().birth_year(),
+            Some(1999)
+        );
     }
 
     #[test]

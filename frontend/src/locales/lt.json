@@ -203,7 +203,25 @@
       "done_one": "Atnaujintas {{count}} žaidėjas.",
       "done_few": "Atnaujinti {{count}} žaidėjai.",
       "done_many": "Atnaujinta {{count}} žaidėjo.",
-      "done_other": "Atnaujinta {{count}} žaidėjų."
+      "done_other": "Atnaujinta {{count}} žaidėjų.",
+      "byName": {
+        "title": "Žaidėjai be FIDE ID, rasti pagal vardą",
+        "description": "Pažymėkite tinkamą asmenį kiekvienam žaidėjui. Išsaugomas jo FIDE ID ir reitingai, taip pat titulas, gimimo metai ir lytis, jei jų nėra. Vardas ir klubas lieka tokie patys.",
+        "pick": "Pasirinkti",
+        "select": "{{name}} – FIDE ID {{fideId}}",
+        "details": "Duomenys",
+        "ratings": "Klas. / Greit. / Žaibo",
+        "born": "gim. {{year}}",
+        "inactive": "neaktyvus",
+        "apply_one": "Pridėti FIDE ID {{count}} žaidėjui",
+        "apply_few": "Pridėti FIDE ID {{count}} žaidėjams",
+        "apply_many": "Pridėti FIDE ID {{count}} žaidėjo",
+        "apply_other": "Pridėti FIDE ID {{count}} žaidėjų",
+        "done_one": "FIDE ID pridėtas {{count}} žaidėjui.",
+        "done_few": "FIDE ID pridėtas {{count}} žaidėjams.",
+        "done_many": "FIDE ID pridėtas {{count}} žaidėjo.",
+        "done_other": "FIDE ID pridėtas {{count}} žaidėjų."
+      }
     },
     "localColumn": "Vietinio reitingo stulpelis"
   },

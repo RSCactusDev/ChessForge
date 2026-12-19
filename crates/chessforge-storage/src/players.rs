@@ -181,42 +181,23 @@ impl Storage {
         id: PlayerId,
         details: &PlayerDetails,
     ) -> Result<Player, StorageError> {
-        let c = Columns::of(details);
         let mut tx = self.pool.begin().await?;
-        let updated = sqlx::query!(
-            r#"
-            UPDATE players
-            SET surname = ?2, first_name = ?3, fide_id = ?4, standard_rating = ?5,
-                rapid_rating = ?6, blitz_rating = ?7, title = ?8, club = ?9,
-                birth_year = ?10, sex = ?11,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-            WHERE id = ?1
-            "#,
-            id.0,
-            c.surname,
-            c.first_name,
-            c.fide_id,
-            c.standard_rating,
-            c.rapid_rating,
-            c.blitz_rating,
-            c.title,
-            c.club,
-            c.birth_year,
-            c.sex,
-        )
-        .execute(&mut *tx)
-        .await
-        .map_err(write_error)?;
-        if updated.rows_affected() == 0 {
-            return Err(StorageError::PlayerNotFound);
-        }
-        let player = Player {
-            id,
-            details: details.clone(),
-        };
-        crate::tournaments::refresh_drafts(&mut tx, &player).await?;
+        let player = update_in(&mut tx, id, details).await?;
         tx.commit().await?;
         Ok(player)
+    }
+
+    /// Updates several players' details, all or none (as [`Storage::update_player`]).
+    pub async fn update_players(
+        &self,
+        changes: &[(PlayerId, PlayerDetails)],
+    ) -> Result<(), StorageError> {
+        let mut tx = self.pool.begin().await?;
+        for (id, details) in changes {
+            update_in(&mut tx, *id, details).await?;
+        }
+        tx.commit().await?;
+        Ok(())
     }
 
     /// Deletes a player. Refused while the player is in a tournament (once tournaments
@@ -231,6 +212,47 @@ impl Storage {
         }
         Ok(())
     }
+}
+
+async fn update_in(
+    tx: &mut sqlx::SqliteConnection,
+    id: PlayerId,
+    details: &PlayerDetails,
+) -> Result<Player, StorageError> {
+    let c = Columns::of(details);
+    let updated = sqlx::query!(
+        r#"
+        UPDATE players
+        SET surname = ?2, first_name = ?3, fide_id = ?4, standard_rating = ?5,
+            rapid_rating = ?6, blitz_rating = ?7, title = ?8, club = ?9,
+            birth_year = ?10, sex = ?11,
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE id = ?1
+        "#,
+        id.0,
+        c.surname,
+        c.first_name,
+        c.fide_id,
+        c.standard_rating,
+        c.rapid_rating,
+        c.blitz_rating,
+        c.title,
+        c.club,
+        c.birth_year,
+        c.sex,
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(write_error)?;
+    if updated.rows_affected() == 0 {
+        return Err(StorageError::PlayerNotFound);
+    }
+    let player = Player {
+        id,
+        details: details.clone(),
+    };
+    crate::tournaments::refresh_drafts(tx, &player).await?;
+    Ok(player)
 }
 
 #[cfg(test)]

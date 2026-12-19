@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/errors";
 import { compareNames, displayName } from "@/lib/names";
 import { RATING_KINDS, ratingChange } from "../lib";
 import { useApplyRatingUpdates, usePlayers, useRatingUpdates } from "../queries";
+import { NameMatches } from "./NameMatches";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -64,7 +65,7 @@ export function RatingUpdatesDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t("players.ratingUpdates.title")}</DialogTitle>
           <DialogDescription>{t("players.ratingUpdates.description")}</DialogDescription>
@@ -150,6 +151,13 @@ export function RatingUpdatesDialog({ open, onOpenChange }: Props) {
                 {t("players.ratingUpdates.notInList", { count: notInList.length })}{" "}
                 {notInList.map(displayName).join("; ")}
               </p>
+            )}
+            {preview.data.nameMatches.length > 0 && (
+              <NameMatches
+                key={preview.dataUpdatedAt}
+                matches={preview.data.nameMatches}
+                players={byId}
+              />
             )}
           </div>
         )}

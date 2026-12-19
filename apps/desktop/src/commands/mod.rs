@@ -44,6 +44,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         fide_list::import_fide_list,
         fide_list::preview_fide_rating_updates,
         fide_list::apply_fide_rating_updates,
+        fide_list::link_fide_players,
         local_ratings::get_local_ratings,
         local_ratings::get_local_rating_reports,
         local_ratings::get_local_start_rating,

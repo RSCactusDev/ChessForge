@@ -123,6 +123,33 @@ impl Storage {
         Ok(found)
     }
 
+    /// The list's entries with these search keys (see `chessforge_domain::search_key`).
+    pub async fn fide_list_by_keys(
+        &self,
+        keys: &[String],
+    ) -> Result<Vec<FideListPlayer>, StorageError> {
+        let mut conn = self.pool.acquire().await?;
+        let mut found = Vec::new();
+        for key in keys {
+            let rows = sqlx::query_as!(
+                Row,
+                r#"SELECT fide_id AS "fide_id: u32", surname, first_name, federation, sex, title,
+                          standard_rating AS "standard_rating: u16",
+                          rapid_rating AS "rapid_rating: u16",
+                          blitz_rating AS "blitz_rating: u16",
+                          birth_year AS "birth_year: u16", inactive AS "inactive: bool"
+                   FROM fide_players WHERE search_key = ? ORDER BY fide_id"#,
+                key
+            )
+            .fetch_all(&mut *conn)
+            .await?;
+            for row in rows {
+                found.push(row.into_player()?);
+            }
+        }
+        Ok(found)
+    }
+
     /// Sets these players' ratings, all or none. Tournaments keep their own
     /// snapshot, so they don't change.
     pub async fn set_player_ratings(
@@ -418,6 +445,63 @@ mod tests {
         assert!(result.is_err());
         let saved = storage.player(ona.id).await.unwrap().unwrap();
         assert_eq!(saved.details.ratings(), new);
+    }
+
+    #[tokio::test]
+    async fn players_are_linked_to_entries_found_by_name() {
+        use chessforge_domain::{PlayerDetails, PlayerInput, name_matches, unlinked_name_keys};
+
+        let storage = Storage::in_memory().await.unwrap();
+        import(
+            &storage,
+            &[
+                player(12881163, "Gulbinas", "Ignas"),
+                player(12821160, "Gulbinas", "Taurius"),
+                player(3, "Sarke", "Ruta"),
+            ],
+        )
+        .await;
+        let gulbinas = storage
+            .create_player(
+                &PlayerDetails::new(PlayerInput {
+                    surname: "Gulbinas".into(),
+                    first_name: "Ignas".into(),
+                    fide_id: None,
+                    standard_rating: None,
+                    rapid_rating: None,
+                    blitz_rating: None,
+                    title: None,
+                    club: Some("Skuodas".into()),
+                    birth_year: None,
+                    sex: None,
+                })
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        let players = storage.players().await.unwrap();
+        let keys = unlinked_name_keys(&players);
+        let list = storage.fide_list_by_keys(&keys).await.unwrap();
+        assert_eq!(ids(&list), [12881163]);
+        let matches = name_matches(&players, &list);
+        assert_eq!(matches.len(), 1);
+
+        let linked = gulbinas
+            .details
+            .clone()
+            .linked_to(&matches[0].candidates[0])
+            .unwrap();
+        storage
+            .update_players(&[(gulbinas.id, linked)])
+            .await
+            .unwrap();
+        let saved = storage.player(gulbinas.id).await.unwrap().unwrap();
+        assert_eq!(saved.details.fide_id().map(|id| id.get()), Some(12881163));
+        assert_eq!(
+            saved.details.ratings().standard.map(|r| r.get()),
+            Some(2150)
+        );
+        assert_eq!(saved.details.club(), Some("Skuodas"));
     }
 
     #[tokio::test]
