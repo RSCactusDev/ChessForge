@@ -44,12 +44,25 @@ export function AllPairingsSheet({ sheets, p }: { sheets: readonly Sheet[]; p: P
   );
 }
 
+/** Board, No., White, Rtg, Pts, Result, Pts, No., Black, Rtg. */
+/** A heading cell centred (`th` itself is left-aligned). */
+const thCenter = th.replace("text-left", "text-center");
+
+const COLUMN_WIDTHS = ["6%", "5%", "25%", "6%", "6%", "11%", "6%", "5%", "24%", "6%"];
+
 /** A round's boards, bye and absences. */
 function PairingsTable({ sheet, withResults, p }: Props) {
   const { t } = p;
   return (
     <>
-      <table className="w-full">
+      {/* Fixed column widths, so every round's table lines up with the others. */}
+      <table className="w-full table-fixed">
+        <colgroup>
+          {COLUMN_WIDTHS.map((width, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+            <col key={i} style={{ width }} />
+          ))}
+        </colgroup>
         <thead>
           <tr>
             <th className={`${th} ${num}`}>{t("print.columns.board")}</th>
@@ -57,7 +70,7 @@ function PairingsTable({ sheet, withResults, p }: Props) {
             <th className={th}>{t("print.columns.white")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.points")}</th>
-            <th className={`${th} text-center`}>{t("print.columns.result")}</th>
+            <th className={thCenter}>{t("print.columns.result")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.points")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.black")}</th>
@@ -74,7 +87,7 @@ function PairingsTable({ sheet, withResults, p }: Props) {
               </td>
               <td className={`${td} ${num}`}>{b.white.rating ?? ""}</td>
               <td className={`${td} ${num}`}>{score(b.whitePoints)}</td>
-              <td className={`${td} min-w-20 text-center font-semibold`}>
+              <td className={`${td} text-center font-semibold`}>
                 {b.notPlayed
                   ? t("print.notPlayed")
                   : b.result !== null && showsResult(b, withResults)
