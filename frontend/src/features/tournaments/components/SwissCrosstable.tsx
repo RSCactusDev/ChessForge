@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import type {
   Crosstable_Serialize as Crosstable,
   TournamentPlayer_Serialize as TournamentPlayer,
   TournamentPlayerId,
 } from "@/lib/bindings";
-import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatTiebreak, roundCellText, roundCellTitle, tiebreakKey } from "../standings";
 
@@ -59,7 +59,7 @@ export function SwissCrosstable({ crosstable, players, labels }: Props) {
                 </td>
                 <td className={cn(cellBase, "whitespace-nowrap text-left")}>
                   <span className="mr-1.5 text-muted-foreground">{labels?.[r] ?? r + 1}.</span>
-                  {p && displayName(p)}
+                  {p && <PlayerName player={p} />}
                 </td>
                 {row.rounds.map((cell) => (
                   <td

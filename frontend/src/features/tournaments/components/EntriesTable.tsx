@@ -1,5 +1,6 @@
 import { LogOut, Pencil, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -54,7 +55,6 @@ export function EntriesTable({
             {t("tournaments.entries.columns.startNumber")}
           </TableHead>
           <TableHead>{t("tournaments.entries.columns.name")}</TableHead>
-          <TableHead>{t("tournaments.entries.columns.title")}</TableHead>
           <TableHead className="text-right">{t("tournaments.entries.columns.rating")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.city")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
@@ -70,8 +70,9 @@ export function EntriesTable({
         {orderedPlayers(players).map((p) => (
           <TableRow key={p.id}>
             <TableCell className="text-right tabular-nums">{p.startNumber}</TableCell>
-            <TableCell className="font-medium">{displayName(p)}</TableCell>
-            <TableCell>{p.title}</TableCell>
+            <TableCell className="font-medium">
+              <PlayerName player={p} showTitle={timeControl !== "checkers"} />
+            </TableCell>
             <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
             <TableCell>{p.city}</TableCell>
             <TableCell>{p.club}</TableCell>

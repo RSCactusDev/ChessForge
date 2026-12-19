@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import {
   Table,
   TableBody,
@@ -15,7 +16,6 @@ import type {
   TournamentPlayerId,
 } from "@/lib/bindings";
 import type { LocalStandings } from "@/lib/localStanding";
-import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { ratingFor } from "../lib";
 import { formatChange } from "../ratings";
@@ -57,7 +57,6 @@ export function StandingsTable({
           <TableRow>
             <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
             <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
-            <TableHead>{t("standings.columns.title")}</TableHead>
             <TableHead>{t("standings.columns.name")}</TableHead>
             <TableHead className="text-right">{t("standings.columns.rating")}</TableHead>
             <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
@@ -103,9 +102,8 @@ export function StandingsTable({
                   {formatPlace(standing.place, standing.placeTo)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>
-                <TableCell>{p?.title}</TableCell>
                 <TableCell className="font-medium">
-                  {p && displayName(p)}
+                  {p && <PlayerName player={p} />}
                   {withdrawn.has(standing.player) && (
                     <span className="ml-2 font-normal text-muted-foreground text-xs">
                       ({t("standings.withdrawn")})

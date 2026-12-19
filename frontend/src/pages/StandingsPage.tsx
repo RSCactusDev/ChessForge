@@ -95,8 +95,15 @@ function Standings({ tournament }: { tournament: Tournament }) {
     [showChange, reports.data],
   );
   const players = useMemo(
-    () => new Map(tournament.players.map((p) => [p.id, p])),
-    [tournament.players],
+    () =>
+      new Map(
+        tournament.players.map((p) => [
+          p.id,
+          // FIDE titles are chess titles: none in a checkers tournament.
+          tournament.settings.timeControl === "checkers" ? { ...p, title: null } : p,
+        ]),
+      ),
+    [tournament.players, tournament.settings.timeControl],
   );
   const forfeitWithdrawn = useMemo(
     () =>

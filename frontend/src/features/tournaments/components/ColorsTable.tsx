@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import type {
   ColorCell,
   TournamentDetails_Serialize as Tournament,
@@ -7,7 +8,6 @@ import type {
   TournamentPlayerId,
 } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
-import { displayName } from "@/lib/names";
 import { useColorHistory } from "../queries";
 import { colorSymbol } from "../standings";
 
@@ -95,7 +95,7 @@ export function ColorsTable({ tournament, players }: Props) {
                 <tr key={row.player}>
                   <td className={cellBase}>{p?.startNumber ?? ""}</td>
                   <td className={cn(cellBase, "whitespace-nowrap text-left")}>
-                    {p && displayName(p)}
+                    {p && <PlayerName player={p} />}
                   </td>
                   {row.cells.map((c) => (
                     <td

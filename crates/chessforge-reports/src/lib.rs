@@ -345,7 +345,12 @@ fn print_player(t: &Tournament, p: &TournamentPlayer) -> PrintPlayer {
     PrintPlayer {
         id: p.id,
         start_number: p.start_number.map(|n| n.get()),
-        title: p.title,
+        // FIDE titles are chess titles: a checkers tournament prints none.
+        title: if t.settings().time_control() == TimeControl::Checkers {
+            None
+        } else {
+            p.title
+        },
         surname: p.surname.clone(),
         first_name: p.first_name.clone(),
         rating: t.rating_of(p),

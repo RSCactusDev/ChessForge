@@ -666,3 +666,28 @@ fn all_pairings_cover_published_and_closed_rounds() {
         "each round is the same as its own printout"
     );
 }
+
+#[test]
+fn checkers_printouts_show_no_titles() {
+    let entries: Vec<Entry> = [("Žemaitytė", Some(Title::WFM)), ("Čiurlionis", None)]
+        .iter()
+        .map(|&(s, title)| Entry {
+            surname: s.into(),
+            first_name: "Ona".into(),
+            title,
+            rating: Some(1800),
+        })
+        .collect();
+    let title_of = |time_control| {
+        let t = started(
+            SettingsInput {
+                time_control,
+                ..settings("Šaškės", PairingSystem::SingleRoundRobin)
+            },
+            &entries,
+        );
+        chessforge_reports::player_list(&t).lines[0].player.title
+    };
+    assert_eq!(title_of(TimeControl::Standard), Some(Title::WFM));
+    assert_eq!(title_of(TimeControl::Checkers), None);
+}

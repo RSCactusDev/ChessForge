@@ -9,6 +9,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -68,11 +69,8 @@ export function PlayersTable({ players, locale, local, onEdit, onDelete }: Props
       helper.accessor((p) => displayName(p), {
         id: "name",
         header: t("players.columns.name"),
+        cell: (info) => <PlayerName player={info.row.original.details} />,
         sortFn: (a, b) => compareNames(a.original, b.original),
-      }),
-      helper.accessor((p) => p.details.title ?? "", {
-        id: "title",
-        header: t("players.columns.title"),
       }),
       numeric("fideId", t("players.columns.fideId"), (p) => p.details.fideId),
       numeric("standard", t("players.columns.standard"), (p) => p.details.ratings.standard),

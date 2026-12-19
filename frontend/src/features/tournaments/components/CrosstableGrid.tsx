@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/PlayerName";
 import type {
   Crosstable_Serialize as Crosstable,
   TournamentPlayer_Serialize as TournamentPlayer,
   TournamentPlayerId,
 } from "@/lib/bindings";
-import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { cellSlots, crossSymbol, formatTiebreak, tiebreakKey, unpairedNote } from "../standings";
 
@@ -63,7 +63,7 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle, labels }: 
                 </td>
                 <td className={cn(cellBase, "whitespace-nowrap text-left")}>
                   <span className="mr-1.5 text-muted-foreground">{labels?.[r] ?? r + 1}.</span>
-                  {p && displayName(p)}
+                  {p && <PlayerName player={p} />}
                   {(row.byes.length > 0 || row.absences.length > 0) && (
                     <span className="ml-2 text-muted-foreground text-xs">
                       {unpairedNote(t, "standings", row.byes, row.absences)}
