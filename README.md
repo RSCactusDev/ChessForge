@@ -12,11 +12,16 @@
 <p align="center">
   <a href="https://github.com/RSCactusDev/ChessForge/releases/latest"><b>Download</b></a> ·
   <a href="#features">Features</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
   <a href="#building-from-source">Build from source</a> ·
   <a href="LICENSE">MIT licence</a>
 </p>
 
 ---
+
+> **Tested at a live event:** a real club round-robin tournament was run start to
+> finish with ChessForge, including pairing, results, standings, crosstable and
+> printed reports.
 
 ## Download
 
@@ -46,12 +51,26 @@ appears once.
   [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings), following
   FIDE C.04.3 (2025 rules). Includes requested ½-point byes and announced
   absences, and a round 1 color drawn by lot or chosen by you.
+- **Chess, checkers, or both:** choose *Chess* or *Checkers* when creating a
+  tournament. Checkers tournaments have their own local checkers rating, and
+  FIDE-only parts (FIDE rating changes, TRF export, titles) are hidden. In a
+  **chess + checkers** tournament each round, or any single board, can be played as
+  chess or checkers: chess games count for the local chess rating, checkers games
+  for the local checkers rating, and checkers games are marked "š".
+- **Groups:** one tournament can have several groups (for example *Adults* and
+  *Children*) shown as tabs under one name. Split a tournament into groups, join
+  existing tournaments into one, add, rename, reorder, take out or delete groups.
+  Each group keeps its own players, rounds and standings.
 - **Players:** keep a club player list, or search the official **FIDE rating
   list** (import the monthly TXT zip from ratings.fide.com) and update ratings
   from it.
 - **Rounds:** reorder boards and swap colors before publishing. Enter results with
   a click or a key (`1`, `=`, `0`, `+`, `-`). Closed rounds are locked; changes
   are made as corrections with a reason.
+- **Fix player details at any time:** a typo in a name, city or club can be
+  corrected from the tournament page with the pencil button, even after the
+  tournament has started. Scores, results, start numbers and standings stay exactly
+  as they were.
 - **Withdrawals:** remaining games forfeited, or annulled in round-robin.
 
 ### Standings
@@ -70,7 +89,7 @@ Combine several tournaments (stages) into one overall standings table:
 Ties are broken by the best single stage, then the lowest sum of places.
 
 ### Local club ratings
-The club's own Elo ratings, one each for standard, rapid and blitz. They are
+The club's own Elo ratings, one each for standard, rapid, blitz and checkers. They are
 recalculated from every finished tournament marked **Rated locally**, with each
 player's history and performance rating.
 
