@@ -13,16 +13,16 @@ and puts the files on a **draft** release. Nothing is public until you publish i
 3. Tag and push the tag:
 
    ```bash
-   git tag v2.0.0
-   git push origin v2.0.0
+   git tag v2.0.1
+   git push origin v2.0.1
    ```
 
 4. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
-5. On GitHub → Releases, open the draft **ChessForge v2.0.0**, check the files,
+5. On GitHub → Releases, open the draft **ChessForge v2.0.1**, check the files,
    edit the notes, and click **Publish release**.
 
 If a build fails, fix it, delete the draft release and the tag
-(`git push --delete origin v2.0.0`, `git tag -d v2.0.0`), and tag again.
+(`git push --delete origin v2.0.1`, `git tag -d v2.0.1`), and tag again.
 
 ## What the release contains
 
