@@ -6,6 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { SyncNamesDialog } from "@/components/SyncNamesDialog";
 import { Button } from "@/components/ui/button";
 import { localRatingShown } from "@/features/local-ratings/lib";
+import { PlayerFormDialog } from "@/features/players/components/PlayerFormDialog";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
@@ -66,6 +67,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
   const [syncOpen, setSyncOpen] = useState(false);
+  // The player being edited from this tournament (in the shared player list).
+  const [editingPlayer, setEditingPlayer] = useState<number | null>(null);
+  const editedPlayer = players.data?.find((p) => p.id === editingPlayer) ?? null;
   const [groupsOpen, setGroupsOpen] = useState(false);
   const event = useTournamentEvent(tournament.id).data ?? null;
   // Drafts follow the player list from now on; older differences show here too.
@@ -201,6 +205,8 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
             removing={remove.isPending}
             withdrawals={draft ? undefined : tournament.withdrawals}
             onWithdraw={tournament.status === "started" ? setWithdrawing : undefined}
+            onEdit={(p) => setEditingPlayer(p.playerId)}
+            canEdit={(p) => players.data?.some((pl) => pl.id === p.playerId) ?? false}
           />
         )}
       </section>
@@ -245,6 +251,13 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           current={tournament.id}
         />
       )}
+      <PlayerFormDialog
+        open={editedPlayer !== null}
+        player={editedPlayer}
+        onOpenChange={(open) => {
+          if (!open) setEditingPlayer(null);
+        }}
+      />
       <SyncNamesDialog
         open={syncOpen}
         onOpenChange={setSyncOpen}

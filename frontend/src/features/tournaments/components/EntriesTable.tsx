@@ -1,4 +1,4 @@
-import { LogOut, X } from "lucide-react";
+import { LogOut, Pencil, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +27,9 @@ type Props = {
   /** After the start: withdrawals so far, and the action to record one. */
   withdrawals?: Withdrawal[];
   onWithdraw?: (player: TournamentPlayer) => void;
+  /** Edits the player in the player list (shown where `canEdit` allows: they still exist). */
+  onEdit?: (player: TournamentPlayer) => void;
+  canEdit?: (player: TournamentPlayer) => boolean;
 };
 
 /** Entered players, by start number once assigned, otherwise by name. */
@@ -37,10 +40,12 @@ export function EntriesTable({
   removing = false,
   withdrawals,
   onWithdraw,
+  onEdit,
+  canEdit = () => true,
 }: Props) {
   const { t } = useTranslation();
   const withdrawn = new Map(withdrawals?.map((w) => [w.player, w.treatment]));
-  const actions = onRemove !== undefined || onWithdraw !== undefined;
+  const actions = onRemove !== undefined || onWithdraw !== undefined || onEdit !== undefined;
   return (
     <Table>
       <TableHeader>
@@ -77,34 +82,46 @@ export function EntriesTable({
                   t("rounds.withdraw.withdrawnForfeit")}
               </TableCell>
             )}
-            {onWithdraw && (
+            {actions && (
               <TableCell className="text-right">
-                {!withdrawn.has(p.id) && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label={t("rounds.withdraw.action", { name: displayName(p) })}
-                    title={t("rounds.withdraw.action", { name: displayName(p) })}
-                    onClick={() => onWithdraw(p)}
-                  >
-                    <LogOut />
-                  </Button>
-                )}
-              </TableCell>
-            )}
-            {onRemove && (
-              <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  disabled={removing}
-                  aria-label={t("tournaments.entries.remove", { name: displayName(p) })}
-                  onClick={() => onRemove(p.id)}
-                >
-                  <X />
-                </Button>
+                <div className="flex justify-end gap-1">
+                  {onEdit && canEdit(p) && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      aria-label={t("tournaments.entries.edit", { name: displayName(p) })}
+                      title={t("tournaments.entries.edit", { name: displayName(p) })}
+                      onClick={() => onEdit(p)}
+                    >
+                      <Pencil />
+                    </Button>
+                  )}
+                  {onWithdraw && !withdrawn.has(p.id) && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      aria-label={t("rounds.withdraw.action", { name: displayName(p) })}
+                      title={t("rounds.withdraw.action", { name: displayName(p) })}
+                      onClick={() => onWithdraw(p)}
+                    >
+                      <LogOut />
+                    </Button>
+                  )}
+                  {onRemove && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      disabled={removing}
+                      aria-label={t("tournaments.entries.remove", { name: displayName(p) })}
+                      onClick={() => onRemove(p.id)}
+                    >
+                      <X />
+                    </Button>
+                  )}
+                </div>
               </TableCell>
             )}
           </TableRow>

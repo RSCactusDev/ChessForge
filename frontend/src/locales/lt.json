@@ -353,7 +353,8 @@
         "club": "Klubas",
         "actions": "Veiksmai",
         "status": "Būsena"
-      }
+      },
+      "edit": "Redaguoti žaidėją {{name}}"
     },
     "picker": {
       "title": "Pridėti žaidėjų",

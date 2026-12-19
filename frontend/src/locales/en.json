@@ -331,7 +331,8 @@
         "club": "Club",
         "actions": "Actions",
         "status": "Status"
-      }
+      },
+      "edit": "Edit {{name}}"
     },
     "picker": {
       "title": "Add players",
