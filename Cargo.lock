@@ -515,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-desktop"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "chessforge-domain",
  "chessforge-pairing",
@@ -537,7 +537,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-domain"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "proptest",
  "serde",
@@ -548,7 +548,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-pairing"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "chessforge-domain",
  "insta",
@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-reports"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "chessforge-domain",
  "insta",
@@ -568,7 +568,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-storage"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "chessforge-domain",
  "serde",
@@ -580,7 +580,7 @@ dependencies = [
 
 [[package]]
 name = "chessforge-trf"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "chessforge-domain",
  "insta",
