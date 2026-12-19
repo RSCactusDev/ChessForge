@@ -1,8 +1,9 @@
-import { Play, Plus, Settings, Trash2 } from "lucide-react";
+import { Play, Plus, RefreshCw, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
+import { SyncNamesDialog } from "@/components/SyncNamesDialog";
 import { Button } from "@/components/ui/button";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
@@ -26,6 +27,7 @@ import type {
   TournamentDetails_Serialize as Tournament,
   TournamentPlayer_Serialize as TournamentPlayer,
 } from "@/lib/bindings";
+import { useEntryNameDifferences } from "@/lib/entryNames";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 
@@ -57,6 +59,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const remove = useRemovePlayer(tournament.id);
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
+  const [syncOpen, setSyncOpen] = useState(false);
+  const names = useEntryNameDifferences(null, tournament.id, tournament.status !== "draft");
+  const nameDiffs = names.data ?? [];
   const [dialog, setDialog] = useState<
     "settings" | "add" | "start" | "delete" | "deleteStarted" | null
   >(null);
@@ -91,6 +96,12 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         </div>
         <div className="flex flex-wrap items-start gap-2">
           {!draft && <ExportTrfButton id={tournament.id} name={settings.name} />}
+          {nameDiffs.length > 0 && (
+            <Button variant="outline" onClick={() => setSyncOpen(true)}>
+              <RefreshCw />
+              {t("syncNames.button", { count: nameDiffs.length })}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setDialog("settings")}>
             <Settings />
             {t("tournaments.page.settings")}
@@ -185,6 +196,12 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         swiss={tournament.settings.pairingSystem === "swissDutch"}
         player={withdrawing}
         onClose={() => setWithdrawing(null)}
+      />
+      <SyncNamesDialog
+        open={syncOpen}
+        onOpenChange={setSyncOpen}
+        differences={nameDiffs}
+        mode="tournament"
       />
       <TournamentSettingsDialog
         open={dialog === "settings"}

@@ -4,9 +4,9 @@
 //! rebuilt through the domain's own checks ([`Tournament::from_parts`]).
 
 use chessforge_domain::{
-    FideId, PlayerId, Rating, Ratings, Seeding, SettingsInput, StartNumber, SwissSettings,
-    Tournament, TournamentId, TournamentParts, TournamentPlayer, TournamentPlayerId,
-    TournamentSettings, TournamentSummary,
+    EntryNameDifference, EntryRef, FideId, Player, PlayerId, Rating, Ratings, Seeding,
+    SettingsInput, StartNumber, SwissSettings, Tournament, TournamentId, TournamentParts,
+    TournamentPlayer, TournamentPlayerId, TournamentSettings, TournamentSummary,
 };
 use sqlx::SqliteConnection;
 
@@ -350,7 +350,17 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
                  rapid_rating, blitz_rating, title, club, birth_year, sex, start_number, k_factor)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
             ON CONFLICT (id) DO UPDATE
-                SET start_number = excluded.start_number,
+                SET surname = excluded.surname,
+                    first_name = excluded.first_name,
+                    fide_id = excluded.fide_id,
+                    standard_rating = excluded.standard_rating,
+                    rapid_rating = excluded.rapid_rating,
+                    blitz_rating = excluded.blitz_rating,
+                    title = excluded.title,
+                    club = excluded.club,
+                    birth_year = excluded.birth_year,
+                    sex = excluded.sex,
+                    start_number = excluded.start_number,
                     k_factor = excluded.k_factor
             "#,
             p.id.0,
@@ -380,7 +390,110 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
     rounds::save(conn, t).await
 }
 
+/// Before the start a tournament follows the player list: copies `player` into
+/// every draft tournament they're in (run inside the player's update transaction).
+pub(crate) async fn refresh_drafts(
+    conn: &mut SqliteConnection,
+    player: &Player,
+) -> Result<(), StorageError> {
+    let ids = sqlx::query_scalar!(
+        r#"
+        SELECT DISTINCT tp.tournament_id AS "id!: i64"
+        FROM tournament_players tp JOIN tournaments t ON t.id = tp.tournament_id
+        WHERE tp.player_id = ? AND t.status = 'draft'
+        "#,
+        player.id.0
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    for id in ids {
+        let mut t = load(conn, TournamentId(id)).await?;
+        t.refresh_entry(player)
+            .map_err(|_| StorageError::InvalidTournament { id })?;
+        save(conn, &t).await?;
+    }
+    Ok(())
+}
+
 impl Storage {
+    /// Players whose name in a tournament differs from the player list, optionally
+    /// only for one player or one tournament. Newest tournaments first.
+    pub async fn entry_name_differences(
+        &self,
+        player: Option<PlayerId>,
+        tournament: Option<TournamentId>,
+    ) -> Result<Vec<EntryNameDifference>, StorageError> {
+        let (player, tournament) = (player.map(|p| p.0), tournament.map(|t| t.0));
+        let rows = sqlx::query!(
+            r#"
+            SELECT t.id AS "tournament!: i64", t.name AS tournament_name, t.status,
+                   tp.player_id AS "player!: i64",
+                   tp.surname AS entry_surname, tp.first_name AS entry_first_name,
+                   p.surname, p.first_name
+            FROM tournament_players tp
+            JOIN tournaments t ON t.id = tp.tournament_id
+            JOIN players p ON p.id = tp.player_id
+            WHERE (?1 IS NULL OR tp.player_id = ?1)
+              AND (?2 IS NULL OR tp.tournament_id = ?2)
+              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name)
+            ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name
+            "#,
+            player,
+            tournament
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        rows.into_iter()
+            .map(|r| {
+                Ok(EntryNameDifference {
+                    tournament: TournamentId(r.tournament),
+                    tournament_name: r.tournament_name,
+                    status: status_from_code(&r.status)
+                        .ok_or(StorageError::InvalidTournament { id: r.tournament })?,
+                    player: PlayerId(r.player),
+                    entry_surname: r.entry_surname,
+                    entry_first_name: r.entry_first_name,
+                    surname: r.surname,
+                    first_name: r.first_name,
+                })
+            })
+            .collect()
+    }
+
+    /// Takes the player list's current name into each given tournament entry (in
+    /// any status; only the name changes), all in one transaction. Returns how many
+    /// entries were updated.
+    pub async fn sync_entry_names(&self, entries: &[EntryRef]) -> Result<u32, StorageError> {
+        let mut by_tournament: std::collections::BTreeMap<i64, Vec<PlayerId>> =
+            std::collections::BTreeMap::new();
+        for e in entries {
+            by_tournament
+                .entry(e.tournament.0)
+                .or_default()
+                .push(e.player);
+        }
+        let mut tx = self.pool.begin().await?;
+        let mut count = 0;
+        for (id, players) in by_tournament {
+            let mut t = load(&mut tx, TournamentId(id)).await?;
+            for player in players {
+                let name = sqlx::query!(
+                    "SELECT surname, first_name FROM players WHERE id = ?",
+                    player.0
+                )
+                .fetch_optional(&mut *tx)
+                .await?
+                .ok_or(StorageError::PlayerNotFound)?;
+                t.rename_entry(player, &name.surname, &name.first_name)
+                    .map_err(|_| StorageError::PlayerNotFound)?;
+                count += 1;
+            }
+            save(&mut tx, &t).await?;
+        }
+        tx.commit().await?;
+        Ok(count)
+    }
+
     /// All tournaments, newest first (by start date, then by creation).
     pub async fn tournament_summaries(&self) -> Result<Vec<TournamentSummary>, StorageError> {
         let rows = sqlx::query!(
@@ -817,22 +930,105 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn snapshots_ignore_later_player_edits() {
+    async fn drafts_follow_player_edits_and_started_tournaments_sync_names_on_request() {
         let storage = Storage::in_memory().await.unwrap();
-        let t = storage.create_tournament(&settings("A")).await.unwrap();
-        let players = players(&storage, 2).await;
-        add_all(&storage, t.id(), &players).await;
-        let renamed = PlayerDetails::new(PlayerInput {
-            surname: "Pervardytas".into(),
-            first_name: "X".into(),
+        let players = players(&storage, 3).await;
+        let draft = storage
+            .create_tournament(&settings("Juodraštis"))
+            .await
+            .unwrap();
+        add_all(&storage, draft.id(), &players).await;
+        let started = storage
+            .create_tournament(&settings("Vyksta"))
+            .await
+            .unwrap();
+        add_all(&storage, started.id(), &players).await;
+        storage
+            .update_tournament(started.id(), |t, _| {
+                t.assign_start_numbers(SeedingRequest::ByRating)?;
+                Ok::<_, TournamentChangeError>(t.start()?)
+            })
+            .await
+            .unwrap();
+        let entry = |t: &Tournament| {
+            t.players()
+                .iter()
+                .find(|e| e.player_id == players[0].id)
+                .unwrap()
+                .clone()
+        };
+        let started_before = entry(&storage.tournament(started.id()).await.unwrap());
+
+        // A typo fixed in the player list, with a new rating.
+        let fixed = PlayerDetails::new(PlayerInput {
+            surname: "Ona".into(),
+            first_name: "Klauda".into(),
+            fide_id: Some(1),
+            rapid_rating: Some(1999),
             ..Default::default()
         })
         .unwrap();
-        storage
-            .update_player(players[0].id, &renamed)
+        storage.update_player(players[0].id, &fixed).await.unwrap();
+
+        // The draft follows: name and rating.
+        let d = entry(&storage.tournament(draft.id()).await.unwrap());
+        assert_eq!(
+            (d.surname.as_str(), d.first_name.as_str()),
+            ("Ona", "Klauda")
+        );
+        assert_eq!(d.ratings.rapid.map(Rating::get), Some(1999));
+        // The started tournament keeps its copy...
+        assert_eq!(
+            entry(&storage.tournament(started.id()).await.unwrap()),
+            started_before
+        );
+
+        // ...and lists the difference, only there.
+        let diffs = storage.entry_name_differences(None, None).await.unwrap();
+        assert_eq!(diffs.len(), 1);
+        assert_eq!(diffs[0].tournament, started.id());
+        assert_eq!(diffs[0].tournament_name, "Vyksta");
+        assert_eq!(diffs[0].status, TournamentStatus::Started);
+        assert_eq!(diffs[0].entry_surname, "Žaidėjas 1");
+        assert_eq!(diffs[0].surname, "Ona");
+        assert_eq!(
+            storage
+                .entry_name_differences(Some(players[1].id), None)
+                .await
+                .unwrap(),
+            vec![]
+        );
+        assert_eq!(
+            storage
+                .entry_name_differences(None, Some(draft.id()))
+                .await
+                .unwrap(),
+            vec![]
+        );
+
+        // Syncing takes the name only: rating and start number stay.
+        let synced = storage
+            .sync_entry_names(&[EntryRef {
+                tournament: started.id(),
+                player: players[0].id,
+            }])
             .await
             .unwrap();
-        let read = storage.tournament(t.id()).await.unwrap();
-        assert_eq!(read.players()[0].surname, "Žaidėjas 1");
+        assert_eq!(synced, 1);
+        let s = entry(&storage.tournament(started.id()).await.unwrap());
+        assert_eq!(
+            (s.surname.as_str(), s.first_name.as_str()),
+            ("Ona", "Klauda")
+        );
+        assert_eq!(s.ratings, started_before.ratings);
+        assert_eq!(s.start_number, started_before.start_number);
+        assert_eq!(
+            storage.tournament(started.id()).await.unwrap().status(),
+            TournamentStatus::Started
+        );
+        assert_eq!(
+            storage.entry_name_differences(None, None).await.unwrap(),
+            vec![]
+        );
     }
 }

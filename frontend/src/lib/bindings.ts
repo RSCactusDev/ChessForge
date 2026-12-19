@@ -19,8 +19,19 @@ export const commands = {
 	listPlayers: (options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize[]>("list_players", undefined, options),
 	/** Adds a player after checking the details. */
 	createPlayer: (input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("create_player", { input }, options),
-	/** Replaces a player's details after checking them. */
+	/** Replaces a player's details after checking them (draft tournaments follow). */
 	updatePlayer: (id: PlayerId, input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("update_player", { id, input }, options),
+	/**
+	 * Players whose name in a tournament differs from the player list (draft
+	 * tournaments follow the list, so these are started or finished ones), optionally
+	 * only for one player or one tournament.
+	 */
+	entryNameDifferences: (player: PlayerId | null, tournament: TournamentId | null, options?: InvokeOptions) => __TAURI_INVOKE<EntryNameDifference[]>("entry_name_differences", { player, tournament }, options),
+	/**
+	 * Takes the player list's name into the given tournament entries (name only).
+	 * Returns how many were updated.
+	 */
+	syncEntryNames: (entries: EntryRef[], options?: InvokeOptions) => __TAURI_INVOKE<number>("sync_entry_names", { entries }, options),
 	/** Deletes a player (refused while the player is in a tournament). */
 	deletePlayer: (id: PlayerId, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_player", { id }, options),
 	/** The imported FIDE list, if any. */
@@ -511,6 +522,29 @@ export type DoubleRoundRobinOrder =
  *  Candidates), but some players get three same colors in a row.
  */
 "plainBerger";
+
+/**
+ *  A player whose name in a tournament differs from the shared player list (e.g.
+ *  the list was corrected after the tournament started), for "Sync names".
+ */
+export type EntryNameDifference = {
+	tournament: TournamentId,
+	tournamentName: string,
+	status: TournamentStatus,
+	player: PlayerId,
+	/**  The name as entered in the tournament. */
+	entrySurname: string,
+	entryFirstName: string,
+	/**  The name in the player list now. */
+	surname: string,
+	firstName: string,
+};
+
+/**  One player in one tournament, to take the player list's name into. */
+export type EntryRef = {
+	tournament: TournamentId,
+	player: PlayerId,
+};
 
 /**
  *  Error codes sent to the frontend. Never user-facing text: the frontend translates

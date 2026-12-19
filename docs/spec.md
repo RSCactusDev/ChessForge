@@ -42,8 +42,14 @@ Players are stored once and selected when building a tournament's player list.
 | Sex | no | M / F. Used for K-factor rules only in v1 (no category prizes yet). |
 
 **Tournament snapshot:** when a player is added to a tournament, the tournament stores a copy of
-their rating (for the tournament's time control), title and club at that moment. Later edits to the
-shared player don't change an existing tournament.
+their rating (for the tournament's time control), title and club at that moment.
+**Edits afterwards (decided 2026-12-19):** while the tournament is a **draft**, it follows the player
+list: editing a player refreshes their copy in every draft tournament (name, FIDE ID, ratings, title,
+club, birth year, sex; start number and K-factor stay), in the same transaction. Once **started or
+finished**, the copy is kept, except that a name correction can be taken in on request: after a
+rename the app asks which of those tournaments should take the new name, and a tournament whose
+names differ from the list shows a "Sync names" button. Only the surname and first name change;
+ratings, start numbers and results stay as they were.
 
 **FIDE rating list (decided 2026-12-12):** the arbiter downloads FIDE's monthly list (the TXT zip
 from ratings.fide.com/download) and imports it on the Players page; all federations are kept, in
@@ -55,7 +61,7 @@ the player list can't be picked again. Editing the shared player afterwards work
 **Update ratings from the FIDE list:** players with a FIDE ID are matched to the imported list; a
 dialog shows every rating that would change (a rating missing from the list becomes unrated) and
 updates the ticked players in one transaction. Players whose FIDE ID isn't in the list are listed
-and left alone. Tournament snapshots don't change.
+and left alone. Snapshots in started and finished tournaments don't change (drafts follow, as above).
 
 ## 4. Tournaments
 

@@ -70,6 +70,6 @@ pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
 pub use theme::{Theme, UnknownTheme};
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{
-    Tournament, TournamentError, TournamentId, TournamentParts, TournamentPlayer,
-    TournamentPlayerId, TournamentStatus, TournamentSummary,
+    EntryNameDifference, EntryRef, Tournament, TournamentError, TournamentId, TournamentParts,
+    TournamentPlayer, TournamentPlayerId, TournamentStatus, TournamentSummary,
 };

@@ -29,6 +29,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         players::list_players,
         players::create_player,
         players::update_player,
+        players::entry_name_differences,
+        players::sync_entry_names,
         players::delete_player,
         fide_list::get_fide_list_info,
         fide_list::search_fide_list,

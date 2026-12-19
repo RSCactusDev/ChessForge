@@ -19,7 +19,8 @@ export function useSavePlayer() {
   return useMutation({
     mutationFn: ({ id, input }: { id: PlayerId | null; input: PlayerInput }) =>
       id === null ? commands.createPlayer(input) : commands.updatePlayer(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: playersKey }),
+    // Draft tournaments follow the player list, so their entries change too.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

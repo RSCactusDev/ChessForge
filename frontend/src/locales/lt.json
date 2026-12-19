@@ -845,5 +845,29 @@
     "changeColumn": "±Vietinis",
     "showInStandings": "Rodyti vietinį reitingą",
     "standingsHint": "Vietinis: klubo vietinis reitingas po šio turnyro; ±Vietinis: jo pokytis."
+  },
+  "syncNames": {
+    "button": "Sinchronizuoti vardus ({{count}})",
+    "playerTitle_one": "Ištaisyti vardą ir {{count}} turnyre?",
+    "playerTitle_few": "Ištaisyti vardą ir {{count}} turnyruose?",
+    "playerTitle_many": "Ištaisyti vardą ir {{count}} turnyro?",
+    "playerTitle_other": "Ištaisyti vardą ir {{count}} turnyrų?",
+    "playerDescription": "{{name}} dalyvauja pradėtuose ar baigtuose turnyruose su senu vardu. Pažymėkite, kuriuose ištaisyti.",
+    "tournamentTitle": "Sinchronizuoti vardus su žaidėjų sąrašu",
+    "tournamentDescription": "Šie vardai šiame turnyre skiriasi nuo žaidėjų sąrašo. Pažymėkite, kuriuos ištaisyti.",
+    "onlyName": "Keičiamas tik vardas: reitingai, starto numeriai ir rezultatai lieka tokie patys.",
+    "columns": {
+      "tournament": "Turnyras",
+      "inTournament": "Turnyre",
+      "inList": "Žaidėjų sąraše"
+    },
+    "correct": "Ištaisyti",
+    "selectTournament": "Ištaisyti vardą turnyre „{{tournament}}“",
+    "selectPlayer": "Ištaisyti vardą į {{name}}",
+    "no": "Ne",
+    "yes_one": "Taip, ištaisyti {{count}}",
+    "yes_few": "Taip, ištaisyti {{count}}",
+    "yes_many": "Taip, ištaisyti {{count}}",
+    "yes_other": "Taip, ištaisyti {{count}}"
   }
 }

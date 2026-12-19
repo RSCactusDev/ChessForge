@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT DISTINCT tp.tournament_id AS \"id!: i64\"\n        FROM tournament_players tp JOIN tournaments t ON t.id = tp.tournament_id\n        WHERE tp.player_id = ? AND t.status = 'draft'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "tournament_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ed8eb8d2ea764b2072403074bdba3dc50ef8290f0a0e4e5e662bd638816962f1"
+}

@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            SELECT t.id AS \"tournament!: i64\", t.name AS tournament_name, t.status,\n                   tp.player_id AS \"player!: i64\",\n                   tp.surname AS entry_surname, tp.first_name AS entry_first_name,\n                   p.surname, p.first_name\n            FROM tournament_players tp\n            JOIN tournaments t ON t.id = tp.tournament_id\n            JOIN players p ON p.id = tp.player_id\n            WHERE (?1 IS NULL OR tp.player_id = ?1)\n              AND (?2 IS NULL OR tp.tournament_id = ?2)\n              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name)\n            ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "tournament!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "tournament_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "player!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "name": "entry_surname",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "entry_first_name",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "first_name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "first_name",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "first_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7458bdb550d2c3e08f92e41a7edeee34bc66bf7c2778379678e158190bce117a"
+}

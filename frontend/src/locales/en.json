@@ -813,5 +813,25 @@
     "changeColumn": "±Local",
     "showInStandings": "Show local rating",
     "standingsHint": "Local: the club's local rating after this tournament; ±Local: its change."
+  },
+  "syncNames": {
+    "button": "Sync names ({{count}})",
+    "playerTitle_one": "Also correct the name in {{count}} tournament?",
+    "playerTitle_other": "Also correct the name in {{count}} tournaments?",
+    "playerDescription": "{{name}} is in started or finished tournaments under the old name. Tick the ones to correct.",
+    "tournamentTitle": "Sync names with the player list",
+    "tournamentDescription": "These names in this tournament differ from the player list. Tick the ones to correct.",
+    "onlyName": "Only the name changes: ratings, start numbers and results stay as they were.",
+    "columns": {
+      "tournament": "Tournament",
+      "inTournament": "In the tournament",
+      "inList": "In the player list"
+    },
+    "correct": "Correct",
+    "selectTournament": "Correct the name in {{tournament}}",
+    "selectPlayer": "Correct the name to {{name}}",
+    "no": "No",
+    "yes_one": "Yes, correct {{count}}",
+    "yes_other": "Yes, correct {{count}}"
   }
 }

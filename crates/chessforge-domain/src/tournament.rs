@@ -120,6 +120,33 @@ pub struct TournamentSummary {
     pub player_count: u16,
 }
 
+/// A player whose name in a tournament differs from the shared player list (e.g.
+/// the list was corrected after the tournament started), for "Sync names".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct EntryNameDifference {
+    pub tournament: TournamentId,
+    pub tournament_name: String,
+    pub status: TournamentStatus,
+    pub player: PlayerId,
+    /// The name as entered in the tournament.
+    pub entry_surname: String,
+    pub entry_first_name: String,
+    /// The name in the player list now.
+    pub surname: String,
+    pub first_name: String,
+}
+
+/// One player in one tournament, to take the player list's name into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct EntryRef {
+    pub tournament: TournamentId,
+    pub player: PlayerId,
+}
+
 /// Everything storage keeps about a tournament, for [`Tournament::from_parts`].
 #[derive(Debug, Clone)]
 pub struct TournamentParts {
@@ -351,6 +378,42 @@ impl Tournament {
         Ok(&self.players[self.players.len() - 1])
     }
 
+    /// Copies `player`'s current details (name, ratings, title, club, birth year,
+    /// sex, FIDE ID) into their entry: before the start, a tournament follows the
+    /// player list. Start number and K-factor stay. Draft only; returns whether the
+    /// player is in this tournament.
+    pub fn refresh_entry(&mut self, player: &Player) -> Result<bool, TournamentError> {
+        self.check_draft()?;
+        let Some(entry) = self.players.iter_mut().find(|e| e.player_id == player.id) else {
+            return Ok(false);
+        };
+        let fresh = TournamentPlayer::snapshot(entry.id, player);
+        *entry = TournamentPlayer {
+            start_number: entry.start_number,
+            k_factor: entry.k_factor,
+            ..fresh
+        };
+        Ok(true)
+    }
+
+    /// Takes a corrected name into a player's entry, in any status: only the name
+    /// changes (ratings, start number and results stay as they were).
+    pub fn rename_entry(
+        &mut self,
+        player: PlayerId,
+        surname: &str,
+        first_name: &str,
+    ) -> Result<(), TournamentError> {
+        let entry = self
+            .players
+            .iter_mut()
+            .find(|e| e.player_id == player)
+            .ok_or(TournamentError::PlayerNotInTournament)?;
+        surname.clone_into(&mut entry.surname);
+        first_name.clone_into(&mut entry.first_name);
+        Ok(())
+    }
+
     /// Removes a player (Draft only).
     pub fn remove_player(&mut self, id: TournamentPlayerId) -> Result<(), TournamentError> {
         self.check_draft()?;
@@ -540,6 +603,78 @@ mod tests {
             Some(Seeding::Manual),
         ))
         .unwrap()
+    }
+
+    fn renamed(id: i64, surname: &str, rating: u16) -> Player {
+        Player {
+            id: PlayerId(id),
+            details: PlayerDetails::new(PlayerInput {
+                surname: surname.into(),
+                first_name: "Klauda".into(),
+                standard_rating: Some(rating),
+                title: Some(crate::Title::CM),
+                ..Default::default()
+            })
+            .unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_draft_follows_the_player_list() {
+        let mut t = draft_with(&[(1, "Onaa", 1500), (2, "Petraitis", 1600)]);
+        t.assign_start_numbers(SeedingRequest::ByRating).unwrap();
+        let before = t.players()[0].clone();
+
+        assert_eq!(t.refresh_entry(&renamed(1, "Ona", 1520)), Ok(true));
+        let after = t
+            .players()
+            .iter()
+            .find(|e| e.player_id == PlayerId(1))
+            .unwrap();
+        assert_eq!(after.surname, "Ona");
+        assert_eq!(after.first_name, "Klauda");
+        assert_eq!(after.ratings.standard.map(Rating::get), Some(1520));
+        assert_eq!(after.title, Some(crate::Title::CM));
+        // The entry itself and its start number stay.
+        assert_eq!(after.id, TournamentPlayerId(10));
+        assert_eq!(
+            after.start_number,
+            t.players()
+                .iter()
+                .find(|e| e.id == before.id)
+                .unwrap()
+                .start_number
+        );
+        assert!(after.start_number.is_some());
+        // Someone not in the tournament: nothing to do.
+        assert_eq!(t.refresh_entry(&renamed(9, "Kitas", 1500)), Ok(false));
+    }
+
+    #[test]
+    fn a_started_tournament_only_takes_name_corrections() {
+        let mut t = started();
+        assert_eq!(
+            t.refresh_entry(&renamed(1, "Ona", 1520)),
+            Err(TournamentError::NotDraft)
+        );
+        assert_eq!(
+            t.rename_entry(PlayerId(1), "Ona", "Klauda"),
+            Err(TournamentError::PlayerNotInTournament)
+        );
+
+        let mut t = draft_with(&[(1, "Onaa", 1500), (2, "Petraitis", 1600)]);
+        t.rename_entry(PlayerId(1), "Ona", "Klauda").unwrap();
+        let e = t
+            .players()
+            .iter()
+            .find(|e| e.player_id == PlayerId(1))
+            .unwrap();
+        assert_eq!(
+            (e.surname.as_str(), e.first_name.as_str()),
+            ("Ona", "Klauda")
+        );
+        // Only the name: the rating is the one entered.
+        assert_eq!(e.ratings.standard.map(Rating::get), Some(1500));
     }
 
     #[test]

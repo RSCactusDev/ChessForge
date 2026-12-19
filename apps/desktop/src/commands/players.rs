@@ -1,4 +1,6 @@
-use chessforge_domain::{Player, PlayerDetails, PlayerId, PlayerInput};
+use chessforge_domain::{
+    EntryNameDifference, EntryRef, Player, PlayerDetails, PlayerId, PlayerInput, TournamentId,
+};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -20,7 +22,32 @@ pub async fn create_player(
     Ok(state.storage.create_player(&details).await?)
 }
 
-/// Replaces a player's details after checking them.
+/// Players whose name in a tournament differs from the player list (draft
+/// tournaments follow the list, so these are started or finished ones), optionally
+/// only for one player or one tournament.
+#[tauri::command]
+pub async fn entry_name_differences(
+    state: State<'_, AppState>,
+    player: Option<PlayerId>,
+    tournament: Option<TournamentId>,
+) -> Result<Vec<EntryNameDifference>, ErrorCode> {
+    Ok(state
+        .storage
+        .entry_name_differences(player, tournament)
+        .await?)
+}
+
+/// Takes the player list's name into the given tournament entries (name only).
+/// Returns how many were updated.
+#[tauri::command]
+pub async fn sync_entry_names(
+    state: State<'_, AppState>,
+    entries: Vec<EntryRef>,
+) -> Result<u32, ErrorCode> {
+    Ok(state.storage.sync_entry_names(&entries).await?)
+}
+
+/// Replaces a player's details after checking them (draft tournaments follow).
 #[tauri::command]
 pub async fn update_player(
     state: State<'_, AppState>,

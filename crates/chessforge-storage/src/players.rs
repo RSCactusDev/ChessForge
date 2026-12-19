@@ -173,14 +173,16 @@ impl Storage {
         })
     }
 
-    /// Replaces a player's details. Tournaments keep their own snapshot, so they
-    /// don't change.
+    /// Replaces a player's details. Draft tournaments follow (their entry is
+    /// refreshed in the same transaction); started and finished tournaments keep
+    /// their own copy (names can be synced with [`Storage::sync_entry_names`]).
     pub async fn update_player(
         &self,
         id: PlayerId,
         details: &PlayerDetails,
     ) -> Result<Player, StorageError> {
         let c = Columns::of(details);
+        let mut tx = self.pool.begin().await?;
         let updated = sqlx::query!(
             r#"
             UPDATE players
@@ -202,16 +204,19 @@ impl Storage {
             c.birth_year,
             c.sex,
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(write_error)?;
         if updated.rows_affected() == 0 {
             return Err(StorageError::PlayerNotFound);
         }
-        Ok(Player {
+        let player = Player {
             id,
             details: details.clone(),
-        })
+        };
+        crate::tournaments::refresh_drafts(&mut tx, &player).await?;
+        tx.commit().await?;
+        Ok(player)
     }
 
     /// Deletes a player. Refused while the player is in a tournament (once tournaments
