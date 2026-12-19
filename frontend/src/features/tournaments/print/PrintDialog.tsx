@@ -2,6 +2,7 @@ import { FileStack, Printer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { PRINT_TEMPLATES } from "@/components/print/template";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,8 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLanguage } from "@/features/settings/queries";
-import type { Language, TournamentId } from "@/lib/bindings";
+import { useLanguage, usePrintTemplate, useSetPrintTemplate } from "@/features/settings/queries";
+import type { Language, PrintTemplate, TournamentId } from "@/lib/bindings";
 import { LANGUAGES } from "@/lib/language";
 import { type PrintKind, type PrintOptions, printPath, REPORT_PARTS, type ReportPart } from "./lib";
 
@@ -21,7 +22,7 @@ type Props = {
   tournament: TournamentId;
   /** The printouts offered here, the first preselected. */
   kinds: readonly PrintKind[];
-  defaults: Omit<PrintOptions, "language" | "parts">;
+  defaults: Omit<PrintOptions, "language" | "parts" | "template">;
   /** Offer the local rating columns (final standings of a tournament rated locally). */
   localAvailable?: boolean;
   /** Show the button as "Report…" (for a dialog that starts on the report). */
@@ -65,6 +66,10 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
   const { data: appLanguage = "lt" } = useLanguage();
   const [kind, setKind] = useState<PrintKind>(kinds[0] ?? "pairings");
   const [language, setLanguage] = useState<Language>(appLanguage);
+  const { data: savedTemplate = "classical" } = usePrintTemplate();
+  const [chosenTemplate, setTemplate] = useState<PrintTemplate | null>(null);
+  const template = chosenTemplate ?? savedTemplate;
+  const saveTemplate = useSetPrintTemplate();
   const [results, setResults] = useState(defaults.results);
   const [ratingChange, setRatingChange] = useState(defaults.ratingChange);
   const [localRating, setLocalRating] = useState(defaults.localRating && !!localAvailable);
@@ -81,10 +86,13 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
+        // Remembered for the next printout.
+        if (template !== savedTemplate) saveTemplate.mutate(template);
         navigate(
           printPath(tournament, kind, {
             ...defaults,
             language,
+            template,
             results,
             ratingChange,
             localRating: localRating && !!localAvailable,
@@ -173,6 +181,27 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
           {t("print.byStartNumber")}
         </label>
       )}
+      <div className="grid gap-2">
+        <span className="font-medium text-sm">{t("print.template.label")}</span>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          aria-label={t("print.template.label")}
+          value={template}
+          onValueChange={(value) => {
+            const found = PRINT_TEMPLATES.find((x) => x === value);
+            if (found) setTemplate(found);
+          }}
+          className="w-fit"
+        >
+          {PRINT_TEMPLATES.map((x) => (
+            <ToggleGroupItem key={x} value={x} className="px-3">
+              {t(`print.template.${x}`)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <p className="text-muted-foreground text-xs">{t(`print.template.${template}Hint`)}</p>
+      </div>
       <div className="grid gap-2">
         <span className="font-medium text-sm">{t("print.language")}</span>
         <ToggleGroup

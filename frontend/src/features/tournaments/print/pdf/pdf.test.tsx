@@ -29,10 +29,18 @@ import { ColorsPage, ColorsPdf, PlayerListPage, PlayerListPdf, ReportPdf } from 
 
 const font = (file: string) =>
   resolve(process.cwd(), "node_modules/@expo-google-fonts/noto-sans", file);
-registerPdfFonts({
-  regular: font("400Regular/NotoSans_400Regular.ttf"),
-  bold: font("700Bold/NotoSans_700Bold.ttf"),
-});
+const nunito = (file: string) =>
+  resolve(process.cwd(), "node_modules/@expo-google-fonts/nunito", file);
+registerPdfFonts(
+  {
+    regular: font("400Regular/NotoSans_400Regular.ttf"),
+    bold: font("700Bold/NotoSans_700Bold.ttf"),
+  },
+  {
+    regular: nunito("400Regular/Nunito_400Regular.ttf"),
+    bold: nunito("700Bold/Nunito_700Bold.ttf"),
+  },
+);
 
 const lt = { t: i18n.getFixedT("lt"), locale: INTL_LOCALE.lt };
 const en = { t: i18n.getFixedT("en"), locale: INTL_LOCALE.en };
@@ -408,6 +416,27 @@ describe("PDF file names", () => {
       expect(pageOrientations.filter(Boolean)).toHaveLength(1);
       expect(pageOrientations.at(-2)).toBe(true);
       if (process.env.REPORT_PDF_OUT && p === lt) writeFileSync(process.env.REPORT_PDF_OUT, report);
+    }
+
+    // The same report in the modern and charming templates (medals, trophy, Nunito).
+    for (const template of ["modern", "charming"] as const) {
+      const p = { ...lt, template };
+      const report = await renderToBuffer(
+        <ReportPdf name={header.name} p={p}>
+          <PlayerListPage sheet={playerList} p={p} />
+          <AllPairingsPage sheets={allPairings} p={p} />
+          <StandingsPage sheet={standings} withRatingChange={false} p={p} />
+          <CrosstablePage sheet={wide} p={p} />
+          <ColorsPage sheet={colors} p={p} />
+        </ReportPdf>,
+      );
+      expect(report.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(orientations(report).filter(Boolean)).toHaveLength(1);
+      const text = report.toString("latin1");
+      if (template === "charming") expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+Nunito/);
+      else expect(text).not.toMatch(/Nunito/);
+      const dir = process.env.TEMPLATE_PDF_DIR;
+      if (dir) writeFileSync(`${dir}/${template}.pdf`, report);
     }
   });
 });

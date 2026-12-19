@@ -1,6 +1,6 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 import { PdfPageNumbers } from "@/components/print/pdf/PdfPageNumbers";
-import { s } from "@/components/print/pdf/styles";
+import { pdfStyles } from "@/components/print/pdf/styles";
 import type { PrintT } from "@/components/print/usePrintT";
 import type { LocalRating_Serialize as LocalRating, TimeControl } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
@@ -21,6 +21,7 @@ const W = { rank: 28, rating: 48, games: 40, start: 48, change: 84 };
 
 export function LocalRatingsPdf({ lines, timeControl, history, date, clubStart, p }: Props) {
   const { t, locale } = p;
+  const s = pdfStyles(p.template);
   const title = t("localRatings.print.title", {
     timeControl: t(`tournaments.timeControl.${timeControl}`),
   });

@@ -1,6 +1,6 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 import { PdfPageNumbers } from "@/components/print/pdf/PdfPageNumbers";
-import { s } from "@/components/print/pdf/styles";
+import { s as base, pdfStyles } from "@/components/print/pdf/styles";
 import type { PrintT } from "@/components/print/usePrintT";
 import type { MarathonSettings, MarathonStandings } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
@@ -11,13 +11,14 @@ import { marathonNeedsLandscape, stageColumnWidth, stageStatus } from "./lib";
 type Col = { width?: number; flex?: number; align?: "right" | "center" };
 const cell = (col: Col) => [
   col.flex ? { flex: col.flex } : { width: col.width },
-  col.align === "right" ? s.right : col.align === "center" ? s.center : {},
+  col.align === "right" ? base.right : col.align === "center" ? base.center : {},
 ];
 
 type Props = { settings: MarathonSettings; standings: MarathonStandings; p: PrintT };
 
 export function MarathonPdf({ settings, standings, p }: Props) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const stageWidth = stageColumnWidth(standings.stages.length);
   const stageLabel = (i: number) => t("marathons.standings.stageShort", { number: i + 1 });
   const cols: [string, Col][] = [

@@ -774,7 +774,16 @@
     },
     "reportButton": "Ataskaita…",
     "reportParts": "Įtraukti:",
-    "reportWideHint": "Kai kurie puslapiai platūs. Išsaugokite PDF, kad jie būtų gulsti; spausdinant kai kuriose sistemose jie gali likti statūs."
+    "reportWideHint": "Kai kurie puslapiai platūs. Išsaugokite PDF, kad jie būtų gulsti; spausdinant kai kuriose sistemose jie gali likti statūs.",
+    "template": {
+      "label": "Šablonas",
+      "classical": "Klasikinis",
+      "modern": "Modernus",
+      "charming": "Žaismingas",
+      "classicalHint": "Juoda ant balto, paprastos lentelės.",
+      "modernHint": "Mėlyni akcentai ir tamsi lentelės antraštė; gerai atrodo ir nespalvotai.",
+      "charmingHint": "Apvalus šriftas, pasteliniai rėmeliai, taurė, žvaigždutės ir medaliai – vaikų turnyrams."
+    }
   },
   "about": {
     "open": "Apie ChessForge",

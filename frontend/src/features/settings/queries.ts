@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { commands, type Language, type Theme } from "@/lib/bindings";
+import { commands, type Language, type PrintTemplate, type Theme } from "@/lib/bindings";
 import { INTL_LOCALE, pickInitialLanguage } from "@/lib/language";
 import { applyTheme } from "@/lib/theme";
 
@@ -94,5 +94,27 @@ export function useSetShowMedals() {
       return show;
     },
     onSuccess: (show) => queryClient.setQueryData(showMedalsKey, show),
+  });
+}
+
+const printTemplateKey = ["settings", "printTemplate"] as const;
+
+/** The printout template last chosen (classical until one is). */
+export function usePrintTemplate() {
+  return useQuery({
+    queryKey: printTemplateKey,
+    queryFn: () => commands.getPrintTemplate(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSetPrintTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (template: PrintTemplate) => {
+      await commands.setPrintTemplate(template);
+      return template;
+    },
+    onSuccess: (template) => queryClient.setQueryData(printTemplateKey, template),
   });
 }

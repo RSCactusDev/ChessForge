@@ -43,7 +43,7 @@ export function PrintPage() {
   const id = Number(params.id);
   const kind = PRINT_KINDS.find((k) => k === params.kind) ?? "pairings";
   const options = parsePrintOptions(search, appLanguage);
-  const p = usePrintT(options.language);
+  const p = usePrintT(options.language, options.template);
   return <PrintView id={id} kind={kind} options={options} p={p} />;
 }
 

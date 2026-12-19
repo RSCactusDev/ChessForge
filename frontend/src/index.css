@@ -135,3 +135,57 @@
 .print-page-break {
   break-after: page;
 }
+
+/* Print templates (the PDF mirrors these in components/print/pdf/styles.ts). Classical is
+   the plain black-on-white above. Colours stay readable when printed in grey. */
+.print-sheet[data-template="modern"],
+.print-sheet[data-template="charming"] {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print-sheet[data-template="modern"] header {
+  border: 0;
+  border-left: 5px solid #1d4ed8;
+  border-radius: 4px;
+  background: #eef2ff;
+  padding: 8px 12px;
+}
+.print-sheet[data-template="modern"] header h1 {
+  color: #1e3a8a;
+}
+.print-sheet[data-template="modern"] thead th {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #fff;
+}
+.print-sheet[data-template="modern"] tbody td {
+  border-bottom-color: #cbd5e1;
+}
+
+.print-sheet[data-template="charming"] {
+  font-family: "Nunito", ui-rounded, system-ui, sans-serif;
+}
+.print-sheet[data-template="charming"] header {
+  border: 2px solid #f9a8d4;
+  border-radius: 14px;
+  background: #fff7e6;
+  padding: 10px 14px;
+}
+.print-sheet[data-template="charming"] header h1 {
+  color: #be185d;
+}
+.print-sheet[data-template="charming"] thead th {
+  background: #fde7f1;
+  border-bottom: 2px solid #f9a8d4;
+  color: #831843;
+}
+.print-sheet[data-template="charming"] tbody td {
+  border-bottom-color: #f5dcc0;
+}
+.print-sheet[data-template="charming"] tbody tr:nth-child(even) td:not([class*="bg-"]) {
+  background: #fffbf2;
+}
+/* Shaded alternate rows, last (they are the most specific). */
+.print-sheet[data-template="modern"] tbody tr:nth-child(even) td:not([class*="bg-"]) {
+  background: #f1f5f9;
+}

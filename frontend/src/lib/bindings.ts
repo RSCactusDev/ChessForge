@@ -19,6 +19,10 @@ export const commands = {
 	getShowMedals: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_show_medals", undefined, options),
 	/** Turns the medals in the final standings on or off. */
 	setShowMedals: (show: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_show_medals", { show }, options),
+	/** The printout template last chosen; classical until one is. */
+	getPrintTemplate: (options?: InvokeOptions) => __TAURI_INVOKE<PrintTemplate>("get_print_template", undefined, options),
+	/** Saves the printout template. */
+	setPrintTemplate: (template: PrintTemplate, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_print_template", { template }, options),
 	/** Every tournament with groups, with its groups in tab order. */
 	listEvents: (options?: InvokeOptions) => __TAURI_INVOKE<Event[]>("list_events", undefined, options),
 	/** The tournament with groups that `tournament` is a group of, if any. */
@@ -1370,6 +1374,15 @@ export type PrintPlayer_Serialize = {
 	city: string | null,
 	club: string | null,
 };
+
+/**  A printout template. The content is the same in each; only the look differs. */
+export type PrintTemplate = 
+/**  Black on white, plain tables — the default. */
+"classical" | 
+/**  Soft colour accents and shaded rows. */
+"modern" | 
+/**  Rounded, pastel and friendly, with medals and a trophy (for children's events). */
+"charming";
 
 /**  One rated game in a player's rating calculation. */
 export type RatedGame = RatedGame_Serialize | RatedGame_Deserialize;

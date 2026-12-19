@@ -4,7 +4,7 @@ import { usePrintT } from "@/components/print/usePrintT";
 import { LocalRatingsSheet } from "@/features/local-ratings/print/LocalRatingsSheet";
 import { parseLocalPrintOptions } from "@/features/local-ratings/print/lib";
 import { useLocalRatings, useLocalStartRating } from "@/features/local-ratings/queries";
-import { useLanguage } from "@/features/settings/queries";
+import { useLanguage, usePrintTemplate } from "@/features/settings/queries";
 import { pdfFileName } from "@/lib/fileName";
 import { today } from "@/lib/today";
 
@@ -16,7 +16,9 @@ export function LocalRatingsPrintPage() {
   const [search] = useSearchParams();
   const { data: appLanguage = "lt" } = useLanguage();
   const options = parseLocalPrintOptions(search, appLanguage);
-  const p = usePrintT(options.language);
+  // The template last chosen in a print dialog.
+  const { data: template = "classical" } = usePrintTemplate();
+  const p = usePrintT(options.language, template);
   const ratings = useLocalRatings();
   const start = useLocalStartRating();
   const query = {

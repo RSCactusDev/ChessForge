@@ -736,7 +736,16 @@
     },
     "reportButton": "Report…",
     "reportParts": "Include:",
-    "reportWideHint": "Some pages are wide. Save as PDF to get them in landscape; when printing, they may come out upright on some systems."
+    "reportWideHint": "Some pages are wide. Save as PDF to get them in landscape; when printing, they may come out upright on some systems.",
+    "template": {
+      "label": "Template",
+      "classical": "Classical",
+      "modern": "Modern",
+      "charming": "Charming",
+      "classicalHint": "Black on white, plain tables.",
+      "modernHint": "Blue accents and a dark table heading; prints well in black and white too.",
+      "charmingHint": "A rounded font, pastel boxes, a trophy, stars and medals – for children's events."
+    }
   },
   "about": {
     "open": "About ChessForge",

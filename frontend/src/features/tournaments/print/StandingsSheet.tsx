@@ -1,10 +1,10 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { StandingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
-import { formatPlace, formatPoints } from "@/lib/score";
+import { formatPoints } from "@/lib/score";
 import { formatChange } from "../ratings";
 import { formatTiebreak, tiebreakKey } from "../standings";
-import { num, PlayerName, td, th } from "./cells";
+import { isFinalSheet, num, Place, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 
 type Props = {
@@ -33,6 +33,7 @@ export function afterRoundTitle(
 
 export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Props) {
   const { t, locale } = p;
+  const final = isFinalSheet(sheet);
   return (
     <>
       <PrintHeader
@@ -67,7 +68,9 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
         <tbody>
           {sheet.lines.map((l) => (
             <tr key={l.player.id}>
-              <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
+              <td className={`${td} ${num}`}>
+                <Place place={l.place} placeTo={l.placeTo} final={final} p={p} />
+              </td>
               <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={td}>
                 <PlayerName player={l.player} />

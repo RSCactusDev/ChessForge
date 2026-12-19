@@ -1,9 +1,10 @@
-use chessforge_domain::{Language, Rating, Theme};
+use chessforge_domain::{Language, PrintTemplate, Rating, Theme};
 
 use crate::{Storage, StorageError};
 
 const LANGUAGE_KEY: &str = "language";
 const THEME_KEY: &str = "theme";
+const PRINT_TEMPLATE_KEY: &str = "print_template";
 const LOCAL_START_RATING_KEY: &str = "local_start_rating";
 const SHOW_MEDALS_KEY: &str = "show_medals";
 
@@ -47,6 +48,22 @@ impl Storage {
     /// Saves the color theme.
     pub async fn set_theme(&self, theme: Theme) -> Result<(), StorageError> {
         self.set_setting(THEME_KEY, theme.code()).await
+    }
+
+    /// The printout template last chosen; classical until one is.
+    pub async fn print_template(&self) -> Result<PrintTemplate, StorageError> {
+        let Some(value) = self.get_setting(PRINT_TEMPLATE_KEY).await? else {
+            return Ok(PrintTemplate::default());
+        };
+        value.parse().map_err(|_| StorageError::InvalidSetting {
+            key: PRINT_TEMPLATE_KEY,
+            value,
+        })
+    }
+
+    /// Saves the printout template.
+    pub async fn set_print_template(&self, template: PrintTemplate) -> Result<(), StorageError> {
+        self.set_setting(PRINT_TEMPLATE_KEY, template.code()).await
     }
 
     /// The local rating a player without a FIDE rating starts with (spec §8a).
@@ -191,6 +208,23 @@ mod tests {
             err,
             StorageError::InvalidSetting { key: "language", ref value } if value == "xx"
         ));
+    }
+
+    #[tokio::test]
+    async fn print_template_defaults_to_classical_then_round_trips() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert_eq!(
+            storage.print_template().await.unwrap(),
+            PrintTemplate::Classical
+        );
+        storage
+            .set_print_template(PrintTemplate::Charming)
+            .await
+            .unwrap();
+        assert_eq!(
+            storage.print_template().await.unwrap(),
+            PrintTemplate::Charming
+        );
     }
 
     #[tokio::test]

@@ -1,4 +1,5 @@
-import type { Language } from "@/lib/bindings";
+import { isPrintTemplate } from "@/components/print/template";
+import type { Language, PrintTemplate } from "@/lib/bindings";
 import { isLanguage } from "@/lib/language";
 
 export const PRINT_KINDS = [
@@ -24,6 +25,8 @@ export type ReportPart = (typeof REPORT_PARTS)[number];
 
 export type PrintOptions = {
   language: Language;
+  /** The look (classical, modern or charming). */
+  template: PrintTemplate;
   /** Pairings and slips: the round. Standings and crosstable: counted up to (`null` = latest). */
   round: number | null;
   /** Pairings: print results (after the round) or leave them blank (to post before). */
@@ -41,6 +44,7 @@ export type PrintOptions = {
 /** The route of a printout. */
 export function printPath(tournament: number, kind: PrintKind, o: PrintOptions): string {
   const search = new URLSearchParams({ lang: o.language });
+  if (o.template !== "classical") search.set("tpl", o.template);
   if (o.round !== null) search.set("round", String(o.round));
   if (kind === "pairings" && o.results) search.set("results", "1");
   const report = kind === "report";
@@ -57,6 +61,7 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
   const round = Number(search.get("round"));
   return {
     language: isLanguage(lang) ? lang : appLanguage,
+    template: parseTemplate(search.get("tpl")),
     round: Number.isInteger(round) && round > 0 ? round : null,
     results: search.get("results") === "1",
     ratingChange: search.get("rating") === "1",
@@ -64,6 +69,11 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
     byStartNumber: search.get("order") === "start",
     parts: parseParts(search.get("parts")),
   };
+}
+
+/** The template named in the URL ("tpl"); classical if absent or unknown. */
+export function parseTemplate(value: string | null): PrintTemplate {
+  return isPrintTemplate(value) ? value : "classical";
 }
 
 /** The report parts named in `parts` ("playerList,standings"), in print order; all if absent. */
@@ -126,4 +136,9 @@ export function showsResult(
  */
 export function startNumberNote(startNumber: number | null, labels?: readonly number[]): string {
   return labels || startNumber == null ? "" : ` (${startNumber})`;
+}
+
+/** Standings or crosstable after the last round (medals are for final places only). */
+export function isFinalSheet(sheet: { afterRound: number; roundCount: number }): boolean {
+  return sheet.afterRound > 0 && sheet.afterRound === sheet.roundCount;
 }

@@ -17,6 +17,7 @@ describe("print routes", () => {
   it("carries the options in the URL and reads them back", () => {
     const options = {
       language: "en" as const,
+      template: "classical" as const,
       round: 3,
       results: true,
       ratingChange: false,
@@ -33,6 +34,7 @@ describe("print routes", () => {
   it("only adds the options that apply to the printout", () => {
     const options = {
       language: "lt" as const,
+      template: "classical" as const,
       round: null,
       results: true,
       ratingChange: true,
@@ -50,9 +52,30 @@ describe("print routes", () => {
     expect(parsePrintOptions(new URLSearchParams("order=start"), "lt").byStartNumber).toBe(true);
   });
 
+  it("carries the template, classical when absent or unknown", () => {
+    const options = {
+      language: "lt" as const,
+      template: "charming" as const,
+      round: null,
+      results: false,
+      ratingChange: false,
+      localRating: false,
+      byStartNumber: false,
+      parts: [...REPORT_PARTS],
+    };
+    const path = printPath(2, "standings", options);
+    expect(path).toBe("/print/tournaments/2/standings?lang=lt&tpl=charming");
+    expect(parsePrintOptions(new URLSearchParams(path.split("?")[1]), "lt").template).toBe(
+      "charming",
+    );
+    expect(parsePrintOptions(new URLSearchParams("tpl=fancy"), "lt").template).toBe("classical");
+    expect(parsePrintOptions(new URLSearchParams(""), "lt").template).toBe("classical");
+  });
+
   it("lists the report's parts in print order", () => {
     const options = {
       language: "lt" as const,
+      template: "classical" as const,
       round: null,
       results: false,
       ratingChange: true,
@@ -82,6 +105,7 @@ describe("print routes", () => {
     const search = new URLSearchParams("lang=de&round=abc");
     expect(parsePrintOptions(search, "lt")).toEqual({
       language: "lt",
+      template: "classical",
       round: null,
       results: false,
       ratingChange: false,

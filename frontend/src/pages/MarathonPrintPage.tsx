@@ -4,7 +4,7 @@ import { usePrintT } from "@/components/print/usePrintT";
 import { marathonNeedsLandscape } from "@/features/marathons/print/lib";
 import { MarathonSheet } from "@/features/marathons/print/MarathonSheet";
 import { useMarathon, useMarathonStandings } from "@/features/marathons/queries";
-import { useLanguage } from "@/features/settings/queries";
+import { useLanguage, usePrintTemplate } from "@/features/settings/queries";
 import { pdfFileName } from "@/lib/fileName";
 import { isLanguage } from "@/lib/language";
 
@@ -18,7 +18,9 @@ export function MarathonPrintPage() {
   const { data: appLanguage = "lt" } = useLanguage();
   const lang = search.get("lang") ?? "";
   const language = isLanguage(lang) ? lang : appLanguage;
-  const p = usePrintT(language);
+  // The template last chosen in a print dialog.
+  const { data: template = "classical" } = usePrintTemplate();
+  const p = usePrintT(language, template);
   const marathon = useMarathon(id);
   const standings = useMarathonStandings(id);
   const query = {

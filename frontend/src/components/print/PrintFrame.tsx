@@ -1,9 +1,10 @@
 import { ArrowLeft, FileDown, Printer } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
+import { loadCharmingFont } from "./htmlFonts";
 import type { PrintT } from "./usePrintT";
 
 export type PrintFrameProps = {
@@ -33,6 +34,10 @@ export function PrintFrame({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const template = p.template ?? "classical";
+  useEffect(() => {
+    if (template === "charming") loadCharmingFont();
+  }, [template]);
   const onSave = async () => {
     if (!savePdf) return;
     setSaving(true);
@@ -82,7 +87,11 @@ export function PrintFrame({
         {landscape && <p className="text-neutral-600 text-sm">{t("print.landscapeHint")}</p>}
         {hint && <p className="text-neutral-600 text-sm">{hint}</p>}
       </div>
-      <main lang={language} className="print-sheet mx-auto max-w-[277mm] px-6 py-6 print:p-0">
+      <main
+        lang={language}
+        data-template={template}
+        className="print-sheet mx-auto max-w-[277mm] px-6 py-6 print:p-0"
+      >
         {query.isPending && !query.error && <p>{t("app.loading")}</p>}
         {query.error != null && (
           <p role="alert" className="text-red-700">

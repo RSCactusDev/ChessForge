@@ -1,4 +1,4 @@
-use chessforge_domain::{Language, Theme};
+use chessforge_domain::{Language, PrintTemplate, Theme};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -26,6 +26,21 @@ pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
 #[tauri::command]
 pub async fn set_theme(state: State<'_, AppState>, theme: Theme) -> Result<(), ErrorCode> {
     Ok(state.storage.set_theme(theme).await?)
+}
+
+/// The printout template last chosen; classical until one is.
+#[tauri::command]
+pub async fn get_print_template(state: State<'_, AppState>) -> Result<PrintTemplate, ErrorCode> {
+    Ok(state.storage.print_template().await?)
+}
+
+/// Saves the printout template.
+#[tauri::command]
+pub async fn set_print_template(
+    state: State<'_, AppState>,
+    template: PrintTemplate,
+) -> Result<(), ErrorCode> {
+    Ok(state.storage.set_print_template(template).await?)
 }
 
 /// Whether the final standings show medals for the first three places.

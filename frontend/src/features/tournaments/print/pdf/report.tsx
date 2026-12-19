@@ -1,6 +1,6 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { s } from "@/components/print/pdf/styles";
+import { pdfStyles } from "@/components/print/pdf/styles";
 import type { PrintT } from "@/components/print/usePrintT";
 import type {
   ColorCell,
@@ -18,6 +18,7 @@ const n = (value: number | null | undefined) =>
 /** The player list as a PDF page. */
 export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const fide = sheet.header.timeControl !== "checkers";
   return (
     <Page size="A4" style={s.page}>
@@ -77,6 +78,7 @@ function ColorMark({ color }: { color: ColorCell["color"] }): ReactNode {
 /** The colors sheet as a PDF page. */
 export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const landscape = colorsNeedLandscape(sheet.rounds);
   const width = 16;
   // As wide as the longest name (about 4.6 pt a letter at this size), not the page.

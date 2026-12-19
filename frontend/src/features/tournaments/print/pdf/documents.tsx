@@ -1,5 +1,7 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
-import { s } from "@/components/print/pdf/styles";
+import { PdfMedal } from "@/components/print/pdf/Decor";
+import { s as base, pdfStyles } from "@/components/print/pdf/styles";
+import { medalRank } from "@/components/print/template";
 import type { PrintT } from "@/components/print/usePrintT";
 import type {
   CrossResult,
@@ -14,7 +16,14 @@ import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
 import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../../standings";
-import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult, startNumberNote } from "../lib";
+import {
+  chunk,
+  isFinalSheet,
+  SLIPS_PER_PAGE,
+  sheetNeedsLandscape,
+  showsResult,
+  startNumberNote,
+} from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
 
@@ -22,10 +31,40 @@ const score = (points: number | null) => (points === null ? "" : formatPoints(po
 const n = (value: number | null | undefined) =>
   value === null || value === undefined ? "" : String(value);
 
+/** The place cell: "3–4", with a medal before places 1–3 of final standings (charming). */
+function PdfPlace({
+  line,
+  final,
+  width,
+  p,
+}: {
+  line: { place: number; placeTo: number };
+  final: boolean;
+  width: number;
+  p: PrintT;
+}) {
+  const s = pdfStyles(p.template);
+  const rank = medalRank(p.template, line.place, final);
+  return (
+    <View
+      style={[
+        s.td,
+        { width, flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
+      ]}
+    >
+      {rank && <PdfMedal rank={rank} />}
+      <Text>{formatPlace(line.place, line.placeTo)}</Text>
+    </View>
+  );
+}
+
+/** The place column is wider in the charming template, for the medals. */
+const placeWidth = (p: PrintT, width: number) => (p.template === "charming" ? width + 10 : width);
+
 type Col = { width?: number; flex?: number; align?: "right" | "center" };
 const cell = (col: Col) => [
   col.flex ? { flex: col.flex } : { width: col.width },
-  col.align === "right" ? s.right : col.align === "center" ? s.center : {},
+  col.align === "right" ? base.right : col.align === "center" ? base.center : {},
 ];
 
 /** A round's boards, bye and absences (the body of a pairings page). */
@@ -42,6 +81,7 @@ function PairingsRows({
   p: PrintT;
 }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const cols: [string, Col][] = [
     [t("print.columns.board"), { width: 26, align: "right" }],
     [t("print.columns.startNumber"), { width: 24, align: "right" }],
@@ -126,6 +166,7 @@ export function PairingsPdf({
   p: PrintT;
 }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const title = t("print.roundOf", { number: sheet.round, count: sheet.roundCount });
   return (
     <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
@@ -144,6 +185,7 @@ const ROUND_ROWS_PER_PAGE = 30;
 /** Every round's pairings with results, one after another (a report part). */
 export function AllPairingsPage({ sheets, p }: { sheets: readonly PairingsSheet[]; p: PrintT }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const first = sheets[0];
   if (!first) return null;
   return (
@@ -169,6 +211,7 @@ export function AllPairingsPage({ sheets, p }: { sheets: readonly PairingsSheet[
 
 export function SlipsPdf({ sheet, p }: { sheet: ResultSlips; p: PrintT }) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const pages = chunk(sheet.slips, SLIPS_PER_PAGE);
   const title = `${t("print.slip.title")} · ${t("print.round", { number: sheet.round })}`;
   return (
@@ -212,11 +255,11 @@ function Slip({ slip, sheet, p: { t } }: { slip: ResultSlip; sheet: ResultSlips;
       </Text>
       <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.white")}</Text>
       <Text
-        style={[s.bold, { fontSize: 11 }]}
+        style={[base.bold, { fontSize: 11 }]}
       >{`${n(slip.white.startNumber)}. ${playerName(slip.white)}`}</Text>
       <Text style={{ fontSize: 8, marginTop: 8 }}>{t("print.slip.black")}</Text>
       <Text
-        style={[s.bold, { fontSize: 11 }]}
+        style={[base.bold, { fontSize: 11 }]}
       >{`${n(slip.black.startNumber)}. ${playerName(slip.black)}`}</Text>
       <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.result")}</Text>
       <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 4 }}>
@@ -253,8 +296,9 @@ export function StandingsPage({
   p: PrintT;
 }) {
   const { t, locale } = p;
+  const s = pdfStyles(p.template);
   const cols: [string, Col][] = [
-    [t("print.columns.place"), { width: 30, align: "right" }],
+    [t("print.columns.place"), { width: placeWidth(p, 30), align: "right" }],
     [t("print.columns.startNumber"), { width: 24, align: "right" }],
     [t("print.columns.name"), { flex: 1 }],
     [t("print.columns.rating"), { width: 32, align: "right" }],
@@ -299,12 +343,22 @@ export function StandingsPage({
         ];
         return (
           <View key={l.player.id} style={s.row} wrap={false}>
-            {cols.map(([, col], i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-              <Text key={i} style={[s.td, ...cell(col), i === 4 ? s.bold : {}]}>
-                {values[i]}
-              </Text>
-            ))}
+            {cols.map(([, col], i) =>
+              i === 0 ? (
+                <PdfPlace
+                  key="place"
+                  line={l}
+                  final={isFinalSheet(sheet)}
+                  width={col.width ?? 30}
+                  p={p}
+                />
+              ) : (
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+                <Text key={i} style={[s.td, ...cell(col), i === 4 ? s.bold : {}]}>
+                  {values[i]}
+                </Text>
+              ),
+            )}
           </View>
         );
       })}
@@ -330,7 +384,7 @@ function Annulled({ players, p: { t } }: { players: StandingsSheet["annulled"]; 
   if (players.length === 0) return null;
   return (
     <View style={{ marginTop: 10 }} wrap={false}>
-      <Text style={s.bold}>{t("print.annulled")}</Text>
+      <Text style={base.bold}>{t("print.annulled")}</Text>
       {players.map((player) => (
         <Text key={player.id}>{`${n(player.startNumber)}. ${playerName(player)}`}</Text>
       ))}
@@ -353,6 +407,7 @@ type CrosstablePdfProps = {
 export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
   if (sheet.swiss) return <SwissCrosstablePage sheet={sheet} labels={labels} p={p} />;
   const { t } = p;
+  const s = pdfStyles(p.template);
   const landscape = sheetNeedsLandscape(sheet);
   const slot = 17;
   const box = { borderWidth: 0.5, borderColor: "#999", width: slot, textAlign: "center" as const };
@@ -365,7 +420,9 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
-        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
+        <Text style={[s.th, s.right, { width: placeWidth(p, 28) }]}>
+          {t("print.columns.place")}
+        </Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {sheet.lines.map((l, i) => (
@@ -385,7 +442,7 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
-          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
+          <PdfPlace line={l} final={isFinalSheet(sheet)} width={placeWidth(p, 28)} p={p} />
           <Text style={[s.td, { flex: 1 }]}>
             {`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}
             {l.byes.length > 0 || l.absences.length > 0
@@ -441,6 +498,7 @@ export function CrosstablePdf(props: CrosstablePdfProps) {
 /** The Swiss crosstable as a PDF: ranking order, one column per round ("12w1"). */
 function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
   const { t } = p;
+  const s = pdfStyles(p.template);
   const landscape = sheetNeedsLandscape(sheet);
   const rounds = sheet.lines[0]?.rounds.map((c) => c.round) ?? [];
   const width = 34;
@@ -454,7 +512,9 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
-        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
+        <Text style={[s.th, s.right, { width: placeWidth(p, 28) }]}>
+          {t("print.columns.place")}
+        </Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {rounds.map((round) => (
@@ -471,7 +531,7 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
-          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
+          <PdfPlace line={l} final={isFinalSheet(sheet)} width={placeWidth(p, 28)} p={p} />
           <Text
             style={[s.td, { flex: 1 }]}
           >{`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}</Text>

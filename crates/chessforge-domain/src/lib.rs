@@ -16,6 +16,7 @@ mod local_rating;
 mod marathon;
 mod pairing;
 mod player;
+mod print_template;
 mod rating;
 mod result;
 mod round;
@@ -59,6 +60,7 @@ pub use pairing::{
 pub use player::{
     FideId, Player, PlayerDetails, PlayerError, PlayerId, PlayerInput, Rating, Ratings, Sex, Title,
 };
+pub use print_template::{PrintTemplate, UnknownPrintTemplate};
 pub use rating::{
     InvalidKFactor, KFactor, RatedGame, RatingReport, expected_score, is_rated_pairing,
     suggested_k_factor,
