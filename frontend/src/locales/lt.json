@@ -92,7 +92,9 @@
     "tournamentListedTwice": "Turnyras pasirinktas du kartus.",
     "alreadyInEvent": "Turnyras jau yra kito turnyro grupė.",
     "eventNotFound": "Šio turnyro su grupėmis nebėra.",
-    "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą."
+    "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą.",
+    "notDataFile": "Tai ne ChessForge duomenų failas (.chessforge).",
+    "dataFromNewerVersion": "Šis failas sukurtas naujesne ChessForge versija. Pirma atnaujinkite programą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -956,5 +958,49 @@
     },
     "thisGroup": "Šios grupės pavadinimas",
     "sharedNameHint": "Turnyro pavadinimas bendras visoms grupėms; kiekvienos grupės pilnas pavadinimas – „turnyras – grupė“."
+  },
+  "data": {
+    "open": "Duomenys: eksportas ir importas",
+    "title": "Duomenys",
+    "description": "Perkelkite visus duomenis į kitą kompiuterį: turnyrus su ratais ir rezultatais, maratonus, žaidėjus, nustatymus ir FIDE sąrašą.",
+    "here": "Šiame kompiuteryje:",
+    "counts": {
+      "tournaments_one": "{{count}} turnyras",
+      "tournaments_few": "{{count}} turnyrai",
+      "tournaments_many": "{{count}} turnyro",
+      "tournaments_other": "{{count}} turnyrų",
+      "marathons_one": "{{count}} maratonas",
+      "marathons_few": "{{count}} maratonai",
+      "marathons_many": "{{count}} maratono",
+      "marathons_other": "{{count}} maratonų",
+      "players_one": "{{count}} žaidėjas",
+      "players_few": "{{count}} žaidėjai",
+      "players_many": "{{count}} žaidėjo",
+      "players_other": "{{count}} žaidėjų",
+      "fideList_one": "FIDE sąrašas: {{count}} žaidėjas",
+      "fideList_few": "FIDE sąrašas: {{count}} žaidėjai",
+      "fideList_many": "FIDE sąrašas: {{count}} žaidėjo",
+      "fideList_other": "FIDE sąrašas: {{count}} žaidėjų",
+      "noFideList": "FIDE sąrašo nėra"
+    },
+    "export": {
+      "title": "Eksportas",
+      "button": "Eksportuoti visus duomenis…",
+      "saving": "Saugoma…",
+      "dialogTitle": "Eksportuoti visus duomenis",
+      "includeFide": "Įtraukti FIDE sąrašą (failas bus daug didesnis)",
+      "done": "Išsaugota: {{what}}."
+    },
+    "import": {
+      "title": "Importas",
+      "description": "Pakeičia visus šio kompiuterio duomenis ChessForge eksportuotu failu. Duomenys nesujungiami.",
+      "button": "Importuoti duomenis…",
+      "reading": "Skaitoma…",
+      "dialogTitle": "Importuoti duomenis",
+      "inFile": "Faile:",
+      "confirm": "Pakeisti visus šio kompiuterio duomenis šiuo failu? Programa pasileis iš naujo, kad juos įkeltų.",
+      "safety": "Dabartiniai duomenys pirma išsaugomi kaip atsarginė kopija programos duomenų aplanke (backups).",
+      "yes": "Taip, pakeisti"
+    }
   }
 }

@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
 import { AboutDialog } from "@/features/settings/components/AboutDialog";
+import { DataDialog } from "@/features/settings/components/DataDialog";
 import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
 import { ThemeToggle } from "@/features/settings/components/ThemeToggle";
 
@@ -38,6 +39,7 @@ export function MainLayout() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
+          <DataDialog />
           <AboutDialog />
         </div>
       </header>

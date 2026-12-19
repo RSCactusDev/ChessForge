@@ -66,6 +66,8 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   fileNotRead: true,
   notFideList: true,
   fileNotSaved: true,
+  notDataFile: true,
+  dataFromNewerVersion: true,
   invalidRoundCount: true,
   buchholzOnlyInSwiss: true,
   tooManyRounds: true,

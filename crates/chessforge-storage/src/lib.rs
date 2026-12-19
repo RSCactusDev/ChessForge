@@ -2,6 +2,7 @@
 //!
 //! Owns the connection pool and migrations, and maps database rows to domain types.
 
+mod backup;
 mod codes;
 mod error;
 mod events;
@@ -16,6 +17,7 @@ use std::path::Path;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 
+pub use backup::copy_file;
 pub use error::StorageError;
 pub use fide_list::FideListImport;
 pub use tournaments::ChangeContext;

@@ -6,6 +6,7 @@
 mod collation;
 mod colors;
 mod crosstable;
+mod data;
 mod date;
 mod event;
 mod fide_list;
@@ -32,6 +33,7 @@ pub use colors::{ColorCell, ColorHistory, ColorRow, LONG_RUN, RoundColor};
 pub use crosstable::{
     CrossGame, Crosstable, CrosstableRow, RoundAbsence, RoundCell, RoundCellKind,
 };
+pub use data::DataSummary;
 pub use date::{Date, InvalidDate};
 pub use event::{
     Event, EventError, EventGroup, EventId, check_event_name, check_groups, check_join,

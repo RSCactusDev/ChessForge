@@ -84,6 +84,25 @@ export const commands = {
 	 * longer a name match (or a FIDE ID picked twice) is skipped.
 	 */
 	linkFidePlayers: (links: FideLink[], options?: InvokeOptions) => __TAURI_INVOKE<number>("link_fide_players", { links }, options),
+	/** What this computer's data holds. */
+	dataSummary: (options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("data_summary", undefined, options),
+	/**
+	 * Writes all data to `path` (a `.chessforge` file); the FIDE list only if
+	 * `include_fide_list`. Returns what the file holds.
+	 */
+	exportData: (path: string, includeFideList: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("export_data", { path, includeFideList }, options),
+	/**
+	 * Reads an export and checks it can be imported; it then waits for
+	 * [`apply_import`] (or [`cancel_import`]). Returns what it holds.
+	 */
+	prepareImport: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("prepare_import", { path }, options),
+	/** Drops an import that wasn't confirmed. */
+	cancelImport: (options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_import", undefined, options),
+	/**
+	 * Confirms the prepared import and restarts the app, which swaps it in (after
+	 * a safety copy of the current data).
+	 */
+	applyImport: (options?: InvokeOptions) => __TAURI_INVOKE<null>("apply_import", undefined, options),
 	/** Every player's local ratings, per time control. */
 	getLocalRatings: (options?: InvokeOptions) => __TAURI_INVOKE<LocalRatings_Serialize>("get_local_ratings", undefined, options),
 	/** One tournament's local rating calculation (a running one counts its closed rounds). */
@@ -263,7 +282,7 @@ export type AbsenceLine_Serialize = {
 };
 
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "notDataFile" | "dataFromNewerVersion" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;
@@ -535,6 +554,31 @@ export type Crosstable_Serialize = {
 	rows: CrosstableRow_Serialize[],
 	/**  Players withdrawn with their games annulled: not in the grid, listed below. */
 	annulled: TournamentPlayerId[],
+};
+
+/**  What a database (or a copy of one) holds. */
+export type DataSummary = DataSummary_Serialize | DataSummary_Deserialize;
+
+/**  What a database (or a copy of one) holds. */
+export type DataSummary_Deserialize = {
+	tournaments: number,
+	players: number,
+	marathons: number,
+	/**  Players in the FIDE list (0 if none was imported or it was left out). */
+	fidePlayers: number,
+	/**  The FIDE list's file name, e.g. "players_list.zip". */
+	fideListFile?: string | null,
+};
+
+/**  What a database (or a copy of one) holds. */
+export type DataSummary_Serialize = {
+	tournaments: number,
+	players: number,
+	marathons: number,
+	/**  Players in the FIDE list (0 if none was imported or it was left out). */
+	fidePlayers: number,
+	/**  The FIDE list's file name, e.g. "players_list.zip". */
+	fideListFile: string | null,
 };
 
 /**

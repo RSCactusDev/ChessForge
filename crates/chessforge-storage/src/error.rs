@@ -51,4 +51,12 @@ pub enum StorageError {
     /// The stored FIDE list has a value that can't be read back.
     #[error("stored FIDE list is invalid")]
     InvalidFideList,
+
+    /// The file isn't a ChessForge database (or export).
+    #[error("not ChessForge data")]
+    NotChessForgeData,
+
+    /// The data comes from a newer version of the app.
+    #[error("the data comes from a newer version of ChessForge")]
+    DataFromNewerVersion,
 }

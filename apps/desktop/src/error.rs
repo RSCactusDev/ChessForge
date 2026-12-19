@@ -54,6 +54,10 @@ pub enum AppError {
     NotTrfFile,
     #[error("the file could not be saved")]
     FileNotSaved,
+    #[error("not a ChessForge data file")]
+    NotDataFile,
+    #[error("the data comes from a newer version of ChessForge")]
+    DataFromNewerVersion,
     #[error("the pairing program can't be found")]
     PairingProgramMissing,
     #[error("the pairing program failed")]
@@ -85,6 +89,8 @@ impl From<StorageError> for ErrorCode {
             StorageError::EventNotFound => AppError::EventNotFound,
             StorageError::EventGroupsChanged => AppError::EventChanged,
             StorageError::TournamentInEvent => return ErrorCode::Event(EventError::AlreadyInEvent),
+            StorageError::NotChessForgeData => AppError::NotDataFile,
+            StorageError::DataFromNewerVersion => AppError::DataFromNewerVersion,
             StorageError::Database(_) | StorageError::Migration(_) => {
                 // The details stay in the log; the frontend only gets the code.
                 eprintln!("storage error: {err}");

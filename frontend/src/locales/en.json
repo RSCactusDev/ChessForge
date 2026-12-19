@@ -92,7 +92,9 @@
     "tournamentListedTwice": "A tournament is chosen twice.",
     "alreadyInEvent": "A tournament is already a group of another tournament.",
     "eventNotFound": "This tournament with groups no longer exists.",
-    "eventChanged": "The groups were changed meanwhile. Close and open the dialog again."
+    "eventChanged": "The groups were changed meanwhile. Close and open the dialog again.",
+    "notDataFile": "This isn't a ChessForge data file (.chessforge).",
+    "dataFromNewerVersion": "This file comes from a newer version of ChessForge. Update the app first."
   },
   "common": {
     "save": "Save",
@@ -914,5 +916,41 @@
     },
     "thisGroup": "This group's name",
     "sharedNameHint": "The tournament name is shared by every group; each group's full name is \"tournament – group\"."
+  },
+  "data": {
+    "open": "Data: export and import",
+    "title": "Data",
+    "description": "Move all your data to another computer: tournaments with their rounds and results, marathons, players, settings and the FIDE list.",
+    "here": "On this computer:",
+    "counts": {
+      "tournaments_one": "{{count}} tournament",
+      "tournaments_other": "{{count}} tournaments",
+      "marathons_one": "{{count}} marathon",
+      "marathons_other": "{{count}} marathons",
+      "players_one": "{{count}} player",
+      "players_other": "{{count}} players",
+      "fideList_one": "FIDE list: {{count}} player",
+      "fideList_other": "FIDE list: {{count}} players",
+      "noFideList": "no FIDE list"
+    },
+    "export": {
+      "title": "Export",
+      "button": "Export all data…",
+      "saving": "Saving…",
+      "dialogTitle": "Export all data",
+      "includeFide": "Include the FIDE list (makes the file much larger)",
+      "done": "Saved: {{what}}."
+    },
+    "import": {
+      "title": "Import",
+      "description": "Replaces all data on this computer with a file exported from ChessForge. Nothing is merged.",
+      "button": "Import data…",
+      "reading": "Reading…",
+      "dialogTitle": "Import data",
+      "inFile": "In the file:",
+      "confirm": "Replace all data on this computer with this file? The app restarts to load it.",
+      "safety": "The current data is first saved as a safety copy in the app's data folder (backups).",
+      "yes": "Yes, replace"
+    }
   }
 }
