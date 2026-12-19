@@ -1153,8 +1153,10 @@ export type MarathonStandings = {
 export type MenuLayout = 
 /**  Tabs in the header across the top — the default. */
 "horizontal" | 
-/**  A sidebar down the left. */
-"vertical";
+/**  A sidebar down the left, with the menu's names. */
+"vertical" | 
+/**  A narrow sidebar down the left: the app icon and the menu as icons only. */
+"verticalIcons";
 
 /**  A player without a FIDE ID and the list entries with the same name. */
 export type NameMatch = NameMatch_Serialize | NameMatch_Deserialize;

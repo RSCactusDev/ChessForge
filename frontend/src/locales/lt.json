@@ -1089,9 +1089,11 @@
     "menuLayout": "Meniu išdėstymas",
     "menu": {
       "horizontal": "Horizontalus",
-      "vertical": "Vertikalus",
+      "vertical": "Vertikalus 1",
       "horizontalHint": "Meniu skirtukai viršuje, antraštėje.",
-      "verticalHint": "Meniu kairėje, šoninėje juostoje, su piktogramomis."
+      "verticalHint": "Meniu kairėje, šoninėje juostoje, su piktogramomis ir pavadinimais.",
+      "verticalIcons": "Vertikalus 2",
+      "verticalIconsHint": "Siaura šoninė juosta kairėje: programos ženklas ir meniu tik piktogramomis (pavadinimas – užvedus pelę)."
     }
   }
 }

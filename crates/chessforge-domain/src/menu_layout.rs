@@ -8,23 +8,30 @@ use serde::{Deserialize, Serialize};
 /// The main menu: tabs across the top, or a sidebar down the left.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum MenuLayout {
     /// Tabs in the header across the top — the default.
     #[default]
     Horizontal,
-    /// A sidebar down the left.
+    /// A sidebar down the left, with the menu's names.
     Vertical,
+    /// A narrow sidebar down the left: the app icon and the menu as icons only.
+    VerticalIcons,
 }
 
 impl MenuLayout {
-    pub const ALL: [MenuLayout; 2] = [MenuLayout::Horizontal, MenuLayout::Vertical];
+    pub const ALL: [MenuLayout; 3] = [
+        MenuLayout::Horizontal,
+        MenuLayout::Vertical,
+        MenuLayout::VerticalIcons,
+    ];
 
     /// The code used in settings.
     pub fn code(self) -> &'static str {
         match self {
             MenuLayout::Horizontal => "horizontal",
             MenuLayout::Vertical => "vertical",
+            MenuLayout::VerticalIcons => "verticalIcons",
         }
     }
 }

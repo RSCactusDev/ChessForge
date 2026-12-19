@@ -1035,9 +1035,11 @@
     "menuLayout": "Menu layout",
     "menu": {
       "horizontal": "Horizontal",
-      "vertical": "Vertical",
+      "vertical": "Vertical 1",
       "horizontalHint": "Menu tabs across the top, in the header.",
-      "verticalHint": "Menu down the left, in a sidebar with icons."
+      "verticalHint": "Menu down the left, in a sidebar with icons and names.",
+      "verticalIcons": "Vertical 2",
+      "verticalIconsHint": "A narrow sidebar on the left: the app icon and the menu as icons only (names on hover)."
     }
   }
 }

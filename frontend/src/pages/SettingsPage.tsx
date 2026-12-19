@@ -55,10 +55,11 @@ export function SettingsPage() {
             value={menuLayout}
             disabled={menu.isPending || setMenu.isPending}
             onValueChange={(value) => {
-              if (value === "horizontal" || value === "vertical") setMenu.mutate(value);
+              if (value === "horizontal" || value === "vertical" || value === "verticalIcons")
+                setMenu.mutate(value);
             }}
           >
-            {(["horizontal", "vertical"] as const).map((l) => (
+            {(["horizontal", "vertical", "verticalIcons"] as const).map((l) => (
               <ToggleGroupItem
                 key={l}
                 value={l}

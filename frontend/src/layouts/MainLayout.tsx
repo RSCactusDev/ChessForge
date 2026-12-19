@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Flag, type LucideIcon, Settings, Trophy, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
+import appIcon from "@/assets/app-icon.png";
 import { AboutDialog } from "@/features/settings/components/AboutDialog";
 import { DataDialog } from "@/features/settings/components/DataDialog";
 import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
@@ -18,7 +19,9 @@ const NAV: readonly (readonly [string, string, LucideIcon])[] = [
 /** The app frame: the main menu across the top, or down the left (a setting). */
 export function MainLayout() {
   const { data: layout = "horizontal" } = useMenuLayout();
-  return layout === "vertical" ? <VerticalLayout /> : <HorizontalLayout />;
+  if (layout === "vertical") return <VerticalLayout />;
+  if (layout === "verticalIcons") return <IconsLayout />;
+  return <HorizontalLayout />;
 }
 
 function HorizontalLayout() {
@@ -90,10 +93,48 @@ function VerticalLayout() {
   );
 }
 
-/** Theme, language, data and About. */
-function Tools() {
+/** A narrow sidebar: the app icon, then the menu as icons (names on hover). */
+function IconsLayout() {
+  const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 flex h-screen w-20 shrink-0 flex-col items-center gap-4 border-r py-4">
+        <img src={appIcon} alt={t("app.name")} title={t("app.name")} width={44} height={44} />
+        <nav aria-label={t("nav.label")} className="flex flex-col items-center gap-1">
+          {NAV.map(([to, key, Icon]) => (
+            <NavLink
+              key={to}
+              to={to}
+              title={t(key)}
+              aria-label={t(key)}
+              className={({ isActive }) =>
+                cn(
+                  "flex size-11 items-center justify-center rounded-md hover:bg-accent",
+                  isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                )
+              }
+            >
+              <Icon className="size-5" />
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto">
+          <Tools stacked />
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 px-6 py-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+/** Theme, language, data and About (one under another in the narrow sidebar). */
+function Tools({ stacked = false }: { stacked?: boolean }) {
+  return (
+    <div
+      className={stacked ? "flex flex-col items-center gap-2" : "flex flex-wrap items-center gap-2"}
+    >
       <ThemeToggle />
       <LanguageSwitcher />
       <DataDialog />
