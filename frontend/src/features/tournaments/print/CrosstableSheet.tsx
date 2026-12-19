@@ -6,7 +6,12 @@ import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
 
-type Props = { sheet: Sheet; p: PrintT };
+type Props = {
+  sheet: Sheet;
+  /** Row (and grid column) numbers; default 1, 2, 3… in ranking order. */
+  labels?: readonly number[];
+  p: PrintT;
+};
 
 function symbol(game: CrossResult): string {
   if (game.forfeit) return game.points > 0 ? "+" : "-";
@@ -14,8 +19,8 @@ function symbol(game: CrossResult): string {
 }
 
 /** The crosstable: rows and columns in ranking order, one slot per cycle. */
-export function CrosstableSheet({ sheet, p }: Props) {
-  if (sheet.swiss) return <SwissCrosstableSheet sheet={sheet} p={p} />;
+export function CrosstableSheet({ sheet, labels, p }: Props) {
+  if (sheet.swiss) return <SwissCrosstableSheet sheet={sheet} labels={labels} p={p} />;
   const { t } = p;
   const cell = "border border-gray-400 w-6 text-center tabular-nums";
   return (
@@ -34,7 +39,7 @@ export function CrosstableSheet({ sheet, p }: Props) {
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
             {sheet.lines.map((l, i) => (
               <th key={l.player.id} colSpan={sheet.gamesPerPair} className={`${th} text-center`}>
-                {i + 1}
+                {labels?.[i] ?? i + 1}
               </th>
             ))}
             <th className={`${th} ${num}`}>{t("print.columns.points")}</th>
@@ -51,7 +56,7 @@ export function CrosstableSheet({ sheet, p }: Props) {
               <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
               <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={`${td} whitespace-nowrap`}>
-                <span className="mr-1 tabular-nums">{row + 1}.</span>
+                <span className="mr-1 tabular-nums">{labels?.[row] ?? row + 1}.</span>
                 <PlayerName player={l.player} />
                 {(l.byes.length > 0 || l.absences.length > 0) && (
                   <span className="ml-2 text-[8pt]">
@@ -93,7 +98,7 @@ export function CrosstableSheet({ sheet, p }: Props) {
 }
 
 /** The Swiss crosstable: ranking order, one column per round ("12w1"). */
-function SwissCrosstableSheet({ sheet, p }: Props) {
+function SwissCrosstableSheet({ sheet, labels, p }: Props) {
   const { t } = p;
   const rounds = sheet.lines[0]?.rounds.map((c) => c.round) ?? [];
   const cell = "border border-gray-400 px-1 text-center tabular-nums whitespace-nowrap";
@@ -130,7 +135,7 @@ function SwissCrosstableSheet({ sheet, p }: Props) {
               <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
               <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={`${td} whitespace-nowrap`}>
-                <span className="mr-1 tabular-nums">{row + 1}.</span>
+                <span className="mr-1 tabular-nums">{labels?.[row] ?? row + 1}.</span>
                 <PlayerName player={l.player} />
               </td>
               <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>

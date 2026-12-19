@@ -14,6 +14,8 @@ export type PrintOptions = {
   ratingChange: boolean;
   /** Final standings: add the local rating columns. */
   localRating: boolean;
+  /** Crosstable: rows in start-number order instead of ranking order. */
+  byStartNumber: boolean;
 };
 
 /** The route of a printout. */
@@ -23,6 +25,7 @@ export function printPath(tournament: number, kind: PrintKind, o: PrintOptions):
   if (kind === "pairings" && o.results) search.set("results", "1");
   if (kind === "standings" && o.ratingChange) search.set("rating", "1");
   if (kind === "standings" && o.localRating) search.set("local", "1");
+  if (kind === "crosstable" && o.byStartNumber) search.set("order", "start");
   return `/print/tournaments/${tournament}/${kind}?${search}`;
 }
 
@@ -36,6 +39,7 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
     results: search.get("results") === "1",
     ratingChange: search.get("rating") === "1",
     localRating: search.get("local") === "1",
+    byStartNumber: search.get("order") === "start",
   };
 }
 

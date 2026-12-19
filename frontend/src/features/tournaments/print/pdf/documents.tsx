@@ -284,8 +284,15 @@ function crossSymbol(game: CrossResult): string {
   return formatPoints(game.points);
 }
 
-export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT }) {
-  if (sheet.swiss) return <SwissCrosstablePdf sheet={sheet} p={p} />;
+type CrosstablePdfProps = {
+  sheet: CrosstableSheet;
+  /** Row (and grid column) numbers; default 1, 2, 3… in ranking order. */
+  labels?: readonly number[];
+  p: PrintT;
+};
+
+export function CrosstablePdf({ sheet, labels, p }: CrosstablePdfProps) {
+  if (sheet.swiss) return <SwissCrosstablePdf sheet={sheet} labels={labels} p={p} />;
   const { t } = p;
   const landscape = sheetNeedsLandscape(sheet);
   const slot = 17;
@@ -309,7 +316,7 @@ export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT 
               key={l.player.id}
               style={[s.th, s.center, { width: slot * sheet.gamesPerPair, paddingHorizontal: 0 }]}
             >
-              {i + 1}
+              {labels?.[i] ?? i + 1}
             </Text>
           ))}
           <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.points")}</Text>
@@ -324,7 +331,7 @@ export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT 
             <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
             <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
             <Text style={[s.td, { flex: 1 }]}>
-              {`${row + 1}. ${playerName(l.player)}`}
+              {`${labels?.[row] ?? row + 1}. ${playerName(l.player)}`}
               {l.byes.length > 0 || l.absences.length > 0
                 ? `  (${unpairedNote(t, "print", l.byes, l.absences)})`
                 : ""}
@@ -366,7 +373,7 @@ export function CrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT 
 }
 
 /** The Swiss crosstable as a PDF: ranking order, one column per round ("12w1"). */
-function SwissCrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT }) {
+function SwissCrosstablePdf({ sheet, labels, p }: CrosstablePdfProps) {
   const { t } = p;
   const landscape = sheetNeedsLandscape(sheet);
   const rounds = sheet.lines[0]?.rounds.map((c) => c.round) ?? [];
@@ -402,7 +409,9 @@ function SwissCrosstablePdf({ sheet, p }: { sheet: CrosstableSheet; p: PrintT })
           <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
             <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
             <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
-            <Text style={[s.td, { flex: 1 }]}>{`${row + 1}. ${playerName(l.player)}`}</Text>
+            <Text
+              style={[s.td, { flex: 1 }]}
+            >{`${labels?.[row] ?? row + 1}. ${playerName(l.player)}`}</Text>
             <Text style={[s.td, s.right, { width: 30 }]}>{n(l.player.rating)}</Text>
             {l.rounds.map((c) => (
               <Text

@@ -117,6 +117,7 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
               results: status === "closed",
               ratingChange: false,
               localRating: false,
+              byStartNumber: false,
             }}
           />
           <Button variant="ghost" size="sm" asChild>

@@ -568,6 +568,11 @@
         "zeroPointBye": "nedalyvavo",
         "notPaired": "neporuotas"
       }
+    },
+    "order": {
+      "label": "Kryžminės lentelės tvarka",
+      "place": "Pagal vietą",
+      "startNumber": "Pagal starto numerį"
     }
   },
   "ratings": {
@@ -684,7 +689,8 @@
     "saving": "Saugoma…",
     "saved": "Išsaugota: {{file}}",
     "saveDialogTitle": "Išsaugoti PDF",
-    "withLocalRating": "Įtraukti vietinį reitingą"
+    "withLocalRating": "Įtraukti vietinį reitingą",
+    "byStartNumber": "Rikiuoti pagal starto numerį"
   },
   "about": {
     "open": "Apie ChessForge",

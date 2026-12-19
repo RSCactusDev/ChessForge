@@ -19,6 +19,7 @@ describe("print routes", () => {
       results: true,
       ratingChange: false,
       localRating: false,
+      byStartNumber: false,
     };
     const path = printPath(7, "pairings", options);
     expect(path).toBe("/print/tournaments/7/pairings?lang=en&round=3&results=1");
@@ -33,12 +34,16 @@ describe("print routes", () => {
       results: true,
       ratingChange: true,
       localRating: true,
+      byStartNumber: true,
     };
     expect(printPath(1, "standings", options)).toBe(
       "/print/tournaments/1/standings?lang=lt&rating=1&local=1",
     );
     expect(parsePrintOptions(new URLSearchParams("local=1"), "lt").localRating).toBe(true);
-    expect(printPath(1, "crosstable", options)).toBe("/print/tournaments/1/crosstable?lang=lt");
+    expect(printPath(1, "crosstable", options)).toBe(
+      "/print/tournaments/1/crosstable?lang=lt&order=start",
+    );
+    expect(parsePrintOptions(new URLSearchParams("order=start"), "lt").byStartNumber).toBe(true);
   });
 
   it("falls back to the app's language and the latest round", () => {
@@ -49,6 +54,7 @@ describe("print routes", () => {
       results: false,
       ratingChange: false,
       localRating: false,
+      byStartNumber: false,
     });
     expect(parsePrintOptions(new URLSearchParams("round=0"), "en").round).toBeNull();
   });

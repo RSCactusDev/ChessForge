@@ -12,13 +12,15 @@ import { formatTiebreak, roundCellText, roundCellTitle } from "../standings";
 type Props = {
   crosstable: Crosstable;
   players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
+  /** Row numbers, which opponents are referred to by (default 1, 2, 3…). */
+  labels?: readonly number[];
 };
 
 /**
  * The Swiss crosstable: players in ranking order, one cell per round with the
  * opponent's row number, color and result (an n × n grid doesn't fit a big field).
  */
-export function SwissCrosstable({ crosstable, players }: Props) {
+export function SwissCrosstable({ crosstable, players, labels }: Props) {
   const { t } = useTranslation();
   const rows = crosstable.rows;
   const rounds = rows[0]?.rounds.map((c) => c.round) ?? [];
@@ -56,7 +58,7 @@ export function SwissCrosstable({ crosstable, players }: Props) {
                   {formatPlace(row.standing.place, row.standing.placeTo)}
                 </td>
                 <td className={cn(cellBase, "whitespace-nowrap text-left")}>
-                  <span className="mr-1.5 text-muted-foreground">{r + 1}.</span>
+                  <span className="mr-1.5 text-muted-foreground">{labels?.[r] ?? r + 1}.</span>
                   {p && displayName(p)}
                 </td>
                 {row.rounds.map((cell) => (

@@ -10,6 +10,8 @@ import { formatPlace, formatPoints } from "@/lib/score";
 import { cellSlots, crossSymbol, formatTiebreak, unpairedNote } from "../standings";
 
 type Props = {
+  /** Row and column numbers (default 1, 2, 3…, the ranking order). */
+  labels?: readonly number[];
   crosstable: Crosstable;
   players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
   /** Rounds in one cycle, to place double round-robin games in their slot. */
@@ -17,7 +19,7 @@ type Props = {
 };
 
 /** Every result between ranked players; rows and columns in ranking order. */
-export function CrosstableGrid({ crosstable, players, roundsPerCycle }: Props) {
+export function CrosstableGrid({ crosstable, players, roundsPerCycle, labels }: Props) {
   const { t } = useTranslation();
   const slots = crosstable.gamesPerPair;
   const rows = crosstable.rows;
@@ -38,7 +40,7 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle }: Props) {
                 colSpan={slots}
                 className={cn(cellBase, "min-w-8 font-medium")}
               >
-                {i + 1}
+                {labels?.[i] ?? i + 1}
               </th>
             ))}
             <th className={cn(cellBase, "font-medium")}>{t("standings.columns.points")}</th>
@@ -60,7 +62,7 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle }: Props) {
                   {formatPlace(row.standing.place, row.standing.placeTo)}
                 </td>
                 <td className={cn(cellBase, "whitespace-nowrap text-left")}>
-                  <span className="mr-1.5 text-muted-foreground">{r + 1}.</span>
+                  <span className="mr-1.5 text-muted-foreground">{labels?.[r] ?? r + 1}.</span>
                   {p && displayName(p)}
                   {(row.byes.length > 0 || row.absences.length > 0) && (
                     <span className="ml-2 text-muted-foreground text-xs">

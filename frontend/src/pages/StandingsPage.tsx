@@ -13,7 +13,13 @@ import { StandingsTable } from "@/features/tournaments/components/StandingsTable
 import { SwissCrosstable } from "@/features/tournaments/components/SwissCrosstable";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
-import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
+import type {
+  Crosstable_Serialize as CrosstableData,
+  TournamentDetails_Serialize as Tournament,
+  TournamentPlayer_Serialize as TournamentPlayer,
+  TournamentPlayerId,
+} from "@/lib/bindings";
+import { type CrosstableOrder, orderCrosstable } from "@/lib/crosstableOrder";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 import { displayName } from "@/lib/names";
@@ -54,6 +60,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
   });
   const [showChange, setShowChange] = useState(false);
   const [showLocal, setShowLocal] = useState(false);
+  const [crossOrder, setCrossOrder] = useState<CrosstableOrder>("place");
   const localAvailable = localRatingShown({
     finished: tournament.status === "finished",
     ratedLocally: tournament.settings.ratedLocally,
@@ -115,6 +122,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
                 results: false,
                 ratingChange: showChange,
                 localRating: showLocal,
+                byStartNumber: crossOrder === "startNumber",
               }}
               localAvailable={localAvailable}
             />
@@ -166,6 +174,25 @@ function Standings({ tournament }: { tournament: Tournament }) {
                 {t("ratings.showInStandings")}
               </label>
             )}
+            {view === "crosstable" && (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                aria-label={t("standings.order.label")}
+                value={crossOrder}
+                onValueChange={(value) => {
+                  if (value === "place" || value === "startNumber") setCrossOrder(value);
+                }}
+              >
+                <ToggleGroupItem value="place" className="px-3">
+                  {t("standings.order.place")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="startNumber" className="px-3">
+                  {t("standings.order.startNumber")}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            )}
             {view === "table" && localAvailable && (
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
@@ -189,12 +216,11 @@ function Standings({ tournament }: { tournament: Tournament }) {
               localRatings={locals}
               locale={INTL_LOCALE[language]}
             />
-          ) : crosstable.data.swiss ? (
-            <SwissCrosstable crosstable={crosstable.data} players={players} />
           ) : (
-            <CrosstableGrid
+            <OrderedCrosstable
               crosstable={crosstable.data}
               players={players}
+              order={crossOrder}
               roundsPerCycle={Math.max(1, Math.round(tournament.roundCount / cycles))}
             />
           )}
@@ -214,5 +240,35 @@ function Standings({ tournament }: { tournament: Tournament }) {
         </>
       )}
     </>
+  );
+}
+
+/** The crosstable (grid or Swiss) in the chosen row order. */
+function OrderedCrosstable({
+  crosstable,
+  players,
+  order,
+  roundsPerCycle,
+}: {
+  crosstable: CrosstableData;
+  players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
+  order: CrosstableOrder;
+  roundsPerCycle: number;
+}) {
+  const { rows, labels } = orderCrosstable(
+    crosstable.rows,
+    (row) => players.get(row.standing.player)?.startNumber ?? null,
+    order,
+  );
+  const ordered = { ...crosstable, rows };
+  return crosstable.swiss ? (
+    <SwissCrosstable crosstable={ordered} players={players} labels={labels} />
+  ) : (
+    <CrosstableGrid
+      crosstable={ordered}
+      players={players}
+      roundsPerCycle={roundsPerCycle}
+      labels={labels}
+    />
   );
 }

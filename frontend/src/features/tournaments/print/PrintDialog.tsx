@@ -61,6 +61,7 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
   const [results, setResults] = useState(defaults.results);
   const [ratingChange, setRatingChange] = useState(defaults.ratingChange);
   const [localRating, setLocalRating] = useState(defaults.localRating && !!localAvailable);
+  const [byStartNumber, setByStartNumber] = useState(defaults.byStartNumber);
 
   return (
     <form
@@ -74,6 +75,7 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
             results,
             ratingChange,
             localRating: localRating && !!localAvailable,
+            byStartNumber,
           }),
         );
       }}
@@ -128,6 +130,17 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
             onChange={(e) => setLocalRating(e.target.checked)}
           />
           {t("print.withLocalRating")}
+        </label>
+      )}
+      {kind === "crosstable" && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={byStartNumber}
+            onChange={(e) => setByStartNumber(e.target.checked)}
+          />
+          {t("print.byStartNumber")}
         </label>
       )}
       <div className="grid gap-2">

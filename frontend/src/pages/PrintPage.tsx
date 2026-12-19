@@ -21,6 +21,7 @@ import {
   usePrintSlips,
   usePrintStandings,
 } from "@/features/tournaments/queries";
+import { orderCrosstable } from "@/lib/crosstableOrder";
 import { pdfFileName } from "@/lib/fileName";
 
 /**
@@ -149,12 +150,20 @@ function Standings({ id, options, p }: Props) {
 function Crosstable({ id, options, p }: Props) {
   const q = usePrintCrosstable(id, options.round);
   const landscape = q.data !== undefined && sheetNeedsLandscape(q.data);
-  const pdf = q.data
+  const ordered = q.data
+    ? orderCrosstable(
+        q.data.lines,
+        (l) => l.player.startNumber,
+        options.byStartNumber ? "startNumber" : "place",
+      )
+    : undefined;
+  const sheet = q.data && ordered ? { ...q.data, lines: ordered.rows } : undefined;
+  const labels = ordered?.labels;
+  const pdf = sheet
     ? async () => {
         const m = await import("@/features/tournaments/print/pdf");
-        const sheet = q.data;
         return m.saveAsPdf(
-          <m.CrosstablePdf sheet={sheet} p={p} />,
+          <m.CrosstablePdf sheet={sheet} labels={labels} p={p} />,
           pdfFileName([
             sheet.header.name,
             afterRoundTitle("crosstable", sheet.afterRound, sheet.roundCount, p),
@@ -165,7 +174,7 @@ function Crosstable({ id, options, p }: Props) {
     : undefined;
   return (
     <Frame query={q} p={p} language={options.language} landscape={landscape} savePdf={pdf}>
-      {q.data && <CrosstableSheet sheet={q.data} p={p} />}
+      {sheet && <CrosstableSheet sheet={sheet} labels={labels} p={p} />}
     </Frame>
   );
 }

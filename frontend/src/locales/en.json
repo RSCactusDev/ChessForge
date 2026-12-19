@@ -540,6 +540,11 @@
         "zeroPointBye": "absent",
         "notPaired": "not paired"
       }
+    },
+    "order": {
+      "label": "Crosstable order",
+      "place": "By place",
+      "startNumber": "By start number"
     }
   },
   "ratings": {
@@ -654,7 +659,8 @@
     "saving": "Saving…",
     "saved": "Saved: {{file}}",
     "saveDialogTitle": "Save PDF",
-    "withLocalRating": "Include local rating"
+    "withLocalRating": "Include local rating",
+    "byStartNumber": "Order by start number"
   },
   "about": {
     "open": "About ChessForge",
