@@ -10,8 +10,9 @@ import {
 const key = ["entryNames"] as const;
 
 /**
- * Names in started or finished tournaments that differ from the player list,
- * for one player, one tournament or all (drafts always follow the list).
+ * Tournament names that differ from the player list, for one player, one
+ * tournament or all. Mostly started or finished tournaments: drafts follow the
+ * list on every player edit.
  */
 export function useEntryNameDifferences(
   player: PlayerId | null,

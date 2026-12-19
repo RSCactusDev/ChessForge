@@ -60,7 +60,8 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
   const [syncOpen, setSyncOpen] = useState(false);
-  const names = useEntryNameDifferences(null, tournament.id, tournament.status !== "draft");
+  // Drafts follow the player list from now on; older differences show here too.
+  const names = useEntryNameDifferences(null, tournament.id);
   const nameDiffs = names.data ?? [];
   const [dialog, setDialog] = useState<
     "settings" | "add" | "start" | "delete" | "deleteStarted" | null
