@@ -123,7 +123,9 @@ export function AddPlayersDialog({
         ) : (
           <ul className="grid max-h-80 gap-0.5 overflow-y-auto">
             {visible.map((p) => {
-              const rating = ratingIn(p.details.ratings, timeControl);
+              // Checkers is rated locally: the chess rating would mislead here.
+              const rating =
+                timeControl === "checkers" ? null : ratingIn(p.details.ratings, timeControl);
               return (
                 <li key={p.id}>
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
@@ -135,7 +137,7 @@ export function AddPlayersDialog({
                       aria-label={t("tournaments.picker.select", { name: displayName(p.details) })}
                     />
                     <span className="flex-1">
-                      {p.details.title && (
+                      {timeControl !== "checkers" && p.details.title && (
                         <span className="mr-1.5 text-muted-foreground">{p.details.title}</span>
                       )}
                       {displayName(p.details)}

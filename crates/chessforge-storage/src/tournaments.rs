@@ -4,11 +4,13 @@
 //! rebuilt through the domain's own checks ([`Tournament::from_parts`]).
 
 use chessforge_domain::{
-    EntryNameDifference, EntryRef, FideId, Player, PlayerId, Rating, Ratings, Seeding,
-    SettingsInput, StartNumber, SwissSettings, Tournament, TournamentId, TournamentParts,
-    TournamentPlayer, TournamentPlayerId, TournamentSettings, TournamentSummary,
+    EntryNameDifference, EntryRef, FideId, LocalStart, Player, PlayerId, Rating, Ratings, Seeding,
+    SettingsInput, StartNumber, SwissSettings, TimeControl, Tournament, TournamentId,
+    TournamentParts, TournamentPlayer, TournamentPlayerId, TournamentSettings, TournamentSummary,
+    local_ratings_before,
 };
 use sqlx::SqliteConnection;
+use std::collections::HashMap;
 
 use crate::codes::{
     bye_points_code, bye_points_from_code, color_code, color_from_code, first_color_setting_code,
@@ -584,8 +586,30 @@ impl Storage {
 
     /// One tournament.
     pub async fn tournament(&self, id: TournamentId) -> Result<Tournament, StorageError> {
-        let mut conn = self.pool.acquire().await?;
-        load(&mut conn, id).await
+        let mut tournament = {
+            let mut conn = self.pool.acquire().await?;
+            load(&mut conn, id).await?
+        };
+        if let Some(ratings) = self.local_ratings_for(&tournament).await? {
+            tournament.set_local_ratings(ratings);
+        }
+        Ok(tournament)
+    }
+
+    /// A checkers tournament's players' local ratings before it (which it is rated,
+    /// seeded and shown by); `None` for chess.
+    async fn local_ratings_for(
+        &self,
+        t: &Tournament,
+    ) -> Result<Option<HashMap<TournamentPlayerId, Rating>>, StorageError> {
+        if t.settings().time_control() != TimeControl::Checkers {
+            return Ok(None);
+        }
+        let all = self.all_tournaments().await?;
+        let start = LocalStart::new(self.local_start_rating().await?, &self.players().await?);
+        local_ratings_before(&all, t, &start)
+            .map(Some)
+            .map_err(|_| StorageError::InvalidTournament { id: t.id().0 })
     }
 
     /// Creates a draft tournament with no players.
@@ -609,8 +633,18 @@ impl Storage {
     where
         E: From<StorageError>,
     {
+        // Read before the transaction (it reads every tournament and the player list).
+        let local = {
+            let mut conn = self.pool.acquire().await.map_err(StorageError::from)?;
+            let current = load(&mut conn, id).await?;
+            drop(conn);
+            self.local_ratings_for(&current).await?
+        };
         let mut tx = self.pool.begin().await.map_err(StorageError::from)?;
         let mut tournament = load(&mut tx, id).await?;
+        if let Some(ratings) = local {
+            tournament.set_local_ratings(ratings);
+        }
         let next = sqlx::query_scalar!(
             r#"SELECT COALESCE(MAX(id), 0) + 1 AS "next!: i64" FROM tournament_players"#
         )
@@ -1011,6 +1045,48 @@ pub(crate) mod tests {
         let read = storage.tournament(t.id()).await.unwrap();
         assert_eq!(read.player(entry).unwrap().k_factor, Some(k));
         assert_eq!(read.players()[0].k_factor, None);
+    }
+
+    #[tokio::test]
+    async fn checkers_tournaments_get_local_ratings_not_chess_ones() {
+        let storage = Storage::in_memory().await.unwrap();
+        // Rapid-rated players only: in checkers they start at the club default.
+        let players = players(&storage, 2).await;
+        let checkers = storage
+            .create_tournament(
+                &TournamentSettings::new(SettingsInput {
+                    name: "Šaškės".into(),
+                    place: None,
+                    start_date: "2026-12-05".parse().unwrap(),
+                    end_date: "2026-12-05".parse().unwrap(),
+                    time_control: TimeControl::Checkers,
+                    time_control_text: None,
+                    pairing_system: PairingSystem::SingleRoundRobin,
+                    double_round_robin_order: DoubleRoundRobinOrder::PlainBerger,
+                    bye_points: ByePoints::One,
+                    tiebreaks: vec![],
+                    swiss: Default::default(),
+                    rated_locally: true,
+                })
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        add_all(&storage, checkers.id(), &players).await;
+        let t = storage.tournament(checkers.id()).await.unwrap();
+        let shown = t.details();
+        for p in shown.tournament.players() {
+            assert_eq!(p.ratings.standard.map(Rating::get), Some(1200));
+            assert_eq!(t.rating_of(p).map(Rating::get), Some(1200));
+        }
+        // Chess tournaments keep the FIDE ratings.
+        let chess = storage
+            .create_tournament(&settings("Greitieji"))
+            .await
+            .unwrap();
+        add_all(&storage, chess.id(), &players).await;
+        let t = storage.tournament(chess.id()).await.unwrap();
+        assert_eq!(t.rating_of(&t.players()[0]).map(Rating::get), Some(1510));
     }
 
     #[tokio::test]

@@ -257,7 +257,8 @@ Shown as an **estimate**: FIDE calculates the official change over the whole rat
 - **Rating used:** the one for the tournament's time control. For rapid and blitz, a player with
   no rapid/blitz rating but a standard rating is rated with the standard rating (R&B 7.2.1).
 - **Checkers (decided 2026-12-19):** a fourth time control for checkers (draughts) tournaments.
-  Players use their chess standard rating (for seeding and in tables). FIDE doesn't rate it, so
+  Players are seeded and shown by their local checkers rating before the tournament (computed
+  from earlier checkers tournaments; never a chess rating, and no FIDE titles). FIDE doesn't rate it, so
   the FIDE rating changes, the rating change in standings and the TRF export are hidden; it has
   its own local club rating (standard rules: 400-point cap, every game rated). A started or
   finished tournament may switch to or from checkers (nothing stored depends on it); other

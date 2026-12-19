@@ -42,7 +42,15 @@ pub fn order_by_rating(
     players: &[TournamentPlayer],
     time_control: TimeControl,
 ) -> Vec<TournamentPlayerId> {
-    let rating = |p: &TournamentPlayer| p.ratings.for_time_control(time_control);
+    order_by(players, |p| p.ratings.for_time_control(time_control))
+}
+
+/// [`order_by_rating`] with the rating each player is seeded by given by `rating`
+/// (e.g. the local checkers rating).
+pub(crate) fn order_by(
+    players: &[TournamentPlayer],
+    rating: impl Fn(&TournamentPlayer) -> Option<Rating>,
+) -> Vec<TournamentPlayerId> {
     let mut sorted: Vec<&TournamentPlayer> = players.iter().collect();
     sorted.sort_by(|a, b| {
         compare_ratings_desc(rating(a), rating(b))

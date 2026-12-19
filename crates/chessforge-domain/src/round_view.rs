@@ -85,8 +85,16 @@ impl Tournament {
 
     /// The tournament with its round count and the next round to pair.
     pub fn details(&self) -> TournamentDetails {
+        let mut tournament = self.clone();
+        // Checkers shows the local checkers rating where chess shows a FIDE one: as
+        // each entry's standard rating (the one checkers reads).
+        if self.settings().time_control() == crate::TimeControl::Checkers {
+            for p in &mut tournament.players {
+                p.ratings.standard = self.rating_of(p);
+            }
+        }
         TournamentDetails {
-            tournament: self.clone(),
+            tournament,
             round_count: self.round_count(),
             next_round: self.next_round_number(),
             too_many_swiss_rounds: self.too_many_swiss_rounds(),

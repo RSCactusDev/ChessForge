@@ -22,8 +22,8 @@ use serde::Serialize;
 use crate::rating::{calculation_rating, dp, round_hundredths};
 use crate::{
     Color, Date, KFactor, Player, PlayerId, Points, RatedGame, Rating, Ratings, RoundStatus,
-    TimeControl, Tournament, TournamentError, TournamentId, TournamentPlayerId, TournamentStatus,
-    expected_score,
+    TimeControl, Tournament, TournamentError, TournamentId, TournamentPlayer, TournamentPlayerId,
+    TournamentStatus, expected_score,
 };
 
 /// Local games after which K drops from 40.
@@ -169,25 +169,7 @@ fn rate(
         let entry = t.player(player)?;
         Some(match states.get(&(entry.player_id, time_control)) {
             Some(state) => (entry.player_id, *state, false),
-            None => {
-                // The tournament's copy, else the player list's current rating
-                // (the player may have been linked to FIDE after joining).
-                let fide = t.calculation_rating(entry).or_else(|| {
-                    start
-                        .current
-                        .get(&entry.player_id)
-                        .and_then(|r| calculation_rating(*r, time_control))
-                });
-                let start = fide.unwrap_or(start.default);
-                let state = State {
-                    rating: start,
-                    games: 0,
-                    reached_2400: start.get() >= 2400,
-                    start,
-                    start_from_fide: fide.is_some(),
-                };
-                (entry.player_id, state, true)
-            }
+            None => (entry.player_id, starting_state(t, entry, start), true),
         })
     };
 
@@ -275,6 +257,56 @@ fn rate(
         });
     }
     Ok(reports)
+}
+
+/// A player's state before their first locally rated tournament: from the FIDE
+/// rating (the tournament's copy, else the player list's current one, since the
+/// player may have been linked to FIDE after joining), else the club default.
+fn starting_state(t: &Tournament, entry: &TournamentPlayer, start: &LocalStart) -> State {
+    let time_control = t.settings().time_control();
+    let fide = t.calculation_rating(entry).or_else(|| {
+        start
+            .current
+            .get(&entry.player_id)
+            .and_then(|r| calculation_rating(*r, time_control))
+    });
+    let rating = fide.unwrap_or(start.default);
+    State {
+        rating,
+        games: 0,
+        reached_2400: rating.get() >= 2400,
+        start: rating,
+        start_from_fide: fide.is_some(),
+    }
+}
+
+/// Each player's local rating going into `target` (in any status, a draft too):
+/// after every counted tournament rated before it, else their starting rating.
+pub fn local_ratings_before(
+    tournaments: &[Tournament],
+    target: &Tournament,
+    start: &LocalStart,
+) -> Result<HashMap<TournamentPlayerId, Rating>, TournamentError> {
+    let time_control = target.settings().time_control();
+    let key = (target.settings().end_date(), target.id());
+    let mut states = States::new();
+    for t in rating_order(tournaments) {
+        if (t.settings().end_date(), t.id()) >= key {
+            break;
+        }
+        let reports = rate(t, &states, start)?;
+        apply(&mut states, t.settings().time_control(), &reports);
+    }
+    Ok(target
+        .players()
+        .iter()
+        .map(|entry| {
+            let rating = states
+                .get(&(entry.player_id, time_control))
+                .map_or_else(|| starting_state(target, entry, start).rating, |s| s.rating);
+            (entry.id, rating)
+        })
+        .collect())
 }
 
 /// Applies a tournament's reports to the states.
@@ -698,6 +730,83 @@ mod tests {
             TournamentId(2)
         );
         assert!(ratings.rapid.is_empty() && ratings.blitz.is_empty());
+    }
+
+    #[test]
+    fn checkers_tournaments_rate_and_seed_players_by_their_local_rating_before_them() {
+        // Player 1 (chess 1800) loses both games to player 2 (no chess rating).
+        let first = tournament(
+            1,
+            "2026-12-19",
+            TimeControl::Checkers,
+            &[(1, Some(1800), None), (2, None, None)],
+            &[&[(1, 2, BlackWin)], &[(2, 1, WhiteWin)]],
+        );
+        let after = local_ratings(std::slice::from_ref(&first), &start()).unwrap();
+        let (one, two) = (
+            line(&after.checkers, 1).rating,
+            line(&after.checkers, 2).rating,
+        );
+
+        // A later checkers draft with both (player 2 now has a chess rating of 2200,
+        // above player 1's) and a newcomer (player 3, no rating).
+        let settings = TournamentSettings::new(SettingsInput {
+            start_date: "2026-12-27".parse().unwrap(),
+            end_date: "2026-12-27".parse().unwrap(),
+            time_control: TimeControl::Checkers,
+            ..crate::settings::tests::input()
+        })
+        .unwrap();
+        let mut draft = Tournament::new(TournamentId(9), settings);
+        for (n, rating) in [(1, Some(1800)), (2, Some(2200)), (3, None)] {
+            let player = Player {
+                id: PlayerId(n),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("Žaidėjas {n}"),
+                    first_name: "Ona".into(),
+                    standard_rating: rating,
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            draft
+                .add_player(TournamentPlayerId(900 + n), &player)
+                .unwrap();
+        }
+        let before =
+            local_ratings_before(&[first.clone(), draft.clone()], &draft, &start()).unwrap();
+        assert_eq!(before[&TournamentPlayerId(901)], one);
+        assert_eq!(before[&TournamentPlayerId(902)], two);
+        assert_eq!(before[&TournamentPlayerId(903)], r(1200));
+        // Its own tournament doesn't count: the first one's ratings before it are the starts.
+        let own = local_ratings_before(std::slice::from_ref(&first), &first, &start()).unwrap();
+        assert_eq!(own[&TournamentPlayerId(101)], r(1800));
+
+        // Rated and seeded by the local rating, never the chess one.
+        let entry = |t: &Tournament, id| t.player(TournamentPlayerId(id)).unwrap().clone();
+        assert_eq!(draft.rating_of(&entry(&draft, 901)), None);
+        draft.set_local_ratings(before);
+        assert_eq!(draft.rating_of(&entry(&draft, 901)), Some(one));
+        draft
+            .assign_start_numbers(SeedingRequest::ByRating)
+            .unwrap();
+        let mut order: Vec<_> = draft.players().iter().collect();
+        order.sort_by_key(|p| p.start_number);
+        // By chess it would be 2, 1, 3; by local rating it's 1, 2, 3.
+        assert!(one > two && two > r(1200));
+        assert_eq!(
+            order.iter().map(|p| p.id.0).collect::<Vec<_>>(),
+            vec![901, 902, 903]
+        );
+        // The app shows the local rating where chess shows the standard one.
+        let shown = draft.details();
+        let p1 = shown
+            .tournament
+            .players()
+            .iter()
+            .find(|p| p.id.0 == 901)
+            .unwrap();
+        assert_eq!(p1.ratings.standard, Some(one));
     }
 
     #[test]

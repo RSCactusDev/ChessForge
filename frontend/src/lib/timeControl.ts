@@ -1,6 +1,9 @@
 import type { Ratings_Serialize as Ratings, TimeControl } from "./bindings";
 
-/** The rating a player uses in a time control: checkers uses the chess standard rating. */
+/**
+ * The rating a player uses in a time control. In a checkers tournament the standard
+ * rating holds the local checkers rating before it (Rust puts it there).
+ */
 export function ratingIn(ratings: Ratings, timeControl: TimeControl): number | null {
   return timeControl === "checkers" ? ratings.standard : ratings[timeControl];
 }

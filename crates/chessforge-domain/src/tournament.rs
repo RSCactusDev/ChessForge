@@ -1,11 +1,12 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
 use crate::rating::KFactor;
 use crate::round::{Round, Withdrawal};
-use crate::seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
-use crate::settings::TournamentSettings;
+use crate::seeding::{Seeding, SeedingRequest, order_by, order_randomly};
+use crate::settings::{TimeControl, TournamentSettings};
 use crate::{Color, Date};
 
 /// ID of a tournament. Assigned by storage.
@@ -106,6 +107,10 @@ pub struct Tournament {
     pub(crate) withdrawals: Vec<Withdrawal>,
     /// Swiss: the top seed's color in round 1, once decided (by lot or as set).
     pub(crate) first_color: Option<Color>,
+    /// Checkers: each player's local checkers rating before this tournament, given by
+    /// the caller ([`Tournament::set_local_ratings`]); computed, never stored.
+    #[serde(skip)]
+    pub(crate) local_ratings: Option<HashMap<TournamentPlayerId, Rating>>,
 }
 
 /// A tournament as shown in the tournament list.
@@ -178,6 +183,7 @@ impl Tournament {
             rounds: Vec::new(),
             withdrawals: Vec::new(),
             first_color: None,
+            local_ratings: None,
         }
     }
 
@@ -207,6 +213,7 @@ impl Tournament {
             rounds,
             withdrawals,
             first_color,
+            local_ratings: None,
         };
         for player in players {
             tournament.check_not_entered(&player)?;
@@ -297,7 +304,7 @@ impl Tournament {
         }
         let (numbers, seeding) = match request {
             SeedingRequest::ByRating => (
-                numbered(order_by_rating(&self.players, self.settings.time_control())),
+                numbered(order_by(&self.players, |p| self.rating_of(p))),
                 Seeding::ByRating,
             ),
             SeedingRequest::Random { seed } => (
@@ -340,10 +347,21 @@ impl Tournament {
     }
 
     /// A player's rating for this tournament's time control (`None` = unrated).
+    /// In a checkers tournament: the player's local checkers rating before it (see
+    /// [`Tournament::set_local_ratings`]), never a chess rating.
     pub fn rating_of(&self, player: &TournamentPlayer) -> Option<Rating> {
+        if self.settings.time_control() == TimeControl::Checkers {
+            return self.local_ratings.as_ref()?.get(&player.id).copied();
+        }
         player
             .ratings
             .for_time_control(self.settings.time_control())
+    }
+
+    /// Gives a checkers tournament its players' local ratings before it (from
+    /// [`crate::local_ratings_before`]), used for seeding, pairing and display.
+    pub fn set_local_ratings(&mut self, ratings: HashMap<TournamentPlayerId, Rating>) {
+        self.local_ratings = Some(ratings);
     }
 
     /// Whether the tournament may be deleted. A draft always; a started or finished

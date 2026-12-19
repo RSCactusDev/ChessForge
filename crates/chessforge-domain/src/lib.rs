@@ -47,7 +47,7 @@ pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use local_rating::{
     LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, LocalStart,
-    local_rating_reports, local_ratings,
+    local_rating_reports, local_ratings, local_ratings_before,
 };
 pub use marathon::{
     Marathon, MarathonError, MarathonId, MarathonInput, MarathonRow, MarathonScoring,
