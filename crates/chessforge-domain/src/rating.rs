@@ -12,8 +12,8 @@
 use serde::Serialize;
 
 use crate::{
-    Color, Points, Rating, RoundStatus, TimeControl, Tournament, TournamentError, TournamentPlayer,
-    TournamentPlayerId, TournamentStatus,
+    Color, Points, Rating, Ratings, RoundStatus, TimeControl, Tournament, TournamentError,
+    TournamentPlayer, TournamentPlayerId, TournamentStatus,
 };
 
 /// A K-factor (the multiplier for a rating change). FIDE uses 40, 20 and 10, and lower
@@ -238,18 +238,22 @@ pub struct RatingReport {
     pub performance: Option<i32>,
 }
 
+/// The rating used in calculations for a time control: its own, or for rapid and
+/// blitz the standard rating if the player has none (7.2.1).
+pub fn calculation_rating(ratings: Ratings, time_control: TimeControl) -> Option<Rating> {
+    ratings
+        .for_time_control(time_control)
+        .or(match time_control {
+            TimeControl::Standard | TimeControl::Checkers => None,
+            TimeControl::Rapid | TimeControl::Blitz => ratings.standard,
+        })
+}
+
 impl Tournament {
     /// The rating used for a player in calculations: the tournament's time control,
     /// or for rapid and blitz the standard rating if the player has none (7.2.1).
     pub fn calculation_rating(&self, player: &TournamentPlayer) -> Option<Rating> {
-        let time_control = self.settings.time_control();
-        player
-            .ratings
-            .for_time_control(time_control)
-            .or(match time_control {
-                TimeControl::Standard | TimeControl::Checkers => None,
-                TimeControl::Rapid | TimeControl::Blitz => player.ratings.standard,
-            })
+        calculation_rating(player.ratings, self.settings.time_control())
     }
 
     /// The K the app suggests for a player (see [`suggested_k_factor`]), using the year

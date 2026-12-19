@@ -44,8 +44,8 @@ pub use fide_list::{
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use local_rating::{
-    LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, local_rating_reports,
-    local_ratings,
+    LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, LocalStart,
+    local_rating_reports, local_ratings,
 };
 pub use marathon::{
     Marathon, MarathonError, MarathonId, MarathonInput, MarathonRow, MarathonScoring,

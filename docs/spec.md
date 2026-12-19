@@ -302,8 +302,10 @@ Decided 2026-12-12. The club's own Elo ratings, separate from FIDE.
   year they turn 18) rated under 2300; 10 once the local rating has reached 2400;
   otherwise 20. Then the 700 cap (K × games ≤ 700).
 - **Starting rating:** the player's FIDE rating for the time control in their
-  first locally rated tournament (rapid and blitz fall back to standard, as in §8);
-  without one, the club's starting rating (a setting, default 1200).
+  first locally rated tournament (rapid and blitz fall back to standard, as in §8;
+  checkers uses standard only); without one, the club's starting rating (a setting,
+  default 1200). The rating is the tournament's copy; if that has none, the player
+  list's current one (decided 2026-12-19: players linked to FIDE after joining).
 - **Which games:** only games played over the board. Forfeits and byes don't
   count, nor do games annulled by a withdrawal. A player without games isn't rated
   in that tournament.

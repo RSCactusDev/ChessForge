@@ -19,10 +19,10 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::rating::{dp, round_hundredths};
+use crate::rating::{calculation_rating, dp, round_hundredths};
 use crate::{
-    Color, Date, KFactor, PlayerId, Points, RatedGame, Rating, RoundStatus, TimeControl,
-    Tournament, TournamentError, TournamentId, TournamentPlayerId, TournamentStatus,
+    Color, Date, KFactor, Player, PlayerId, Points, RatedGame, Rating, Ratings, RoundStatus,
+    TimeControl, Tournament, TournamentError, TournamentId, TournamentPlayerId, TournamentStatus,
     expected_score,
 };
 
@@ -133,13 +133,34 @@ fn rating_order(tournaments: &[Tournament]) -> Vec<&Tournament> {
     counted
 }
 
+/// Where a player's first local rating comes from: their FIDE rating for the time
+/// control (the tournament's copy, else the player list's), else `default`.
+#[derive(Debug, Clone)]
+pub struct LocalStart {
+    pub default: Rating,
+    /// The player list's current FIDE ratings.
+    pub current: HashMap<PlayerId, Ratings>,
+}
+
+impl LocalStart {
+    pub fn new(default: Rating, players: &[Player]) -> Self {
+        LocalStart {
+            default,
+            current: players
+                .iter()
+                .map(|p| (p.id, p.details.ratings()))
+                .collect(),
+        }
+    }
+}
+
 type States = HashMap<(PlayerId, TimeControl), State>;
 
 /// Rates `t` counting its closed rounds, from the ratings in `states` (unchanged).
 fn rate(
     t: &Tournament,
     states: &States,
-    default_start: Rating,
+    start: &LocalStart,
 ) -> Result<Vec<LocalRatingReport>, TournamentError> {
     let time_control = t.settings().time_control();
     let year = t.settings().end_date().year();
@@ -149,8 +170,15 @@ fn rate(
         Some(match states.get(&(entry.player_id, time_control)) {
             Some(state) => (entry.player_id, *state, false),
             None => {
-                let fide = t.calculation_rating(entry);
-                let start = fide.unwrap_or(default_start);
+                // The tournament's copy, else the player list's current rating
+                // (the player may have been linked to FIDE after joining).
+                let fide = t.calculation_rating(entry).or_else(|| {
+                    start
+                        .current
+                        .get(&entry.player_id)
+                        .and_then(|r| calculation_rating(*r, time_control))
+                });
+                let start = fide.unwrap_or(start.default);
                 let state = State {
                     rating: start,
                     games: 0,
@@ -269,13 +297,13 @@ fn apply(states: &mut States, time_control: TimeControl, reports: &[LocalRatingR
 /// finished ones marked "rated locally" count).
 pub fn local_ratings(
     tournaments: &[Tournament],
-    default_start: Rating,
+    start: &LocalStart,
 ) -> Result<LocalRatings, TournamentError> {
     let mut states = States::new();
     let mut ratings: HashMap<(PlayerId, TimeControl), LocalRating> = HashMap::new();
     for t in rating_order(tournaments) {
         let time_control = t.settings().time_control();
-        let reports = rate(t, &states, default_start)?;
+        let reports = rate(t, &states, start)?;
         apply(&mut states, time_control, &reports);
         for report in reports {
             let Some(entry) = t.player(report.player) else {
@@ -347,7 +375,7 @@ pub fn local_ratings(
 pub fn local_rating_reports(
     tournaments: &[Tournament],
     target: &Tournament,
-    default_start: Rating,
+    start: &LocalStart,
 ) -> Result<Vec<LocalRatingReport>, TournamentError> {
     if target.status() == TournamentStatus::Draft {
         return Err(TournamentError::NotStarted);
@@ -358,10 +386,10 @@ pub fn local_rating_reports(
         if (t.settings().end_date(), t.id()) >= key {
             break;
         }
-        let reports = rate(t, &states, default_start)?;
+        let reports = rate(t, &states, start)?;
         apply(&mut states, t.settings().time_control(), &reports);
     }
-    rate(target, &states, default_start)
+    rate(target, &states, start)
 }
 
 #[cfg(test)]
@@ -449,6 +477,10 @@ mod tests {
         t
     }
 
+    fn start() -> LocalStart {
+        LocalStart::new(r(1200), &[])
+    }
+
     fn line(list: &[LocalRating], player: i64) -> &LocalRating {
         list.iter().find(|l| l.player == PlayerId(player)).unwrap()
     }
@@ -482,7 +514,7 @@ mod tests {
             (2, None),
             [WhiteWin, Draw],
         );
-        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        let ratings = local_ratings(&[t], &start()).unwrap();
         let one = line(&ratings.standard, 1);
         assert_eq!(
             (one.start, one.start_from_fide, one.rating, one.games),
@@ -517,7 +549,7 @@ mod tests {
             (2, None),
             [WhiteWin, Draw],
         );
-        let ratings = local_ratings(&[feb, jan], r(1200)).unwrap();
+        let ratings = local_ratings(&[feb, jan], &start()).unwrap();
         let one = line(&ratings.standard, 1);
         assert_eq!(
             one.history
@@ -561,7 +593,7 @@ mod tests {
             .zip(1..)
             .map(|(date, id)| tournament(id, date, TimeControl::Standard, &players, &refs))
             .collect();
-        let ratings = local_ratings(&events, r(1200)).unwrap();
+        let ratings = local_ratings(&events, &start()).unwrap();
         let adult = line(&ratings.standard, 2);
         let ks: Vec<(u32, u8, u8)> = adult
             .history
@@ -608,7 +640,7 @@ mod tests {
             &players[..20],
             &refs,
         );
-        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        let ratings = local_ratings(&[t], &start()).unwrap();
         let report = &line(&ratings.standard, 1).history[0].report;
         assert_eq!(report.games.len(), 19);
         assert_eq!(
@@ -626,7 +658,7 @@ mod tests {
             (2, Some(1700)),
             [GameResult::WhiteForfeitWin, Draw],
         );
-        let ratings = local_ratings(&[t], r(1200)).unwrap();
+        let ratings = local_ratings(&[t], &start()).unwrap();
         // Only the draw counts.
         assert_eq!(line(&ratings.standard, 1).games, 1);
 
@@ -640,7 +672,7 @@ mod tests {
         // Switched off after it finished: allowed, and it no longer counts.
         let settings = off.settings().clone().with_rated_locally(false);
         off.update_settings(settings).unwrap();
-        let ratings = local_ratings(&[off], r(1200)).unwrap();
+        let ratings = local_ratings(&[off], &start()).unwrap();
         assert!(ratings.standard.is_empty());
     }
 
@@ -654,7 +686,7 @@ mod tests {
             &[&[(1, 2, WhiteWin)], &[(2, 1, Draw)]],
         );
         let standard = duel(2, "2026-12-20", (1, Some(1800)), (2, None), [Draw, Draw]);
-        let ratings = local_ratings(&[checkers, standard], r(1200)).unwrap();
+        let ratings = local_ratings(&[checkers, standard], &start()).unwrap();
         let one = line(&ratings.checkers, 1);
         assert_eq!((one.start, one.start_from_fide), (r(1800), true));
         assert_eq!(one.games, 2);
@@ -669,6 +701,33 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_start_rating_comes_from_the_player_list() {
+        // Neither player had a FIDE rating when they joined.
+        let t = duel(1, "2026-12-19", (1, None), (2, None), [Draw, Draw]);
+        let listed = |id: i64, standard: Option<u16>, rapid: Option<u16>| Player {
+            id: PlayerId(id),
+            details: PlayerDetails::new(PlayerInput {
+                surname: "Gulbinas".into(),
+                first_name: "Ignas".into(),
+                standard_rating: standard,
+                rapid_rating: rapid,
+                ..Default::default()
+            })
+            .unwrap(),
+        };
+        let start = LocalStart::new(
+            r(1200),
+            &[listed(1, Some(1800), None), listed(2, None, Some(1747))],
+        );
+        let ratings = local_ratings(&[t], &start).unwrap();
+        let one = line(&ratings.standard, 1);
+        assert_eq!((one.start, one.start_from_fide), (r(1800), true));
+        // Only a rapid rating: a standard tournament starts from the default.
+        let two = line(&ratings.standard, 2);
+        assert_eq!((two.start, two.start_from_fide), (r(1200), false));
+    }
+
+    #[test]
     fn each_time_control_has_its_own_rating_and_rapid_falls_back_to_standard() {
         let rapid = tournament(
             1,
@@ -677,7 +736,7 @@ mod tests {
             &[(1, Some(1800), None), (2, None, None)],
             &[&[(1, 2, BlackWin)], &[(2, 1, Draw)]],
         );
-        let ratings = local_ratings(&[rapid], r(1200)).unwrap();
+        let ratings = local_ratings(&[rapid], &start()).unwrap();
         assert!(ratings.standard.is_empty());
         let one = line(&ratings.rapid, 1);
         assert_eq!((one.start, one.start_from_fide), (r(1800), true));
@@ -700,20 +759,20 @@ mod tests {
             [WhiteWin, WhiteWin],
         );
         let all = [jan.clone(), feb.clone()];
-        let history = local_ratings(&all, r(1200)).unwrap();
-        let reports = local_rating_reports(&all, &feb, r(1200)).unwrap();
+        let history = local_ratings(&all, &start()).unwrap();
+        let reports = local_rating_reports(&all, &feb, &start()).unwrap();
         let one = reports.iter().find(|r| r.player_id == PlayerId(1)).unwrap();
         assert_eq!(one, &line(&history.standard, 1).history[1].report);
 
         // A draft can't be rated; a running one counts its closed rounds.
         let mut running = Tournament::new(TournamentId(3), jan.settings().clone());
         assert_eq!(
-            local_rating_reports(&all, &running, r(1200)).unwrap_err(),
+            local_rating_reports(&all, &running, &start()).unwrap_err(),
             TournamentError::NotStarted
         );
         running = jan.clone();
         assert_eq!(
-            local_rating_reports(&[], &running, r(1200)).unwrap().len(),
+            local_rating_reports(&[], &running, &start()).unwrap().len(),
             2
         );
     }
@@ -745,7 +804,7 @@ mod tests {
                     duel(id, &date, (x, fide), (y, None), [result(a), result(b)])
                 })
                 .collect();
-            let ratings = local_ratings(&tournaments, r(1200)).unwrap();
+            let ratings = local_ratings(&tournaments, &start()).unwrap();
             for line in &ratings.standard {
                 let mut rating = line.start;
                 let mut games = 0;
