@@ -97,6 +97,13 @@ player's history and performance rating.
 - **Print or save as PDF:** round pairings, result slips (four per A4 sheet),
   standings, the crosstable, marathon standings and local ratings. Each printout
   can be in Lithuanian or English, whatever language the app is in.
+- **Tournament report:** one click prints, or saves as a single PDF, the whole
+  tournament: player list, every round's pairings with results, final standings,
+  crosstable and colors table. Each part starts on a new page; pick which parts to
+  include.
+- **Templates:** *Classical* (black on white), *Modern* (blue accents) or *Charming*
+  (rounded font, trophy and medals, for children's events), chosen in Settings or
+  the Print window.
 - **TRF export:** the **Export TRF** button on a tournament's page saves a FIDE
   TRF file, the format used for FIDE rating reports and chess-results uploads.
 
