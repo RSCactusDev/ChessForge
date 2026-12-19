@@ -14,7 +14,7 @@ import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
 import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../../standings";
-import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult } from "../lib";
+import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult, startNumberNote } from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
 
@@ -365,8 +365,6 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
-        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
-        <Text style={[s.th, s.right, { width: 22 }]}>{t("print.columns.startNumber")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {sheet.lines.map((l, i) => (
@@ -386,10 +384,8 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
-          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
-          <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
           <Text style={[s.td, { flex: 1 }]}>
-            {`${labels?.[row] ?? row + 1}. ${playerName(l.player)}`}
+            {`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}
             {l.byes.length > 0 || l.absences.length > 0
               ? `  (${unpairedNote(t, "print", l.byes, l.absences)})`
               : ""}
@@ -456,8 +452,6 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
-        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
-        <Text style={[s.th, s.right, { width: 22 }]}>{t("print.columns.startNumber")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {rounds.map((round) => (
@@ -474,11 +468,9 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
-          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
-          <Text style={[s.td, s.right, { width: 22 }]}>{n(l.player.startNumber)}</Text>
           <Text
             style={[s.td, { flex: 1 }]}
-          >{`${labels?.[row] ?? row + 1}. ${playerName(l.player)}`}</Text>
+          >{`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}</Text>
           <Text style={[s.td, s.right, { width: 30 }]}>{n(l.player.rating)}</Text>
           {l.rounds.map((c) => (
             <Text

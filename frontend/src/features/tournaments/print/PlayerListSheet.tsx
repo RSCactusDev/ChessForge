@@ -18,6 +18,8 @@ export function withdrawalNote(line: PlayerListLine, { t }: PrintT): string {
 /** The tournament's players: start number, name, FIDE ID, rating, city, club and birth year. */
 export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
   const { t } = p;
+  // FIDE doesn't rate checkers: no FIDE ID column.
+  const fide = sheet.header.timeControl !== "checkers";
   return (
     <>
       <PrintHeader header={sheet.header} title={t("print.kinds.playerList")} p={p} />
@@ -26,7 +28,7 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
           <tr>
             <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
-            <th className={`${th} ${num}`}>{t("print.columns.fideId")}</th>
+            {fide && <th className={`${th} ${num}`}>{t("print.columns.fideId")}</th>}
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
             <th className={th}>{t("print.columns.city")}</th>
             <th className={th}>{t("print.columns.club")}</th>
@@ -43,7 +45,7 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                   <PlayerName player={l.player} />
                   {note && <span className="ml-2 text-[9pt]">({note})</span>}
                 </td>
-                <td className={`${td} ${num}`}>{l.fideId ?? ""}</td>
+                {fide && <td className={`${td} ${num}`}>{l.fideId ?? ""}</td>}
                 <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
                 <td className={td}>{l.player.city ?? ""}</td>
                 <td className={td}>{l.player.club ?? ""}</td>

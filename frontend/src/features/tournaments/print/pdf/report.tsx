@@ -18,13 +18,14 @@ const n = (value: number | null | undefined) =>
 /** The player list as a PDF page. */
 export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT }) {
   const { t } = p;
+  const fide = sheet.header.timeControl !== "checkers";
   return (
     <Page size="A4" style={s.page}>
       <PdfHeader header={sheet.header} title={t("print.kinds.playerList")} p={p} />
       <View style={s.headRow} fixed>
         <Text style={[s.th, s.right, { width: 26 }]}>{t("print.columns.startNumber")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
-        <Text style={[s.th, s.right, { width: 62 }]}>{t("print.columns.fideId")}</Text>
+        {fide && <Text style={[s.th, s.right, { width: 62 }]}>{t("print.columns.fideId")}</Text>}
         <Text style={[s.th, s.right, { width: 34 }]}>{t("print.columns.rating")}</Text>
         <Text style={[s.th, { width: 70 }]}>{t("print.columns.city")}</Text>
         <Text style={[s.th, { width: 110 }]}>{t("print.columns.club")}</Text>
@@ -38,7 +39,7 @@ export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT
             <Text style={[s.td, { flex: 1 }]}>
               {playerName(l.player) + (note ? `  (${note})` : "")}
             </Text>
-            <Text style={[s.td, s.right, { width: 62 }]}>{n(l.fideId)}</Text>
+            {fide && <Text style={[s.td, s.right, { width: 62 }]}>{n(l.fideId)}</Text>}
             <Text style={[s.td, s.right, { width: 34 }]}>{n(l.player.rating)}</Text>
             <Text style={[s.td, { width: 70 }]}>{l.player.city ?? ""}</Text>
             <Text style={[s.td, { width: 110 }]}>{l.player.club ?? ""}</Text>
@@ -78,6 +79,9 @@ export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
   const { t } = p;
   const landscape = colorsNeedLandscape(sheet.rounds);
   const width = 16;
+  // As wide as the longest name (about 4.6 pt a letter at this size), not the page.
+  const longest = Math.max(...sheet.lines.map((l) => playerName(l.player).length), 10);
+  const nameWidth = Math.min(Math.round(longest * 4.6) + 12, 240);
   const rounds = Array.from({ length: sheet.rounds }, (_, i) => i + 1);
   const divider = (round: number) =>
     sheet.cycle > 0 && round === sheet.cycle + 1 ? { borderLeftWidth: 1.2 } : {};
@@ -98,7 +102,7 @@ export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
         <>
           <View style={s.headRow} fixed>
             <Text style={[s.th, s.right, { width: 26 }]}>{t("print.columns.startNumber")}</Text>
-            <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
+            <Text style={[s.th, { width: nameWidth }]}>{t("print.columns.name")}</Text>
             {rounds.map((r) => (
               <Text key={r} style={[s.th, s.center, box(r), { paddingHorizontal: 0 }]}>
                 {r}
@@ -110,7 +114,7 @@ export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
           {sheet.lines.map((l) => (
             <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
               <Text style={[s.td, s.right, { width: 26 }]}>{n(l.player.startNumber)}</Text>
-              <Text style={[s.td, { flex: 1 }]}>{playerName(l.player)}</Text>
+              <Text style={[s.td, { width: nameWidth }]}>{playerName(l.player)}</Text>
               {l.cells.map((c) => (
                 <View
                   key={c.round}

@@ -11,7 +11,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
   const cycleStart = (round: number) =>
     sheet.cycle > 0 && round === sheet.cycle + 1 ? "border-l-2 border-l-black" : "";
   // Narrow, centred round columns with a line between them, like the crosstable;
-  // the name column takes the rest of the width.
+  // the table is only as wide as its names, not the page.
   const roundHead =
     "w-7 border-black border-b border-l border-l-gray-400 px-0 py-1 text-center font-semibold";
   const roundCell = "w-7 border-gray-400 border-b border-l px-0 py-0.5 text-center align-middle";
@@ -23,7 +23,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
         <p>{t("standings.colors.none")}</p>
       ) : (
         <>
-          <table className="w-full">
+          <table>
             <thead>
               <tr>
                 <th className={`${th} ${num} w-8`}>{t("print.columns.startNumber")}</th>
@@ -43,7 +43,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
               {sheet.lines.map((l) => (
                 <tr key={l.player.id}>
                   <td className={`${td} ${num}`}>{l.player.startNumber}</td>
-                  <td className={`${td} whitespace-nowrap`}>
+                  <td className={`${td} whitespace-nowrap pr-6`}>
                     <PlayerName player={l.player} />
                   </td>
                   {l.cells.map((c) => (

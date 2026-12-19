@@ -1,8 +1,9 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
-import { formatPlace, formatPoints } from "@/lib/score";
+import { formatPoints } from "@/lib/score";
 import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
+import { startNumberNote } from "./lib";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
 
@@ -33,8 +34,6 @@ export function CrosstableSheet({ sheet, labels, p }: Props) {
       <table className="text-[9.5pt]">
         <thead>
           <tr>
-            <th className={`${th} ${num}`}>{t("print.columns.place")}</th>
-            <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
             {sheet.lines.map((l, i) => (
@@ -53,11 +52,10 @@ export function CrosstableSheet({ sheet, labels, p }: Props) {
         <tbody>
           {sheet.lines.map((l, row) => (
             <tr key={l.player.id}>
-              <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
-              <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={`${td} whitespace-nowrap`}>
                 <span className="mr-1 tabular-nums">{labels?.[row] ?? row + 1}.</span>
                 <PlayerName player={l.player} />
+                {startNumberNote(l.player.startNumber, labels)}
                 {(l.byes.length > 0 || l.absences.length > 0) && (
                   <span className="ml-2 text-[8pt]">
                     ({unpairedNote(t, "print", l.byes, l.absences)})
@@ -115,8 +113,6 @@ function SwissCrosstableSheet({ sheet, labels, p }: Props) {
       <table className="text-[9pt]">
         <thead>
           <tr>
-            <th className={`${th} ${num}`}>{t("print.columns.place")}</th>
-            <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
             {rounds.map((round) => (
@@ -135,11 +131,10 @@ function SwissCrosstableSheet({ sheet, labels, p }: Props) {
         <tbody>
           {sheet.lines.map((l, row) => (
             <tr key={l.player.id}>
-              <td className={`${td} ${num}`}>{formatPlace(l.place, l.placeTo)}</td>
-              <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={`${td} whitespace-nowrap`}>
                 <span className="mr-1 tabular-nums">{labels?.[row] ?? row + 1}.</span>
                 <PlayerName player={l.player} />
+                {startNumberNote(l.player.startNumber, labels)}
               </td>
               <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
               {l.rounds.map((c) => (

@@ -119,3 +119,11 @@ export function showsResult(
 ): boolean {
   return line.result !== null && (withResults || line.decidedByWithdrawal);
 }
+
+/**
+ * " (6)": the start number after the name, in ranking order (rows numbered by
+ * place). Rows ordered by start number (`labels`) are numbered by it already.
+ */
+export function startNumberNote(startNumber: number | null, labels?: readonly number[]): string {
+  return labels || startNumber == null ? "" : ` (${startNumber})`;
+}
