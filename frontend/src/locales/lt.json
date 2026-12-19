@@ -230,7 +230,8 @@
     "timeControl": {
       "standard": "Klasikinė",
       "rapid": "Greitoji",
-      "blitz": "Žaibo"
+      "blitz": "Žaibo",
+      "checkers": "Šaškės"
     },
     "pairingSystem": {
       "singleRoundRobin": "Ratų sistema",

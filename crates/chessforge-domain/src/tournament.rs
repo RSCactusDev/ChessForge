@@ -813,6 +813,31 @@ mod tests {
     }
 
     #[test]
+    fn a_started_tournament_can_switch_to_and_from_checkers_only() {
+        let mut t = started();
+        let base = settings_input();
+        let with = |time_control| {
+            settings(SettingsInput {
+                time_control,
+                ..settings_input()
+            })
+        };
+        let other = if base.time_control == TimeControl::Rapid {
+            TimeControl::Blitz
+        } else {
+            TimeControl::Rapid
+        };
+        assert_eq!(
+            t.update_settings(with(other)).unwrap_err(),
+            TournamentError::SettingsFixedAfterStart
+        );
+        t.update_settings(with(TimeControl::Checkers)).unwrap();
+        assert_eq!(t.settings().time_control(), TimeControl::Checkers);
+        t.update_settings(with(base.time_control)).unwrap();
+        assert_eq!(t.settings().time_control(), base.time_control);
+    }
+
+    #[test]
     fn from_parts_rejects_duplicate_entries() {
         let a = TournamentPlayer::snapshot(TournamentPlayerId(1), &player(10, "A"));
         let same_player = TournamentPlayer::snapshot(TournamentPlayerId(2), &player(10, "A"));

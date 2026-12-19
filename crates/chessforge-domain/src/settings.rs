@@ -12,6 +12,9 @@ pub enum TimeControl {
     Standard,
     Rapid,
     Blitz,
+    /// Checkers (draughts): players' chess standard rating is used, FIDE doesn't
+    /// rate it, and it has its own local club rating.
+    Checkers,
 }
 
 impl Ratings {
@@ -21,6 +24,8 @@ impl Ratings {
             TimeControl::Standard => self.standard,
             TimeControl::Rapid => self.rapid,
             TimeControl::Blitz => self.blitz,
+            // Checkers uses the chess standard rating (the arbiter's choice, 2026-12-19).
+            TimeControl::Checkers => self.standard,
         }
     }
 }
@@ -361,7 +366,11 @@ impl TournamentSettings {
     /// tiebreaks or the Swiss settings. (Tiebreaks must be
     /// announced before the start.) Name, place, dates and time-control text stay editable.
     pub fn changes_fixed_settings(&self, other: &TournamentSettings) -> bool {
-        self.time_control != other.time_control
+        // Switching to or from checkers is allowed after the start: nothing stored
+        // depends on it (ratings are computed from the results).
+        let checkers = self.time_control == TimeControl::Checkers
+            || other.time_control == TimeControl::Checkers;
+        (self.time_control != other.time_control && !checkers)
             || self.pairing_system != other.pairing_system
             || self.double_round_robin_order != other.double_round_robin_order
             || self.bye_points != other.bye_points

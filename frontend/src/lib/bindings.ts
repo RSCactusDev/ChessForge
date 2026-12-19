@@ -846,6 +846,7 @@ export type LocalRatings_Deserialize = {
 	standard: LocalRating_Deserialize[],
 	rapid: LocalRating_Deserialize[],
 	blitz: LocalRating_Deserialize[],
+	checkers: LocalRating_Deserialize[],
 };
 
 /**
@@ -856,6 +857,7 @@ export type LocalRatings_Serialize = {
 	standard: LocalRating_Serialize[],
 	rapid: LocalRating_Serialize[],
 	blitz: LocalRating_Serialize[],
+	checkers: LocalRating_Serialize[],
 };
 
 /**  A marathon and its stages, in the order they were added. */
@@ -1763,7 +1765,12 @@ export type TiebreakValue =
 { unit: "count"; value: number };
 
 /**  Time-control category. Selects which FIDE rating the tournament uses. */
-export type TimeControl = "standard" | "rapid" | "blitz";
+export type TimeControl = "standard" | "rapid" | "blitz" | 
+/**
+ *  Checkers (draughts): players' chess standard rating is used, FIDE doesn't
+ *  rate it, and it has its own local club rating.
+ */
+"checkers";
 
 /**  FIDE titles. */
 export type Title = "GM" | "IM" | "FM" | "CM" | "WGM" | "WIM" | "WFM" | "WCM";

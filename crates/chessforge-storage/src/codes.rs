@@ -43,6 +43,7 @@ codes!(time_control_code, time_control_from_code, TimeControl {
     TimeControl::Standard => "standard",
     TimeControl::Rapid => "rapid",
     TimeControl::Blitz => "blitz",
+    TimeControl::Checkers => "checkers",
 });
 
 codes!(pairing_system_code, pairing_system_from_code, PairingSystem {
@@ -116,6 +117,7 @@ mod tests {
             TimeControl::Standard,
             TimeControl::Rapid,
             TimeControl::Blitz,
+            TimeControl::Checkers,
         ] {
             assert_eq!(time_control_code(t), serde_name(t));
             assert_eq!(time_control_from_code(time_control_code(t)), Some(t));

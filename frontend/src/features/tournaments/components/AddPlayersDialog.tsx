@@ -19,6 +19,7 @@ import type {
 } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { compareNames, displayName, matchesWords } from "@/lib/names";
+import { ratingIn } from "@/lib/timeControl";
 import { useAddPlayers } from "../queries";
 
 type Props = {
@@ -97,7 +98,7 @@ export function AddPlayersDialog({ open, onOpenChange, tournament, players }: Pr
         ) : (
           <ul className="grid max-h-80 gap-0.5 overflow-y-auto">
             {visible.map((p) => {
-              const rating = p.details.ratings[timeControl];
+              const rating = ratingIn(p.details.ratings, timeControl);
               return (
                 <li key={p.id}>
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent">

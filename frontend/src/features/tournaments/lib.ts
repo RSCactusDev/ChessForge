@@ -6,11 +6,13 @@ import type {
   TournamentPlayer_Serialize as TournamentPlayer,
 } from "@/lib/bindings";
 import { compareNames } from "@/lib/names";
+import { ratingIn } from "@/lib/timeControl";
 
 export const TIME_CONTROLS = [
   "standard",
   "rapid",
   "blitz",
+  "checkers",
 ] as const satisfies readonly TimeControl[];
 export const TIEBREAKS = [
   "directEncounter",
@@ -54,7 +56,7 @@ export { today } from "@/lib/today";
 
 /** A player's rating for the tournament's time control (`null` = unrated). */
 export function ratingFor(player: TournamentPlayer, timeControl: TimeControl): number | null {
-  return player.ratings[timeControl];
+  return ratingIn(player.ratings, timeControl);
 }
 
 /** Entered players by start number once assigned, otherwise by name. */

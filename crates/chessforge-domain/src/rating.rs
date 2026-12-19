@@ -144,9 +144,10 @@ const DP_TABLE: [u16; 51] = [
 
 /// Whether a game between these ratings is rated (rapid/blitz 7.3.1, from
 /// 1 December 2024: not if the difference is 600 or more and one player is above 2600).
+/// Checkers (local rating only) follows the standard rules.
 pub fn is_rated_pairing(own: Rating, opponent: Rating, time_control: TimeControl) -> bool {
     let difference = own.get().abs_diff(opponent.get());
-    time_control == TimeControl::Standard
+    matches!(time_control, TimeControl::Standard | TimeControl::Checkers)
         || difference < 600
         || (own.get() <= 2600 && opponent.get() <= 2600)
 }
@@ -157,7 +158,8 @@ pub fn is_rated_pairing(own: Rating, opponent: Rating, time_control: TimeControl
 /// 2650; rapid and blitz 7.3.1: for everyone).
 pub fn expected_score(own: Rating, opponent: Rating, time_control: TimeControl) -> u8 {
     let mut difference = own.get().abs_diff(opponent.get());
-    if time_control != TimeControl::Standard || own.get() < 2650 {
+    let standard_rules = matches!(time_control, TimeControl::Standard | TimeControl::Checkers);
+    if !standard_rules || own.get() < 2650 {
         difference = difference.min(400);
     }
     let higher = PD_TABLE
@@ -245,7 +247,7 @@ impl Tournament {
             .ratings
             .for_time_control(time_control)
             .or(match time_control {
-                TimeControl::Standard => None,
+                TimeControl::Standard | TimeControl::Checkers => None,
                 TimeControl::Rapid | TimeControl::Blitz => player.ratings.standard,
             })
     }

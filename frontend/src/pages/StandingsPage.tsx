@@ -24,6 +24,7 @@ import { type CrosstableOrder, orderCrosstable } from "@/lib/crosstableOrder";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 import { displayName } from "@/lib/names";
+import { isFideRated } from "@/lib/timeControl";
 
 export function StandingsPage() {
   const { t } = useTranslation();
@@ -165,7 +166,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CountedRounds afterRound={counted} />
-            {view === "table" && (
+            {view === "table" && isFideRated(tournament.settings.timeControl) && (
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"

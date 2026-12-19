@@ -901,6 +901,49 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
+    async fn a_started_tournament_switches_to_checkers() {
+        let storage = Storage::in_memory().await.unwrap();
+        let t = storage
+            .create_tournament(&settings("Šaškės"))
+            .await
+            .unwrap();
+        add_all(&storage, t.id(), &players(&storage, 3).await).await;
+        storage
+            .update_tournament(t.id(), |t, _| {
+                t.assign_start_numbers(SeedingRequest::ByRating)?;
+                Ok::<_, TournamentChangeError>(t.start()?)
+            })
+            .await
+            .unwrap();
+        let read = storage.tournament(t.id()).await.unwrap();
+        let s = read.settings();
+        let checkers = TournamentSettings::new(SettingsInput {
+            name: s.name().into(),
+            place: s.place().map(Into::into),
+            start_date: s.start_date(),
+            end_date: s.end_date(),
+            time_control: TimeControl::Checkers,
+            time_control_text: s.time_control_text().map(Into::into),
+            pairing_system: s.pairing_system(),
+            double_round_robin_order: s.double_round_robin_order(),
+            bye_points: s.bye_points(),
+            tiebreaks: s.tiebreaks().as_slice().to_vec(),
+            swiss: s.swiss(),
+            rated_locally: s.rated_locally(),
+        })
+        .unwrap();
+        storage
+            .update_tournament(t.id(), |t, _| {
+                Ok::<_, TournamentChangeError>(t.update_settings(checkers)?)
+            })
+            .await
+            .unwrap();
+        let read = storage.tournament(t.id()).await.unwrap();
+        assert_eq!(read.settings().time_control(), TimeControl::Checkers);
+        assert_eq!(read.status(), TournamentStatus::Started);
+    }
+
+    #[tokio::test]
     async fn players_in_a_tournament_cant_be_deleted() {
         let storage = Storage::in_memory().await.unwrap();
         let t = storage.create_tournament(&settings("A")).await.unwrap();

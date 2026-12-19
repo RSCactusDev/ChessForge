@@ -256,6 +256,12 @@ Shown as an **estimate**: FIDE calculates the official change over the whole rat
 
 - **Rating used:** the one for the tournament's time control. For rapid and blitz, a player with
   no rapid/blitz rating but a standard rating is rated with the standard rating (R&B 7.2.1).
+- **Checkers (decided 2026-12-19):** a fourth time control for checkers (draughts) tournaments.
+  Players use their chess standard rating (for seeding and in tables). FIDE doesn't rate it, so
+  the FIDE rating changes, the rating change in standings and the TRF export are hidden; it has
+  its own local club rating (standard rules: 400-point cap, every game rated). A started or
+  finished tournament may switch to or from checkers (nothing stored depends on it); other
+  time-control changes stay fixed after the start.
 - **Rated games:** played over the board between two rated players. Forfeits and byes aren't rated
   (B.02 5.1). **Games against unrated players don't change a rated player's rating** (8.3.1).
   Played games of a player withdrawn with "Annul" are still rated (5.1). Rapid/blitz: not rated if
@@ -283,7 +289,7 @@ change. They still get a performance rating if they played rated opponents.
 
 Decided 2026-12-12. The club's own Elo ratings, separate from FIDE.
 
-- **One per time control:** local standard, rapid and blitz.
+- **One per time control:** local standard, rapid, blitz and checkers.
 - **Never stored:** always recalculated from all finished tournaments marked
   "Rated locally" (a tournament setting, on by default, changeable at any time),
   in order of end date (then tournament ID). A correction, a deleted tournament or

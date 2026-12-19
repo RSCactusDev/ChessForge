@@ -16,6 +16,7 @@ import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 import { displayName } from "@/lib/names";
+import { isFideRated } from "@/lib/timeControl";
 
 export function RatingsPage() {
   const { t } = useTranslation();
@@ -41,8 +42,10 @@ export function RatingsPage() {
 
 function Ratings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<"fide" | "local">("fide");
+  const fide = isFideRated(tournament.settings.timeControl);
+  const [kind, setKind] = useState<"fide" | "local">(fide ? "fide" : "local");
 
+  if (!fide) return <LocalRatings tournament={tournament} />;
   return (
     <>
       <ToggleGroup

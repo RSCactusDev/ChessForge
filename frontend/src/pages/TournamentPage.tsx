@@ -33,6 +33,7 @@ import type {
 import { useEntryNameDifferences } from "@/lib/entryNames";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
+import { isFideRated } from "@/lib/timeControl";
 
 export function TournamentPage() {
   const { t } = useTranslation();
@@ -107,7 +108,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
               {t("groups.edit.button")}
             </Button>
           )}
-          {!draft && <ExportTrfButton id={tournament.id} name={settings.name} />}
+          {!draft && isFideRated(settings.timeControl) && (
+            <ExportTrfButton id={tournament.id} name={settings.name} />
+          )}
           {nameDiffs.length > 0 && (
             <Button variant="outline" onClick={() => setSyncOpen(true)}>
               <RefreshCw />

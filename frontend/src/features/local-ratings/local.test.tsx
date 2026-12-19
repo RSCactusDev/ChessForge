@@ -62,6 +62,7 @@ const line = (player: number, rating: number, changes: number[]): LocalRating =>
 const ratings: LocalRatings = {
   standard: [line(1, 1234, [10, 24]), line(2, 1190, [-10])],
   rapid: [],
+  checkers: [],
   blitz: [line(2, 1300, [])],
 };
 

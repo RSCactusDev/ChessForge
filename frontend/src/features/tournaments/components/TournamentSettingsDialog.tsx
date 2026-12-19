@@ -145,6 +145,8 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
     options: readonly V[],
     optionLabel: (value: V) => string,
     onChanged?: (value: V) => void,
+    /** Options still allowed once the tournament has started (else the field is locked). */
+    afterStart?: readonly V[],
   ) => (
     <div className="grid gap-1.5">
       <Label htmlFor={`tournament-${name}`}>{label}</Label>
@@ -158,13 +160,13 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
               field.onChange(value);
               onChanged?.(value as V);
             }}
-            disabled={locked}
+            disabled={locked && afterStart === undefined}
           >
             <SelectTrigger id={`tournament-${name}`} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {options.map((option) => (
+              {(locked && afterStart ? afterStart : options).map((option) => (
                 <SelectItem key={option} value={option}>
                   {optionLabel(option)}
                 </SelectItem>
@@ -208,8 +210,16 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
             <div />
             {textField("startDate", t("tournaments.form.startDate"), { type: "date" })}
             {textField("endDate", t("tournaments.form.endDate"), { type: "date" })}
-            {selectField("timeControl", t("tournaments.form.timeControl"), TIME_CONTROLS, (v) =>
-              t(`tournaments.timeControl.${v}`),
+            {selectField(
+              "timeControl",
+              t("tournaments.form.timeControl"),
+              TIME_CONTROLS,
+              (v) => t(`tournaments.timeControl.${v}`),
+              undefined,
+              // After the start only a switch to or from checkers is allowed.
+              tournament === null || tournament.settings.timeControl === "checkers"
+                ? TIME_CONTROLS
+                : [tournament.settings.timeControl, "checkers"],
             )}
             {textField("timeControlText", t("tournaments.form.timeControlText"), {
               autoComplete: "off",

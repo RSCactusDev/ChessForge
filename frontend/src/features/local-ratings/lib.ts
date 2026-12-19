@@ -10,6 +10,7 @@ export const TIME_CONTROLS = [
   "standard",
   "rapid",
   "blitz",
+  "checkers",
 ] as const satisfies readonly TimeControl[];
 
 /** A rating typed in a form: a whole number from 1 to 3500, else `null`. */

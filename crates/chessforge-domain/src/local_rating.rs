@@ -120,6 +120,7 @@ pub struct LocalRatings {
     pub standard: Vec<LocalRating>,
     pub rapid: Vec<LocalRating>,
     pub blitz: Vec<LocalRating>,
+    pub checkers: Vec<LocalRating>,
 }
 
 /// Counted tournaments in rating order: finished, rated locally, by end date then ID.
@@ -314,15 +315,22 @@ pub fn local_ratings(
         standard: Vec::new(),
         rapid: Vec::new(),
         blitz: Vec::new(),
+        checkers: Vec::new(),
     };
     for line in ratings.into_values() {
         match line.time_control {
             TimeControl::Standard => out.standard.push(line),
             TimeControl::Rapid => out.rapid.push(line),
             TimeControl::Blitz => out.blitz.push(line),
+            TimeControl::Checkers => out.checkers.push(line),
         }
     }
-    for list in [&mut out.standard, &mut out.rapid, &mut out.blitz] {
+    for list in [
+        &mut out.standard,
+        &mut out.rapid,
+        &mut out.blitz,
+        &mut out.checkers,
+    ] {
         list.sort_by(|a, b| {
             b.rating
                 .cmp(&a.rating)
@@ -634,6 +642,30 @@ mod tests {
         off.update_settings(settings).unwrap();
         let ratings = local_ratings(&[off], r(1200)).unwrap();
         assert!(ratings.standard.is_empty());
+    }
+
+    #[test]
+    fn checkers_has_its_own_rating_starting_from_the_chess_standard_rating() {
+        let checkers = tournament(
+            1,
+            "2026-12-19",
+            TimeControl::Checkers,
+            &[(1, Some(1800), None), (2, None, None)],
+            &[&[(1, 2, WhiteWin)], &[(2, 1, Draw)]],
+        );
+        let standard = duel(2, "2026-12-20", (1, Some(1800)), (2, None), [Draw, Draw]);
+        let ratings = local_ratings(&[checkers, standard], r(1200)).unwrap();
+        let one = line(&ratings.checkers, 1);
+        assert_eq!((one.start, one.start_from_fide), (r(1800), true));
+        assert_eq!(one.games, 2);
+        assert_eq!(one.history.len(), 1);
+        // The standard list counts only the standard tournament.
+        assert_eq!(line(&ratings.standard, 1).games, 2);
+        assert_eq!(
+            line(&ratings.standard, 1).history[0].tournament,
+            TournamentId(2)
+        );
+        assert!(ratings.rapid.is_empty() && ratings.blitz.is_empty());
     }
 
     #[test]

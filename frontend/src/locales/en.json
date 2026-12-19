@@ -214,7 +214,8 @@
     "timeControl": {
       "standard": "Standard",
       "rapid": "Rapid",
-      "blitz": "Blitz"
+      "blitz": "Blitz",
+      "checkers": "Checkers"
     },
     "pairingSystem": {
       "singleRoundRobin": "Round-robin",
