@@ -365,6 +365,7 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
+        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {sheet.lines.map((l, i) => (
@@ -384,6 +385,7 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
+          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
           <Text style={[s.td, { flex: 1 }]}>
             {`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}
             {l.byes.length > 0 || l.absences.length > 0
@@ -452,6 +454,7 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
     >
       <PdfHeader header={sheet.header} title={title} p={p} />
       <View style={s.headRow} fixed>
+        <Text style={[s.th, s.right, { width: 28 }]}>{t("print.columns.place")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         <Text style={[s.th, s.right, { width: 30 }]}>{t("print.columns.rating")}</Text>
         {rounds.map((round) => (
@@ -468,6 +471,7 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
       </View>
       {sheet.lines.map((l, row) => (
         <View key={l.player.id} style={[s.row, { alignItems: "stretch" }]} wrap={false}>
+          <Text style={[s.td, s.right, { width: 28 }]}>{formatPlace(l.place, l.placeTo)}</Text>
           <Text
             style={[s.td, { flex: 1 }]}
           >{`${labels?.[row] ?? row + 1}. ${playerName(l.player)}${startNumberNote(l.player.startNumber, labels)}`}</Text>
