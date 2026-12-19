@@ -1,0 +1,12 @@
+# Keep LF everywhere: migration checksums hash the SQL files, line endings included.
+* text=auto eol=lf
+*.png binary
+*.icns binary
+*.ico binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.db binary
+*.trf -text
+fixtures/** -text

@@ -60,7 +60,65 @@ impl Storage {
     }
 
     async fn from_pool(pool: SqlitePool) -> Result<Self, StorageError> {
+        align_checksums(&pool).await?;
         MIGRATOR.run(&pool).await?;
         Ok(Self { pool })
+    }
+}
+
+/// Makes the recorded checksums of applied migrations match this build's.
+///
+/// A checksum is a hash of the migration file, line endings included, and a
+/// Windows checkout can turn them into CRLF. A database made by a macOS or Linux
+/// build would then be refused by a Windows build (and the other way round), as
+/// if its migrations had been edited. Existing migrations are never edited (see
+/// CLAUDE.md), so a known version with another checksum only differs in line
+/// endings: record this build's checksum for it.
+async fn align_checksums(pool: &SqlitePool) -> Result<(), StorageError> {
+    let has_table: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(pool)
+    .await?;
+    if !has_table {
+        return Ok(());
+    }
+    for migration in MIGRATOR.iter() {
+        if migration.migration_type.is_down_migration() {
+            continue;
+        }
+        let checksum: &[u8] = &migration.checksum;
+        sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = ? AND checksum <> ?")
+            .bind(checksum)
+            .bind(migration.version)
+            .bind(checksum)
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod checksum_tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[tokio::test]
+    async fn a_database_from_another_platform_opens_despite_other_line_endings() {
+        let storage = Storage::in_memory().await.unwrap();
+        // As if the migrations had been applied by a build with CRLF files.
+        sqlx::query("UPDATE _sqlx_migrations SET checksum = x'0d0a'")
+            .execute(&storage.pool)
+            .await
+            .unwrap();
+        assert!(MIGRATOR.run(&storage.pool).await.is_err());
+
+        let reopened = Storage::from_pool(storage.pool.clone()).await.unwrap();
+        let mismatched: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE checksum = x'0d0a'")
+                .fetch_one(&reopened.pool)
+                .await
+                .unwrap();
+        assert_eq!(mismatched, 0);
     }
 }
