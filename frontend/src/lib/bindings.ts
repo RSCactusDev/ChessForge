@@ -157,6 +157,11 @@ export const commands = {
 	/** Starts the tournament: the player list and fixed settings can't change after this. */
 	startTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("start_tournament", { id }, options),
 	/**
+	 * Takes a started tournament back to a draft while no round is closed: the open
+	 * round's pairings and results are deleted.
+	 */
+	undoStartTournament: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("undo_start_tournament", { id }, options),
+	/**
 	 * Pairs the next round. It starts as pending.
 	 * 
 	 * - Round-robin: from the start numbers (Berger tables); `absences` must be empty.
@@ -2036,7 +2041,7 @@ export type TournamentDetails_Serialize = {
 } & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */
-export type TournamentError = "notDraft" | "deleteNotConfirmed" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
+export type TournamentError = "notDraft" | "deleteNotConfirmed" | "startCannotBeUndone" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
 /**  An internal error (storage gave two entries the same ID), not a user mistake. */
 "duplicateTournamentPlayerId" | 
 /**  An internal error (stored start numbers don't add up), not a user mistake. */

@@ -25,6 +25,7 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   playerInUse: true,
   notDraft: true,
   deleteNotConfirmed: true,
+  startCannotBeUndone: true,
   settingsFixedAfterStart: true,
   playerAlreadyEntered: true,
   playerNotInTournament: true,

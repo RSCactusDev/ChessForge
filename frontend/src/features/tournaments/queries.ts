@@ -159,6 +159,10 @@ export const useAssignStartNumbers = (id: TournamentId) =>
 export const useStartTournament = (id: TournamentId) =>
   useTournamentChange((_: undefined) => commands.startTournament(id));
 
+/** Back to a draft while no round is closed; the open round's pairings are deleted. */
+export const useUndoStartTournament = (id: TournamentId) =>
+  useTournamentChange((_: undefined) => commands.undoStartTournament(id));
+
 export function useDeleteTournament() {
   const queryClient = useQueryClient();
   return useMutation({

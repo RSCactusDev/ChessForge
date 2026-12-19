@@ -94,7 +94,8 @@
     "eventNotFound": "Šio turnyro su grupėmis nebėra.",
     "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą.",
     "notDataFile": "Tai ne ChessForge duomenų failas (.chessforge).",
-    "dataFromNewerVersion": "Šis failas sukurtas naujesne ChessForge versija. Pirma atnaujinkite programą."
+    "dataFromNewerVersion": "Šis failas sukurtas naujesne ChessForge versija. Pirma atnaujinkite programą.",
+    "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima."
   },
   "common": {
     "save": "Išsaugoti",
@@ -388,7 +389,7 @@
       "button": "Pradėti turnyrą",
       "needsSeeding": "Norėdami pradėti turnyrą, priskirkite starto numerius.",
       "dialogTitle": "Pradėti turnyrą?",
-      "dialogDescription": "Žaidėjų sąrašas, starto numeriai, laiko kontrolė, sistema, ratų tvarka, taškai už laisvą ratą ir papildomi rodikliai bus užfiksuoti. To atšaukti negalima.",
+      "dialogDescription": "Žaidėjų sąrašas, starto numeriai, laiko kontrolė, sistema, ratų tvarka, taškai už laisvą ratą ir papildomi rodikliai bus užfiksuoti. Kol neuždarytas 1 ratas, pradžią galima atšaukti.",
       "confirm": "Pradėti"
     },
     "firstColor": {
@@ -412,6 +413,17 @@
       "clear": "Išvalyti filtrus",
       "shown": "{{count}} iš {{total}}",
       "none": "Filtrus atitinkančių turnyrų nėra."
+    },
+    "undoStart": {
+      "button": "Atšaukti turnyro pradžią",
+      "hint": "Galima, kol neuždarytas nė vienas ratas.",
+      "dialogTitle": "Atšaukti turnyro pradžią?",
+      "dialogDescription": "Turnyras vėl taps ruošiamu: 1 rato poros ir pasitraukimai bus ištrinti. Žaidėjai, starto numeriai ir nustatymai liks.",
+      "resultsWarning_one": "Bus ištrintas ir {{count}} įvestas rezultatas.",
+      "resultsWarning_few": "Bus ištrinti ir {{count}} įvesti rezultatai.",
+      "resultsWarning_many": "Bus ištrinta ir {{count}} įvesto rezultato.",
+      "resultsWarning_other": "Bus ištrinta ir {{count}} įvestų rezultatų.",
+      "confirm": "Atšaukti pradžią"
     }
   },
   "rounds": {

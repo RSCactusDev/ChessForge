@@ -1,4 +1,4 @@
-import { Layers, Play, Plus, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { Layers, Play, Plus, RefreshCw, Settings, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -28,6 +28,7 @@ import {
   useStartTournament,
   useTournament,
   useTournamentEvent,
+  useUndoStartTournament,
 } from "@/features/tournaments/queries";
 import type {
   TournamentDetails_Serialize as Tournament,
@@ -65,6 +66,13 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const players = usePlayers();
   const remove = useRemovePlayer(tournament.id);
   const start = useStartTournament(tournament.id);
+  const undoStart = useUndoStartTournament(tournament.id);
+  // The start can be undone until a round is closed.
+  const canUndoStart =
+    tournament.status === "started" && !tournament.rounds.some((r) => r.status === "closed");
+  const resultsEntered = tournament.rounds
+    .flatMap((r) => r.games)
+    .filter((g) => g.result !== null && g.result !== undefined).length;
   const del = useDeleteTournament();
   const [syncOpen, setSyncOpen] = useState(false);
   // The player being edited from this tournament (in the shared player list).
@@ -76,7 +84,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const names = useEntryNameDifferences(null, tournament.id);
   const nameDiffs = names.data ?? [];
   const [dialog, setDialog] = useState<
-    "settings" | "add" | "start" | "delete" | "deleteStarted" | null
+    "settings" | "add" | "start" | "undoStart" | "delete" | "deleteStarted" | null
   >(null);
   const [withdrawing, setWithdrawing] = useState<TournamentPlayer | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
@@ -213,6 +221,23 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
 
       {!draft && <RoundsStrip tournament={tournament} />}
 
+      {canUndoStart && (
+        <div className="grid gap-1">
+          <Button
+            variant="outline"
+            className="w-fit"
+            onClick={() => {
+              undoStart.reset();
+              setDialog("undoStart");
+            }}
+          >
+            <Undo2 />
+            {t("tournaments.undoStart.button")}
+          </Button>
+          <p className="text-muted-foreground text-sm">{t("tournaments.undoStart.hint")}</p>
+        </div>
+      )}
+
       <SeedingSection tournament={tournament} />
 
       {draft && (
@@ -288,6 +313,21 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         pending={start.isPending}
         error={start.error}
         onConfirm={() => start.mutate(undefined, { onSuccess: () => setDialog(null) })}
+      />
+      <ConfirmDialog
+        open={dialog === "undoStart"}
+        onOpenChange={close}
+        title={t("tournaments.undoStart.dialogTitle")}
+        description={t("tournaments.undoStart.dialogDescription")}
+        warning={
+          resultsEntered > 0
+            ? t("tournaments.undoStart.resultsWarning", { count: resultsEntered })
+            : undefined
+        }
+        confirm={t("tournaments.undoStart.confirm")}
+        pending={undoStart.isPending}
+        error={undoStart.error}
+        onConfirm={() => undoStart.mutate(undefined, { onSuccess: () => setDialog(null) })}
       />
       <ConfirmDialog
         open={dialog === "delete"}

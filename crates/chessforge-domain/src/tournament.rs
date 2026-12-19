@@ -477,6 +477,8 @@ pub enum TournamentError {
     NotDraft,
     #[error("deleting a started or finished tournament needs a second confirmation")]
     DeleteNotConfirmed,
+    #[error("a round is closed, so the start can no longer be undone")]
+    StartCannotBeUndone,
     #[error(
         "time control, pairing system, round order, bye points and tiebreaks are fixed after the start"
     )]

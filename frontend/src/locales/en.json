@@ -94,7 +94,8 @@
     "eventNotFound": "This tournament with groups no longer exists.",
     "eventChanged": "The groups were changed meanwhile. Close and open the dialog again.",
     "notDataFile": "This isn't a ChessForge data file (.chessforge).",
-    "dataFromNewerVersion": "This file comes from a newer version of ChessForge. Update the app first."
+    "dataFromNewerVersion": "This file comes from a newer version of ChessForge. Update the app first.",
+    "startCannotBeUndone": "A round is closed, so the start can no longer be undone."
   },
   "common": {
     "save": "Save",
@@ -364,7 +365,7 @@
       "button": "Start tournament",
       "needsSeeding": "Assign start numbers to start the tournament.",
       "dialogTitle": "Start the tournament?",
-      "dialogDescription": "The player list, start numbers, time control, system, round order, bye points and tiebreaks will be fixed. This can't be undone.",
+      "dialogDescription": "The player list, start numbers, time control, system, round order, bye points and tiebreaks will be fixed. Until round 1 is closed, the start can be undone.",
       "confirm": "Start"
     },
     "firstColor": {
@@ -386,6 +387,15 @@
       "clear": "Clear filters",
       "shown": "{{count}} of {{total}}",
       "none": "No tournaments match the filters."
+    },
+    "undoStart": {
+      "button": "Undo tournament start",
+      "hint": "Possible until a round is closed.",
+      "dialogTitle": "Undo the tournament start?",
+      "dialogDescription": "The tournament becomes a draft again: round 1's pairings and any withdrawals are deleted. Players, start numbers and settings stay.",
+      "resultsWarning_one": "{{count}} entered result will be deleted too.",
+      "resultsWarning_other": "{{count}} entered results will be deleted too.",
+      "confirm": "Undo start"
     }
   },
   "rounds": {

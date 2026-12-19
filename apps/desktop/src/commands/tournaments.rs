@@ -137,3 +137,17 @@ pub async fn start_tournament(
         .await?;
     Ok(t.details())
 }
+
+/// Takes a started tournament back to a draft while no round is closed: the open
+/// round's pairings and results are deleted.
+#[tauri::command]
+pub async fn undo_start_tournament(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<TournamentDetails, ErrorCode> {
+    let (_, t) = state
+        .storage
+        .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.undo_start()?))
+        .await?;
+    Ok(t.details())
+}

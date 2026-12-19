@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM rounds WHERE tournament_id = ? AND number > ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9842cfdc38909d8541269c30dd153ff389586999920722ebeec738ba9662c414"
+}

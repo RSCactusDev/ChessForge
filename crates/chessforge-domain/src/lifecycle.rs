@@ -35,6 +35,23 @@ impl Tournament {
         Ok(())
     }
 
+    /// Takes a started tournament back to a draft, as long as no round is closed:
+    /// the open round's pairings and results, withdrawals and the Swiss first color
+    /// are dropped. Players, start numbers and settings stay.
+    pub fn undo_start(&mut self) -> Result<(), TournamentError> {
+        if self.status == TournamentStatus::Draft {
+            return Err(TournamentError::NotStarted);
+        }
+        if self.rounds.iter().any(|r| r.status == RoundStatus::Closed) {
+            return Err(TournamentError::StartCannotBeUndone);
+        }
+        self.rounds.clear();
+        self.withdrawals.clear();
+        self.first_color = None;
+        self.status = TournamentStatus::Draft;
+        Ok(())
+    }
+
     /// The number of the round that can be paired now, or why none can.
     pub fn round_to_pair(&self) -> Result<u16, TournamentError> {
         self.check_started()?;
@@ -637,6 +654,38 @@ mod tests {
     }
 
     // ---- Starting ----
+
+    #[test]
+    fn start_can_be_undone_until_a_round_is_closed() {
+        // Round 1 paired, published, one result in: back to a draft.
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        let numbers: Vec<_> = t.players().iter().map(|p| p.start_number).collect();
+        add_berger_4(&mut t, 1);
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.undo_start().unwrap();
+        assert_eq!(t.status(), TournamentStatus::Draft);
+        assert!(t.rounds().is_empty());
+        assert!(t.withdrawals().is_empty());
+        assert_eq!(
+            t.players()
+                .iter()
+                .map(|p| p.start_number)
+                .collect::<Vec<_>>(),
+            numbers
+        );
+        // A draft can't undo a start, and it can start again.
+        assert_eq!(t.undo_start(), Err(TournamentError::NotStarted));
+        t.start().unwrap();
+        add_berger_4(&mut t, 1);
+
+        // Once round 1 is closed, the start stays.
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        assert_eq!(t.undo_start(), Err(TournamentError::StartCannotBeUndone));
+        assert_eq!(t.status(), TournamentStatus::Started);
+        assert_eq!(t.rounds().len(), 1);
+    }
 
     #[test]
     fn start_needs_seeded_players() {

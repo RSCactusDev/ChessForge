@@ -125,6 +125,25 @@ pub(crate) async fn load(
 pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), StorageError> {
     let tournament_id = t.id().0;
 
+    // Undoing the start drops the open round and any withdrawals (the domain allows
+    // it only while no round is closed; the closed-round triggers still guard games).
+    let kept_rounds = i64::try_from(t.rounds().len()).unwrap_or(i64::MAX);
+    sqlx::query!(
+        "DELETE FROM rounds WHERE tournament_id = ? AND number > ?",
+        tournament_id,
+        kept_rounds
+    )
+    .execute(&mut *conn)
+    .await?;
+    if t.withdrawals().is_empty() {
+        sqlx::query!(
+            "DELETE FROM withdrawals WHERE tournament_id = ?",
+            tournament_id
+        )
+        .execute(&mut *conn)
+        .await?;
+    }
+
     // Withdrawals never change once recorded.
     for w in t.withdrawals() {
         let treatment = treatment_code(w.treatment);
@@ -702,6 +721,36 @@ mod tests {
             assert!(err.to_string().contains("immutable"), "{sql}: {err}");
         }
         assert_eq!(storage.tournament(t.id()).await.unwrap(), t);
+    }
+
+    #[tokio::test]
+    async fn undoing_the_start_removes_the_open_round_and_withdrawals() {
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut t, ids) = started(&storage).await;
+        step(&storage, &mut t, |t, _| {
+            t.add_round(pairings(&ids, 0))?;
+            t.publish_round(1)?;
+            t.set_result(1, 1, Some(GameResult::Draw))?;
+            Ok(())
+        })
+        .await;
+        step(&storage, &mut t, |t, _| Ok(t.undo_start()?)).await;
+        let stored = storage.tournament(t.id()).await.unwrap();
+        assert_eq!(stored.status(), TournamentStatus::Draft);
+        assert!(stored.rounds().is_empty());
+        let games = sqlx::query_scalar!(r#"SELECT COUNT(*) AS "n!: i64" FROM games"#)
+            .fetch_one(&storage.pool)
+            .await
+            .unwrap();
+        assert_eq!(games, 0);
+
+        // Started again, the first round is paired afresh.
+        step(&storage, &mut t, |t, _| {
+            t.start()?;
+            t.add_round(pairings(&ids, 0))?;
+            Ok(())
+        })
+        .await;
     }
 
     #[tokio::test]

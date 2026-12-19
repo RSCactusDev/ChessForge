@@ -76,6 +76,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         tournaments::remove_tournament_player,
         tournaments::assign_start_numbers,
         tournaments::start_tournament,
+        tournaments::undo_start_tournament,
         rounds::pair_next_round,
         rounds::move_board,
         rounds::swap_colors,
