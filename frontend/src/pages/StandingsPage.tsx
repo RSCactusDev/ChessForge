@@ -114,12 +114,20 @@ function Standings({ tournament }: { tournament: Tournament }) {
           {view !== "colors" && (
             <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
           )}
-          {view !== "colors" && (
+          {
             <PrintButton
               // Remounted per view, so the dialog preselects the printout on screen.
               key={view}
               tournament={tournament.id}
-              kinds={view === "table" ? ["standings", "crosstable"] : ["crosstable", "standings"]}
+              kinds={[
+                ...(view === "table"
+                  ? (["standings", "crosstable", "colors"] as const)
+                  : view === "colors"
+                    ? (["colors", "standings", "crosstable"] as const)
+                    : (["crosstable", "standings", "colors"] as const)),
+                "playerList",
+                "report",
+              ]}
               defaults={{
                 round: afterRound,
                 results: false,
@@ -129,7 +137,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               }}
               localAvailable={localAvailable}
             />
-          )}
+          }
           <ToggleGroup
             type="single"
             variant="outline"

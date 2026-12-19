@@ -573,3 +573,75 @@ fn corrections_after_a_finished_double_round_robin_show_in_the_crosstable() {
     );
     assert_eq!(giri_7.cells[caruana_7][1], None);
 }
+
+fn render_player_list(s: &chessforge_reports::PlayerListSheet) -> String {
+    let mut out = format!("{} — players\n", s.header.name);
+    for l in &s.lines {
+        let fide = l
+            .fide_id
+            .map(|id| format!(" FIDE {id}"))
+            .unwrap_or_default();
+        let year = l.birth_year.map(|y| format!(" b. {y}")).unwrap_or_default();
+        let club = l
+            .player
+            .club
+            .as_deref()
+            .map(|c| format!(" [{c}]"))
+            .unwrap_or_default();
+        let withdrawn = match &l.withdrawn {
+            Some(w) if w.annulled => format!(" — withdrawn from round {}, annulled", w.from_round),
+            Some(w) => format!(" — withdrawn from round {}, forfeits", w.from_round),
+            None => String::new(),
+        };
+        out.push_str(&format!(
+            "{}{fide}{year}{club}{withdrawn}\n",
+            name(&l.player)
+        ));
+    }
+    out
+}
+
+#[test]
+fn club_event_player_list_marks_withdrawals() {
+    insta::assert_snapshot!(render_player_list(&chessforge_reports::player_list(
+        &club_event()
+    )));
+}
+
+fn render_colors(s: &chessforge_reports::ColorsSheet) -> String {
+    use chessforge_domain::RoundColor;
+    let mut out = format!("{} — colors, {} rounds\n", s.header.name, s.rounds);
+    for l in &s.lines {
+        let cells: String = l
+            .cells
+            .iter()
+            .map(|c| {
+                let symbol = match c.color {
+                    RoundColor::White => "W",
+                    RoundColor::Black => "B",
+                    RoundColor::Bye => "+",
+                    RoundColor::HalfPointBye => "½",
+                    RoundColor::ZeroPointBye => "0",
+                    RoundColor::None => "-",
+                };
+                let forfeit = if c.forfeit { "f" } else { "" };
+                let run = if c.in_long_run { "!" } else { "" };
+                format!("{symbol}{forfeit}{run} ")
+            })
+            .collect();
+        out.push_str(&format!(
+            "{:<32} {cells} W{} B{}\n",
+            name(&l.player),
+            l.whites,
+            l.blacks
+        ));
+    }
+    out
+}
+
+#[test]
+fn club_event_colors() {
+    insta::assert_snapshot!(render_colors(
+        &chessforge_reports::colors(&club_event()).unwrap()
+    ));
+}

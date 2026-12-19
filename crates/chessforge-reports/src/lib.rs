@@ -3,10 +3,12 @@
 //! numbers and dates in the printout's language.
 
 use chessforge_domain::{
-    AbsenceKind, Color, Date, GameResult, Points, Rating, RoundAbsence, RoundCell, RoundStatus,
-    Tiebreak, TiebreakValue, TimeControl, Title, Tournament, TournamentError, TournamentPlayer,
-    TournamentPlayerId, WithdrawalTreatment,
+    AbsenceKind, Color, ColorCell, Date, GameResult, PairingSystem, Points, Rating, RoundAbsence,
+    RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl, Title, Tournament,
+    TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment, compare_lt,
 };
+use std::cmp::Ordering;
+
 use serde::Serialize;
 
 /// The header every printout carries.
@@ -190,6 +192,125 @@ pub struct CrosstableSheet {
     pub tiebreaks: Vec<Tiebreak>,
     pub lines: Vec<CrossLine>,
     pub annulled: Vec<PrintPlayer>,
+}
+
+/// One player on the player list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerListLine {
+    pub player: PrintPlayer,
+    pub fide_id: Option<u32>,
+    pub birth_year: Option<u16>,
+    /// The first round a withdrawn player doesn't play, and how their games count.
+    pub withdrawn: Option<PlayerListWithdrawal>,
+}
+
+/// A withdrawal as printed on the player list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerListWithdrawal {
+    pub from_round: u16,
+    /// Their games are annulled (not ranked); otherwise the rest are forfeits.
+    pub annulled: bool,
+}
+
+/// The tournament's players.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerListSheet {
+    pub header: PrintHeader,
+    /// By start number; before the draw, by rating (highest first), then name.
+    pub lines: Vec<PlayerListLine>,
+}
+
+/// The player list: by start number, or before the draw by rating and name.
+pub fn player_list(t: &Tournament) -> PlayerListSheet {
+    let mut entries: Vec<&TournamentPlayer> = t.players().iter().collect();
+    entries.sort_by(|a, b| {
+        let by_number = match (a.start_number, b.start_number) {
+            (Some(x), Some(y)) => x.get().cmp(&y.get()),
+            (Some(_), None) => Ordering::Less,
+            (None, Some(_)) => Ordering::Greater,
+            (None, None) => Ordering::Equal,
+        };
+        by_number
+            .then_with(|| t.rating_of(b).cmp(&t.rating_of(a)))
+            .then_with(|| compare_lt(&a.surname, &b.surname))
+            .then_with(|| compare_lt(&a.first_name, &b.first_name))
+            .then_with(|| a.id.0.cmp(&b.id.0))
+    });
+    let lines = entries
+        .into_iter()
+        .map(|p| PlayerListLine {
+            player: print_player(t, p),
+            fide_id: p.fide_id.map(|id| id.get()),
+            birth_year: p.birth_year,
+            withdrawn: t.withdrawal_of(p.id).map(|w| PlayerListWithdrawal {
+                from_round: w.from_round,
+                annulled: w.treatment == WithdrawalTreatment::Annul,
+            }),
+        })
+        .collect();
+    PlayerListSheet {
+        header: header(t),
+        lines,
+    }
+}
+
+/// One player's colors as printed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ColorsLine {
+    pub player: PrintPlayer,
+    pub cells: Vec<ColorCell>,
+    pub whites: u16,
+    pub blacks: u16,
+}
+
+/// Every player's colors round by round, by start number.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct ColorsSheet {
+    pub header: PrintHeader,
+    /// Rounds paired so far.
+    pub rounds: u16,
+    /// Rounds per cycle in a double round-robin (0 otherwise), to mark where the
+    /// second cycle starts.
+    pub cycle: u16,
+    pub lines: Vec<ColorsLine>,
+}
+
+/// The colors sheet: each player's colors round by round, runs of three or more flagged.
+pub fn colors(t: &Tournament) -> Result<ColorsSheet, TournamentError> {
+    let history = t.color_history();
+    let lines = history
+        .rows
+        .into_iter()
+        .map(|row| {
+            Ok(ColorsLine {
+                player: player(t, row.player)?,
+                cells: row.cells,
+                whites: row.whites,
+                blacks: row.blacks,
+            })
+        })
+        .collect::<Result<_, TournamentError>>()?;
+    let cycle = if t.settings().pairing_system() == PairingSystem::DoubleRoundRobin {
+        t.round_count() / 2
+    } else {
+        0
+    };
+    Ok(ColorsSheet {
+        header: header(t),
+        rounds: history.rounds,
+        cycle,
+        lines,
+    })
 }
 
 fn header(t: &Tournament) -> PrintHeader {

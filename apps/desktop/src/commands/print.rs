@@ -1,7 +1,9 @@
 //! Data for the print views. Language-neutral: the frontend prints it in the chosen language.
 
 use chessforge_domain::TournamentId;
-use chessforge_reports::{CrosstableSheet, PairingsSheet, ResultSlips, StandingsSheet};
+use chessforge_reports::{
+    ColorsSheet, CrosstableSheet, PairingsSheet, PlayerListSheet, ResultSlips, StandingsSheet,
+};
 use tauri::State;
 
 use crate::error::{AppError, ErrorCode};
@@ -25,6 +27,24 @@ pub async fn print_result_slips(
 ) -> Result<ResultSlips, ErrorCode> {
     let t = state.storage.tournament(id).await?;
     Ok(chessforge_reports::result_slips(&t, round)?)
+}
+
+#[tauri::command]
+pub async fn print_player_list(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<PlayerListSheet, ErrorCode> {
+    let t = state.storage.tournament(id).await?;
+    Ok(chessforge_reports::player_list(&t))
+}
+
+#[tauri::command]
+pub async fn print_colors(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<ColorsSheet, ErrorCode> {
+    let t = state.storage.tournament(id).await?;
+    Ok(chessforge_reports::colors(&t)?)
 }
 
 /// `after_round`: `null` = after the last closed round.

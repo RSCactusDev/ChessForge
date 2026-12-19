@@ -79,17 +79,35 @@ export function usePrintSlips(id: TournamentId, round: number) {
   });
 }
 
-export function usePrintStandings(id: TournamentId, afterRound: number | null) {
+export function usePrintStandings(id: TournamentId, afterRound: number | null, enabled = true) {
   return useQuery({
     queryKey: [...roundsKey(id), "print", "standings", afterRound],
     queryFn: () => commands.printStandings(id, afterRound),
+    enabled,
   });
 }
 
-export function usePrintCrosstable(id: TournamentId, afterRound: number | null) {
+export function usePrintPlayerList(id: TournamentId, enabled = true) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "playerList"],
+    queryFn: () => commands.printPlayerList(id),
+    enabled,
+  });
+}
+
+export function usePrintColors(id: TournamentId, enabled = true) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "colors"],
+    queryFn: () => commands.printColors(id),
+    enabled,
+  });
+}
+
+export function usePrintCrosstable(id: TournamentId, afterRound: number | null, enabled = true) {
   return useQuery({
     queryKey: [...roundsKey(id), "print", "crosstable", afterRound],
     queryFn: () => commands.printCrosstable(id, afterRound),
+    enabled,
   });
 }
 

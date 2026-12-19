@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { SyncNamesDialog } from "@/components/SyncNamesDialog";
 import { Button } from "@/components/ui/button";
+import { localRatingShown } from "@/features/local-ratings/lib";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
@@ -19,6 +20,7 @@ import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
 import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
 import { WithdrawDialog } from "@/features/tournaments/components/WithdrawDialog";
 import { formatDateRange } from "@/features/tournaments/lib";
+import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useDeleteTournament,
   useRemovePlayer,
@@ -107,6 +109,26 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
               <Layers />
               {t("groups.edit.button")}
             </Button>
+          )}
+          {!draft && (
+            <PrintButton
+              asReport
+              tournament={tournament.id}
+              kinds={["report", "playerList", "standings", "crosstable", "colors"]}
+              defaults={{
+                round: null,
+                results: false,
+                ratingChange: false,
+                localRating: false,
+                byStartNumber: false,
+              }}
+              localAvailable={localRatingShown({
+                finished: tournament.status === "finished",
+                ratedLocally: settings.ratedLocally,
+                afterRound: null,
+                roundCount: tournament.roundCount,
+              })}
+            />
           )}
           {!draft && isFideRated(settings.timeControl) && (
             <ExportTrfButton id={tournament.id} name={settings.name} />

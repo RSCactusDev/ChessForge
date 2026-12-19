@@ -1,8 +1,20 @@
 import type { Language } from "@/lib/bindings";
 import { isLanguage } from "@/lib/language";
 
-export const PRINT_KINDS = ["pairings", "slips", "standings", "crosstable"] as const;
+export const PRINT_KINDS = [
+  "pairings",
+  "slips",
+  "standings",
+  "crosstable",
+  "playerList",
+  "colors",
+  "report",
+] as const;
 export type PrintKind = (typeof PRINT_KINDS)[number];
+
+/** The parts of a tournament report, in print order. */
+export const REPORT_PARTS = ["playerList", "standings", "crosstable", "colors"] as const;
+export type ReportPart = (typeof REPORT_PARTS)[number];
 
 export type PrintOptions = {
   language: Language;
@@ -16,6 +28,8 @@ export type PrintOptions = {
   localRating: boolean;
   /** Crosstable: rows in start-number order instead of ranking order. */
   byStartNumber: boolean;
+  /** Report: the parts to include (in REPORT_PARTS order). */
+  parts: readonly ReportPart[];
 };
 
 /** The route of a printout. */
@@ -23,9 +37,11 @@ export function printPath(tournament: number, kind: PrintKind, o: PrintOptions):
   const search = new URLSearchParams({ lang: o.language });
   if (o.round !== null) search.set("round", String(o.round));
   if (kind === "pairings" && o.results) search.set("results", "1");
-  if (kind === "standings" && o.ratingChange) search.set("rating", "1");
-  if (kind === "standings" && o.localRating) search.set("local", "1");
-  if (kind === "crosstable" && o.byStartNumber) search.set("order", "start");
+  const report = kind === "report";
+  if ((kind === "standings" || report) && o.ratingChange) search.set("rating", "1");
+  if ((kind === "standings" || report) && o.localRating) search.set("local", "1");
+  if ((kind === "crosstable" || report) && o.byStartNumber) search.set("order", "start");
+  if (report) search.set("parts", o.parts.join(","));
   return `/print/tournaments/${tournament}/${kind}?${search}`;
 }
 
@@ -40,7 +56,23 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
     ratingChange: search.get("rating") === "1",
     localRating: search.get("local") === "1",
     byStartNumber: search.get("order") === "start",
+    parts: parseParts(search.get("parts")),
   };
+}
+
+/** The report parts named in `parts` ("playerList,standings"), in print order; all if absent. */
+export function parseParts(parts: string | null): ReportPart[] {
+  if (parts === null) return [...REPORT_PARTS];
+  const named = parts.split(",");
+  return REPORT_PARTS.filter((part) => named.includes(part));
+}
+
+/** Round columns that still fit on a portrait A4 colors sheet. */
+const PORTRAIT_COLOR_ROUNDS = 18;
+
+/** Whether the colors sheet needs a landscape page. */
+export function colorsNeedLandscape(rounds: number): boolean {
+  return rounds > PORTRAIT_COLOR_ROUNDS;
 }
 
 /** Splits items into pages of `size` (the last page may be partly empty). */

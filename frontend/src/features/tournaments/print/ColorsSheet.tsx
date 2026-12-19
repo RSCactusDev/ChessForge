@@ -1,0 +1,69 @@
+import type { PrintT } from "@/components/print/usePrintT";
+import type { ColorsSheet_Serialize as Sheet } from "@/lib/bindings";
+import { colorSymbol } from "../standings";
+import { num, PlayerName, td, th } from "./cells";
+import { PrintHeader } from "./PrintHeader";
+
+/** Each player's colors round by round; runs of three or more shaded. */
+export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
+  const { t } = p;
+  const rounds = Array.from({ length: sheet.rounds }, (_, i) => i + 1);
+  const cycleStart = (round: number) =>
+    sheet.cycle > 0 && round === sheet.cycle + 1 ? "border-l-2 border-l-black" : "";
+  return (
+    <>
+      <PrintHeader header={sheet.header} title={t("print.kinds.colors")} p={p} />
+      {sheet.rounds === 0 ? (
+        <p>{t("standings.colors.none")}</p>
+      ) : (
+        <>
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
+                <th className={th}>{t("print.columns.name")}</th>
+                {rounds.map((r) => (
+                  <th key={r} className={`${th} text-center ${cycleStart(r)}`}>
+                    {r}
+                  </th>
+                ))}
+                <th className={`${th} ${num}`}>{t("standings.colors.whites")}</th>
+                <th className={`${th} ${num}`}>{t("standings.colors.blacks")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sheet.lines.map((l) => (
+                <tr key={l.player.id}>
+                  <td className={`${td} ${num}`}>{l.player.startNumber}</td>
+                  <td className={`${td} whitespace-nowrap`}>
+                    <PlayerName player={l.player} />
+                  </td>
+                  {l.cells.map((c) => (
+                    <td
+                      key={c.round}
+                      className={[
+                        td,
+                        "text-center",
+                        cycleStart(c.round),
+                        c.forfeit ? "opacity-40" : "",
+                        c.inLongRun ? "bg-gray-300 font-bold" : "",
+                      ].join(" ")}
+                    >
+                      {colorSymbol(c.color)}
+                    </td>
+                  ))}
+                  <td className={`${td} ${num}`}>{l.whites}</td>
+                  <td className={`${td} ${num}`}>{l.blacks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-[9pt]">
+            ○ {t("print.colorsKey.white")}, ● {t("print.colorsKey.black")}
+          </p>
+          <p className="text-[9pt]">{t("print.colorsKey.rest")}</p>
+        </>
+      )}
+    </>
+  );
+}

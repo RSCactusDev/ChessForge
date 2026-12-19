@@ -650,7 +650,10 @@
       "pairings": "Round pairings",
       "slips": "Result slips",
       "standings": "Standings",
-      "crosstable": "Crosstable"
+      "crosstable": "Crosstable",
+      "playerList": "Player list",
+      "colors": "Colors",
+      "report": "Tournament report (all in one file)"
     },
     "withResults": "Include results",
     "withRatingChange": "Include rating change",
@@ -672,7 +675,9 @@
       "name": "Name",
       "rating": "Rtg",
       "club": "Club",
-      "ratingChange": "±Rtg"
+      "ratingChange": "±Rtg",
+      "fideId": "FIDE ID",
+      "birthYear": "Born"
     },
     "bye": "Bye",
     "halfPointBye": "½-point bye",
@@ -701,7 +706,19 @@
     "saved": "Saved: {{file}}",
     "saveDialogTitle": "Save PDF",
     "withLocalRating": "Include local rating",
-    "byStartNumber": "Order by start number"
+    "byStartNumber": "Order by start number",
+    "withdrawnFrom": "withdrawn from round {{number}}",
+    "withdrawnAnnulled": "withdrawn from round {{number}}, games annulled",
+    "playerCount_one": "{{count}} player",
+    "playerCount_other": "{{count}} players",
+    "colorsKey": {
+      "white": "White",
+      "black": "Black",
+      "rest": "+ bye, ½ ½-point bye, 0 absent, – not played. Faded: decided by forfeit. Shaded: the same color three or more times in a row."
+    },
+    "reportButton": "Report…",
+    "reportParts": "Include:",
+    "reportWideHint": "Some pages are wide. Save as PDF to get them in landscape; when printing, they may come out upright on some systems."
   },
   "about": {
     "open": "About ChessForge",

@@ -91,6 +91,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::get_color_history,
         print::print_pairings,
         print::print_result_slips,
+        print::print_player_list,
+        print::print_colors,
         print::print_standings,
         print::print_crosstable,
         print::save_pdf,

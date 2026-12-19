@@ -11,6 +11,8 @@ export type PrintFrameProps = {
   p: PrintT;
   language: string;
   landscape?: boolean;
+  /** A note shown in the toolbar (not printed). */
+  hint?: string;
   /** Saves the printout as a PDF; resolves to the path, or null if cancelled. */
   savePdf?: () => Promise<string | null>;
   children: ReactNode;
@@ -22,6 +24,7 @@ export function PrintFrame({
   p,
   language,
   landscape = false,
+  hint,
   savePdf,
   children,
 }: PrintFrameProps) {
@@ -77,6 +80,7 @@ export function PrintFrame({
           </p>
         )}
         {landscape && <p className="text-neutral-600 text-sm">{t("print.landscapeHint")}</p>}
+        {hint && <p className="text-neutral-600 text-sm">{hint}</p>}
       </div>
       <main lang={language} className="print-sheet mx-auto max-w-[277mm] px-6 py-6 print:p-0">
         {query.isPending && !query.error && <p>{t("app.loading")}</p>}

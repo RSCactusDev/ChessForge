@@ -4,8 +4,10 @@ import { INTL_LOCALE } from "@/lib/language";
 import {
   chunk,
   crosstableNeedsLandscape,
+  parseParts,
   parsePrintOptions,
   printPath,
+  REPORT_PARTS,
   SLIPS_PER_PAGE,
   showsResult,
 } from "./print/lib";
@@ -20,6 +22,7 @@ describe("print routes", () => {
       ratingChange: false,
       localRating: false,
       byStartNumber: false,
+      parts: [...REPORT_PARTS],
     };
     const path = printPath(7, "pairings", options);
     expect(path).toBe("/print/tournaments/7/pairings?lang=en&round=3&results=1");
@@ -35,6 +38,7 @@ describe("print routes", () => {
       ratingChange: true,
       localRating: true,
       byStartNumber: true,
+      parts: [...REPORT_PARTS],
     };
     expect(printPath(1, "standings", options)).toBe(
       "/print/tournaments/1/standings?lang=lt&rating=1&local=1",
@@ -46,6 +50,24 @@ describe("print routes", () => {
     expect(parsePrintOptions(new URLSearchParams("order=start"), "lt").byStartNumber).toBe(true);
   });
 
+  it("lists the report's parts in print order", () => {
+    const options = {
+      language: "lt" as const,
+      round: null,
+      results: false,
+      ratingChange: true,
+      localRating: false,
+      byStartNumber: true,
+      parts: ["standings", "colors"] as const,
+    };
+    expect(printPath(4, "report", options)).toBe(
+      "/print/tournaments/4/report?lang=lt&rating=1&order=start&parts=standings%2Ccolors",
+    );
+    expect(parseParts("colors,playerList,nonsense")).toEqual(["playerList", "colors"]);
+    expect(parseParts(null)).toEqual(["playerList", "standings", "crosstable", "colors"]);
+    expect(parseParts("")).toEqual([]);
+  });
+
   it("falls back to the app's language and the latest round", () => {
     const search = new URLSearchParams("lang=de&round=abc");
     expect(parsePrintOptions(search, "lt")).toEqual({
@@ -55,6 +77,7 @@ describe("print routes", () => {
       ratingChange: false,
       localRating: false,
       byStartNumber: false,
+      parts: [...REPORT_PARTS],
     });
     expect(parsePrintOptions(new URLSearchParams("round=0"), "en").round).toBeNull();
   });

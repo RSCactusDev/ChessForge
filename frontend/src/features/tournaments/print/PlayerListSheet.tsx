@@ -1,0 +1,57 @@
+import type { PrintT } from "@/components/print/usePrintT";
+import type {
+  PlayerListLine_Serialize as PlayerListLine,
+  PlayerListSheet_Serialize as Sheet,
+} from "@/lib/bindings";
+import { num, PlayerName, td, th } from "./cells";
+import { PrintHeader } from "./PrintHeader";
+
+/** "withdrawn from round 4" (with "games annulled" when they are), or "". */
+export function withdrawalNote(line: PlayerListLine, { t }: PrintT): string {
+  const w = line.withdrawn;
+  if (!w) return "";
+  return t(w.annulled ? "print.withdrawnAnnulled" : "print.withdrawnFrom", {
+    number: w.fromRound,
+  });
+}
+
+/** The tournament's players: start number, name, FIDE ID, rating, club and birth year. */
+export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
+  const { t } = p;
+  return (
+    <>
+      <PrintHeader header={sheet.header} title={t("print.kinds.playerList")} p={p} />
+      <table className="w-full">
+        <thead>
+          <tr>
+            <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
+            <th className={th}>{t("print.columns.name")}</th>
+            <th className={`${th} ${num}`}>{t("print.columns.fideId")}</th>
+            <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
+            <th className={th}>{t("print.columns.club")}</th>
+            <th className={`${th} ${num}`}>{t("print.columns.birthYear")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sheet.lines.map((l) => {
+            const note = withdrawalNote(l, p);
+            return (
+              <tr key={l.player.id}>
+                <td className={`${td} ${num}`}>{l.player.startNumber}</td>
+                <td className={td}>
+                  <PlayerName player={l.player} />
+                  {note && <span className="ml-2 text-[9pt]">({note})</span>}
+                </td>
+                <td className={`${td} ${num}`}>{l.fideId ?? ""}</td>
+                <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
+                <td className={td}>{l.player.club ?? ""}</td>
+                <td className={`${td} ${num}`}>{l.birthYear ?? ""}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-3 text-[9pt]">{t("print.playerCount", { count: sheet.lines.length })}</p>
+    </>
+  );
+}

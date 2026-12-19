@@ -4,8 +4,10 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 import { registerPdfFonts } from "@/components/print/pdf/fonts";
 import type {
+  ColorsSheet_Serialize as ColorsSheet,
   CrosstableSheet_Serialize as CrosstableSheet,
   PairingsSheet_Serialize as PairingsSheet,
+  PlayerListSheet_Serialize as PlayerListSheet,
   PrintHeader_Serialize as PrintHeader,
   PrintPlayer_Serialize as PrintPlayer,
   ResultSlips_Serialize as ResultSlips,
@@ -14,7 +16,15 @@ import type {
 import { pdfFileName } from "@/lib/fileName";
 import i18n from "@/lib/i18n";
 import { INTL_LOCALE } from "@/lib/language";
-import { CrosstablePdf, PairingsPdf, SlipsPdf, StandingsPdf } from "./documents";
+import {
+  CrosstablePage,
+  CrosstablePdf,
+  PairingsPdf,
+  SlipsPdf,
+  StandingsPage,
+  StandingsPdf,
+} from "./documents";
+import { ColorsPage, ColorsPdf, PlayerListPage, PlayerListPdf, ReportPdf } from "./report";
 
 const font = (file: string) =>
   resolve(process.cwd(), "node_modules/@expo-google-fonts/noto-sans", file);
@@ -68,6 +78,12 @@ function pages(pdf: Buffer) {
   const count = text.match(/\/Type \/Page\b(?!s)/g)?.length ?? 0;
   const box = text.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
   return { count, landscape: box ? Number(box[1]) > Number(box[2]) : false };
+}
+
+/** Each page's orientation (true = landscape), in order. */
+function orientations(pdf: Buffer): boolean[] {
+  const boxes = pdf.toString("latin1").matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g);
+  return [...boxes].map((m) => Number(m[1]) > Number(m[2]));
 }
 
 function expectPdf(pdf: Buffer) {
@@ -270,5 +286,99 @@ describe("PDF file names", () => {
       "A-B- -C-- - Final standings.pdf",
     );
     expect(pdfFileName(["", "  "])).toBe("ChessForge.pdf");
+  });
+
+  it("puts the player list, standings, crosstable and colors in one file", async () => {
+    const playerList: PlayerListSheet = {
+      header,
+      lines: players.map((pl, i) => ({
+        player: { ...pl, club: i % 2 === 0 ? "Šiaulių „Šachmatų žirgas“" : null },
+        fideId: i === 3 ? null : 12881163 + i,
+        birthYear: 1990 + i,
+        withdrawn:
+          i === 12
+            ? { fromRound: 9, annulled: false }
+            : i === 13
+              ? { fromRound: 3, annulled: true }
+              : null,
+      })),
+    };
+    const colorOf = (r: number, round: number) =>
+      (r + round) % 2 === 0 ? ("white" as const) : ("black" as const);
+    const colors: ColorsSheet = {
+      header,
+      rounds: 13,
+      cycle: 0,
+      lines: players.slice(0, 13).map((pl, r) => ({
+        player: pl,
+        cells: Array.from({ length: 13 }, (_, i) => ({
+          round: i + 1,
+          color: i === r ? ("bye" as const) : r === 4 && i < 3 ? ("white" as const) : colorOf(r, i),
+          forfeit: r === 2 && i === 5,
+          inLongRun: r === 4 && i < 3,
+        })),
+        whites: 6,
+        blacks: 6,
+      })),
+    };
+    const standings: StandingsSheet = {
+      header,
+      afterRound: 13,
+      roundCount: 13,
+      tiebreaks: ["sonnebornBerger"],
+      lines: players.slice(0, 13).map((pl, i) => ({
+        place: i + 1,
+        placeTo: i + 1,
+        player: pl,
+        points: 20 - i,
+        tiebreaks: [{ unit: "quarterPoints", value: 200 - i }],
+        withdrawn: false,
+        ratingChange: null,
+      })),
+      annulled: [],
+    };
+    const wide: CrosstableSheet = {
+      header,
+      afterRound: 13,
+      roundCount: 13,
+      gamesPerPair: 1,
+      swiss: false,
+      tiebreaks: [],
+      lines: players.slice(0, 14).map((pl, r) => ({
+        place: r + 1,
+        placeTo: r + 1,
+        player: pl,
+        cells: players
+          .slice(0, 14)
+          .map((_, c) => [
+            c === r ? null : { round: 1 + c, color: colorOf(r, c), points: 2, forfeit: false },
+          ]),
+        points: 20 - r,
+        tiebreaks: [],
+        byes: [],
+        absences: [],
+        rounds: [],
+      })),
+      annulled: [],
+    };
+    for (const p of [lt, en]) {
+      const single = await renderToBuffer(<PlayerListPdf sheet={playerList} p={p} />);
+      expectPdf(single);
+      expect(pages(single)).toEqual({ count: 1, landscape: false });
+      expectPdf(await renderToBuffer(<ColorsPdf sheet={colors} p={p} />));
+
+      const report = await renderToBuffer(
+        <ReportPdf name={header.name} p={p}>
+          <PlayerListPage sheet={playerList} p={p} />
+          <StandingsPage sheet={standings} withRatingChange={false} p={p} />
+          <CrosstablePage sheet={wide} p={p} />
+          <ColorsPage sheet={colors} p={p} />
+        </ReportPdf>,
+      );
+      expectPdf(report);
+      // One page each; only the wide crosstable is landscape.
+      expect(orientations(report)).toEqual([false, false, true, false]);
+      if (process.env.REPORT_PDF_OUT && p === lt) writeFileSync(process.env.REPORT_PDF_OUT, report);
+    }
   });
 });

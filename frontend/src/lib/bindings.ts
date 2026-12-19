@@ -195,6 +195,8 @@ export const commands = {
 	getColorHistory: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<ColorHistory>("get_color_history", { id }, options),
 	printPairings: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<PairingsSheet_Serialize>("print_pairings", { id, round }, options),
 	printResultSlips: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<ResultSlips_Serialize>("print_result_slips", { id, round }, options),
+	printPlayerList: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<PlayerListSheet_Serialize>("print_player_list", { id }, options),
+	printColors: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<ColorsSheet_Serialize>("print_colors", { id }, options),
 	/** `after_round`: `null` = after the last closed round. */
 	printStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound }, options),
 	/** `after_round`: `null` = after the last closed round. */
@@ -373,6 +375,54 @@ export type ColorRow = {
 	blacks: number,
 	/**  The longest run of one color over the board. */
 	longestRun: number,
+};
+
+/**  One player's colors as printed. */
+export type ColorsLine = ColorsLine_Serialize | ColorsLine_Deserialize;
+
+/**  One player's colors as printed. */
+export type ColorsLine_Deserialize = {
+	player: PrintPlayer_Deserialize,
+	cells: ColorCell[],
+	whites: number,
+	blacks: number,
+};
+
+/**  One player's colors as printed. */
+export type ColorsLine_Serialize = {
+	player: PrintPlayer_Serialize,
+	cells: ColorCell[],
+	whites: number,
+	blacks: number,
+};
+
+/**  Every player's colors round by round, by start number. */
+export type ColorsSheet = ColorsSheet_Serialize | ColorsSheet_Deserialize;
+
+/**  Every player's colors round by round, by start number. */
+export type ColorsSheet_Deserialize = {
+	header: PrintHeader_Deserialize,
+	/**  Rounds paired so far. */
+	rounds: number,
+	/**
+	 *  Rounds per cycle in a double round-robin (0 otherwise), to mark where the
+	 *  second cycle starts.
+	 */
+	cycle: number,
+	lines: ColorsLine_Deserialize[],
+};
+
+/**  Every player's colors round by round, by start number. */
+export type ColorsSheet_Serialize = {
+	header: PrintHeader_Serialize,
+	/**  Rounds paired so far. */
+	rounds: number,
+	/**
+	 *  Rounds per cycle in a double round-robin (0 otherwise), to mark where the
+	 *  second cycle starts.
+	 */
+	cycle: number,
+	lines: ColorsLine_Serialize[],
 };
 
 /**  A change to a result in a closed round. */
@@ -1151,6 +1201,51 @@ export type PlayerInput_Serialize = {
 	club: string | null,
 	birthYear: number | null,
 	sex: Sex | null,
+};
+
+/**  One player on the player list. */
+export type PlayerListLine = PlayerListLine_Serialize | PlayerListLine_Deserialize;
+
+/**  One player on the player list. */
+export type PlayerListLine_Deserialize = {
+	player: PrintPlayer_Deserialize,
+	fideId?: number | null,
+	birthYear?: number | null,
+	/**  The first round a withdrawn player doesn't play, and how their games count. */
+	withdrawn?: PlayerListWithdrawal | null,
+};
+
+/**  One player on the player list. */
+export type PlayerListLine_Serialize = {
+	player: PrintPlayer_Serialize,
+	fideId: number | null,
+	birthYear: number | null,
+	/**  The first round a withdrawn player doesn't play, and how their games count. */
+	withdrawn: PlayerListWithdrawal | null,
+};
+
+/**  The tournament's players. */
+export type PlayerListSheet = PlayerListSheet_Serialize | PlayerListSheet_Deserialize;
+
+/**  The tournament's players. */
+export type PlayerListSheet_Deserialize = {
+	header: PrintHeader_Deserialize,
+	/**  By start number; before the draw, by rating (highest first), then name. */
+	lines: PlayerListLine_Deserialize[],
+};
+
+/**  The tournament's players. */
+export type PlayerListSheet_Serialize = {
+	header: PrintHeader_Serialize,
+	/**  By start number; before the draw, by rating (highest first), then name. */
+	lines: PlayerListLine_Serialize[],
+};
+
+/**  A withdrawal as printed on the player list. */
+export type PlayerListWithdrawal = {
+	fromRound: number,
+	/**  Their games are annulled (not ranked); otherwise the rest are forfeits. */
+	annulled: boolean,
 };
 
 /**  A player's score before a round. */

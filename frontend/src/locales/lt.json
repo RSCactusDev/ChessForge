@@ -684,7 +684,10 @@
       "pairings": "Rato poros",
       "slips": "Rezultatų lapeliai",
       "standings": "Turnyrinė lentelė",
-      "crosstable": "Kryžminė lentelė"
+      "crosstable": "Kryžminė lentelė",
+      "playerList": "Žaidėjų sąrašas",
+      "colors": "Spalvos",
+      "report": "Turnyro ataskaita (viskas viename faile)"
     },
     "withResults": "Su rezultatais",
     "withRatingChange": "Su reitingo pokyčiu",
@@ -706,7 +709,9 @@
       "name": "Vardas, pavardė",
       "rating": "Rtg",
       "club": "Klubas",
-      "ratingChange": "±Rtg"
+      "ratingChange": "±Rtg",
+      "fideId": "FIDE ID",
+      "birthYear": "Gim. m."
     },
     "bye": "Laisvas ratas",
     "halfPointBye": "Laisvas ratas už ½",
@@ -735,7 +740,21 @@
     "saved": "Išsaugota: {{file}}",
     "saveDialogTitle": "Išsaugoti PDF",
     "withLocalRating": "Įtraukti vietinį reitingą",
-    "byStartNumber": "Rikiuoti pagal starto numerį"
+    "byStartNumber": "Rikiuoti pagal starto numerį",
+    "withdrawnFrom": "pasitraukė nuo {{number}} rato",
+    "withdrawnAnnulled": "pasitraukė nuo {{number}} rato, partijos anuliuotos",
+    "playerCount_one": "{{count}} žaidėjas",
+    "playerCount_few": "{{count}} žaidėjai",
+    "playerCount_many": "{{count}} žaidėjo",
+    "playerCount_other": "{{count}} žaidėjų",
+    "colorsKey": {
+      "white": "baltieji",
+      "black": "juodieji",
+      "rest": "+ laisvas ratas, ½ laisvas už ½, 0 nedalyvavo, – nežaista. Blyškiai: be žaidimo. Užtamsinta: ta pati spalva tris ar daugiau kartų iš eilės."
+    },
+    "reportButton": "Ataskaita…",
+    "reportParts": "Įtraukti:",
+    "reportWideHint": "Kai kurie puslapiai platūs. Išsaugokite PDF, kad jie būtų gulsti; spausdinant kai kuriose sistemose jie gali likti statūs."
   },
   "about": {
     "open": "Apie ChessForge",
