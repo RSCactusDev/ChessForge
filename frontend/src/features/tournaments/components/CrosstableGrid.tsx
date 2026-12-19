@@ -76,7 +76,7 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle, labels }: 
                       // biome-ignore lint/suspicious/noArrayIndexKey: cells are positions
                       key={c}
                       colSpan={slots}
-                      className={cn(cellBase, "bg-muted")}
+                      className={cn(cellBase, "bg-muted-foreground/60")}
                       aria-hidden
                     />
                   ) : (
