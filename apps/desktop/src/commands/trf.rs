@@ -19,7 +19,7 @@ pub async fn export_trf(
     if !is_trf_path(&path) {
         return Err(AppError::NotTrfFile.into());
     }
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     let trf = chessforge_trf::export(&t)?;
     write_file(path, trf.to_string().into_bytes()).await
 }

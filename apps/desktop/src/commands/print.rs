@@ -15,7 +15,7 @@ pub async fn print_pairings(
     id: TournamentId,
     round: u16,
 ) -> Result<PairingsSheet, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::pairings(&t, round)?)
 }
 
@@ -26,7 +26,7 @@ pub async fn print_all_pairings(
     id: TournamentId,
     up_to: Option<u16>,
 ) -> Result<Vec<PairingsSheet>, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::all_pairings(&t, up_to)?)
 }
 
@@ -36,7 +36,7 @@ pub async fn print_result_slips(
     id: TournamentId,
     round: u16,
 ) -> Result<ResultSlips, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::result_slips(&t, round)?)
 }
 
@@ -45,7 +45,7 @@ pub async fn print_player_list(
     state: State<'_, AppState>,
     id: TournamentId,
 ) -> Result<PlayerListSheet, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::player_list(&t))
 }
 
@@ -54,7 +54,7 @@ pub async fn print_colors(
     state: State<'_, AppState>,
     id: TournamentId,
 ) -> Result<ColorsSheet, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::colors(&t)?)
 }
 
@@ -65,7 +65,7 @@ pub async fn print_standings(
     id: TournamentId,
     after_round: Option<u16>,
 ) -> Result<StandingsSheet, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::standings(&t, after_round)?)
 }
 
@@ -76,7 +76,7 @@ pub async fn print_crosstable(
     id: TournamentId,
     after_round: Option<u16>,
 ) -> Result<CrosstableSheet, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(chessforge_reports::crosstable(&t, after_round)?)
 }
 

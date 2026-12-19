@@ -69,6 +69,7 @@ const KNOWN_CODES: Record<ErrorCode, true> = {
   fileNotRead: true,
   notFideList: true,
   fileNotSaved: true,
+  dataInUse: true,
   notDataFile: true,
   dataFromNewerVersion: true,
   invalidRoundCount: true,

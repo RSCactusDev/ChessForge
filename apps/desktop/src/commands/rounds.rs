@@ -13,7 +13,7 @@ use crate::state::AppState;
 macro_rules! change {
     ($state:expr, $id:expr, |$t:ident, $ctx:ident| $body:expr) => {{
         let (_, tournament) = $state
-            .storage
+            .storage()
             .update_tournament($id, |$t, $ctx| -> Result<(), ErrorCode> {
                 $body;
                 Ok(())
@@ -192,7 +192,7 @@ pub async fn suggest_withdrawal_treatment(
     id: TournamentId,
     player: TournamentPlayerId,
 ) -> Result<WithdrawalTreatment, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(t.suggested_withdrawal_treatment(player)?)
 }
 
@@ -203,7 +203,7 @@ pub async fn get_round(
     id: TournamentId,
     round: u16,
 ) -> Result<RoundDetails, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(t.round_details(round)?)
 }
 
@@ -214,7 +214,7 @@ pub async fn get_standings(
     id: TournamentId,
     after_round: Option<u16>,
 ) -> Result<Standings, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(match after_round {
         Some(round) => t.standings_after(round)?,
         None => t.standings()?,
@@ -228,7 +228,7 @@ pub async fn get_crosstable(
     id: TournamentId,
     after_round: Option<u16>,
 ) -> Result<Crosstable, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(match after_round {
         Some(round) => t.crosstable_after(round)?,
         None => t.crosstable()?,
@@ -242,7 +242,7 @@ pub async fn get_rating_reports(
     id: TournamentId,
     after_round: Option<u16>,
 ) -> Result<Vec<RatingReport>, ErrorCode> {
-    let t = state.storage.tournament(id).await?;
+    let t = state.storage().tournament(id).await?;
     Ok(match after_round {
         Some(round) => t.rating_reports_after(round)?,
         None => t.rating_reports()?,
@@ -268,5 +268,5 @@ pub async fn get_color_history(
     state: State<'_, AppState>,
     id: TournamentId,
 ) -> Result<chessforge_domain::ColorHistory, ErrorCode> {
-    Ok(state.storage.tournament(id).await?.color_history())
+    Ok(state.storage().tournament(id).await?.color_history())
 }

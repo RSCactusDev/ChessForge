@@ -98,7 +98,8 @@
     "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima.",
     "notMixedGames": "Žaidimą kiekvienai lentai galima rinktis tik turnyre „Šachmatai + šaškės“.",
     "mixedGamesInUse": "Kai kuriose lentose jau žaidžiamas kitas žaidimas, todėl turnyro žaidimo pakeisti negalima.",
-    "mixedGamesNeedChessTimeControl": "Turnyrui „Šachmatai + šaškės“ reikia šachmatų laiko kontrolės."
+    "mixedGamesNeedChessTimeControl": "Turnyrui „Šachmatai + šaškės“ reikia šachmatų laiko kontrolės.",
+    "dataInUse": "Duomenų failas dar naudojamas, todėl jo nepavyko pakeisti. Uždarykite kitus ChessForge langus ir bandykite dar kartą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -1074,7 +1075,7 @@
       "reading": "Skaitoma…",
       "dialogTitle": "Importuoti duomenis",
       "inFile": "Faile:",
-      "confirm": "Pakeisti visus šio kompiuterio duomenis šiuo failu? Programa pasileis iš naujo, kad juos įkeltų.",
+      "confirm": "Pakeisti visus šio kompiuterio duomenis šiuo failu? Jie įkeliami iš karto.",
       "safety": "Dabartiniai duomenys pirma išsaugomi kaip atsarginė kopija programos duomenų aplanke (backups).",
       "yes": "Taip, pakeisti"
     }

@@ -58,6 +58,9 @@ pub enum AppError {
     NotDataFile,
     #[error("the data comes from a newer version of ChessForge")]
     DataFromNewerVersion,
+    /// The database file couldn't be replaced (another program still holds it).
+    #[error("the data file is in use")]
+    DataInUse,
     #[error("the pairing program can't be found")]
     PairingProgramMissing,
     #[error("the pairing program failed")]

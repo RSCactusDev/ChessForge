@@ -13,8 +13,6 @@ use tauri::Manager;
 
 use crate::state::AppState;
 
-const DB_FILE_NAME: &str = "chessforge.db";
-
 /// The `data` folder next to the app when portable mode is on (see `data_dir`).
 fn portable_data_dir() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -24,7 +22,7 @@ fn portable_data_dir() -> Option<std::path::PathBuf> {
 }
 
 /// The current UTC time as "2026-12-19-153000", for safety copies' file names.
-fn utc_stamp() -> String {
+pub(crate) fn utc_stamp() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
@@ -68,15 +66,15 @@ fn main() {
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&data_dir)?;
-            let db = data_dir.join(DB_FILE_NAME);
+            let db = data_dir.join(commands::data::DB_FILE);
             // An import confirmed before the restart replaces the data now.
             tauri::async_runtime::block_on(commands::data::swap_in_import(
                 &data_dir,
                 &db,
                 &utc_stamp(),
-            ))?;
+            ));
             let storage = tauri::async_runtime::block_on(Storage::open(&db))?;
-            app.manage(AppState { storage, data_dir });
+            app.manage(AppState::new(storage, data_dir));
             Ok(())
         })
         .run(tauri::generate_context!());

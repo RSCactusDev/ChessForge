@@ -40,7 +40,7 @@ fn kilobytes(bytes: u64) -> u32 {
 pub async fn get_fide_list_info(
     state: State<'_, AppState>,
 ) -> Result<Option<FideListInfo>, ErrorCode> {
-    Ok(state.storage.fide_list_info().await?)
+    Ok(state.storage().fide_list_info().await?)
 }
 
 /// Players of the FIDE list whose name starts with `query`, or with that FIDE ID.
@@ -49,7 +49,10 @@ pub async fn search_fide_list(
     state: State<'_, AppState>,
     query: String,
 ) -> Result<Vec<FideListPlayer>, ErrorCode> {
-    Ok(state.storage.search_fide_list(&query, SEARCH_LIMIT).await?)
+    Ok(state
+        .storage()
+        .search_fide_list(&query, SEARCH_LIMIT)
+        .await?)
 }
 
 /// What updating the club's players' ratings from the FIDE list would change.
@@ -75,7 +78,7 @@ pub async fn apply_fide_rating_updates(
         .filter(|u| players.contains(&u.player))
         .map(|u| (u.player, u.after))
         .collect();
-    state.storage.set_player_ratings(&updates).await?;
+    state.storage().set_player_ratings(&updates).await?;
     Ok(u32::try_from(updates.len()).unwrap_or(u32::MAX))
 }
 
@@ -88,7 +91,7 @@ pub async fn link_fide_players(
     state: State<'_, AppState>,
     links: Vec<FideLink>,
 ) -> Result<u32, ErrorCode> {
-    let players = state.storage.players().await?;
+    let players = state.storage().players().await?;
     let matches = compare_with_list(&state).await?.name_matches;
     let mut used = std::collections::HashSet::new();
     let mut changes = Vec::new();
@@ -108,7 +111,7 @@ pub async fn link_fide_players(
         }
         changes.push((player.id, player.details.clone().linked_to(candidate)?));
     }
-    state.storage.update_players(&changes).await?;
+    state.storage().update_players(&changes).await?;
     Ok(u32::try_from(changes.len()).unwrap_or(u32::MAX))
 }
 
@@ -121,15 +124,15 @@ pub struct FideLink {
 }
 
 async fn compare_with_list(state: &AppState) -> Result<RatingUpdates, ErrorCode> {
-    let players = state.storage.players().await?;
+    let players = state.storage().players().await?;
     let ids: Vec<u32> = players
         .iter()
         .filter_map(|p| p.details.fide_id().map(|id| id.get()))
         .collect();
-    let list = state.storage.fide_list_players(&ids).await?;
+    let list = state.storage().fide_list_players(&ids).await?;
     let mut result = rating_updates(&players, &list);
     let by_name = state
-        .storage
+        .storage()
         .fide_list_by_keys(&unlinked_name_keys(&players))
         .await?;
     result.name_matches = name_matches(&players, &by_name);
@@ -152,7 +155,7 @@ pub async fn import_fide_list(
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let import = state.storage.begin_fide_list_import().await?;
+    let import = state.storage().begin_fide_list_import().await?;
     // Reading and unzipping block, so they run off the async threads; each
     // batch is stored from there.
     let (import, skipped) =

@@ -9,7 +9,7 @@ use crate::state::AppState;
 /// All players in the shared player database.
 #[tauri::command]
 pub async fn list_players(state: State<'_, AppState>) -> Result<Vec<Player>, ErrorCode> {
-    Ok(state.storage.players().await?)
+    Ok(state.storage().players().await?)
 }
 
 /// Adds a player after checking the details.
@@ -19,7 +19,7 @@ pub async fn create_player(
     input: PlayerInput,
 ) -> Result<Player, ErrorCode> {
     let details = PlayerDetails::new(input)?;
-    Ok(state.storage.create_player(&details).await?)
+    Ok(state.storage().create_player(&details).await?)
 }
 
 /// Players whose name in a tournament differs from the player list (draft
@@ -32,7 +32,7 @@ pub async fn entry_name_differences(
     tournament: Option<TournamentId>,
 ) -> Result<Vec<EntryNameDifference>, ErrorCode> {
     Ok(state
-        .storage
+        .storage()
         .entry_name_differences(player, tournament)
         .await?)
 }
@@ -44,7 +44,7 @@ pub async fn sync_entry_names(
     state: State<'_, AppState>,
     entries: Vec<EntryRef>,
 ) -> Result<u32, ErrorCode> {
-    Ok(state.storage.sync_entry_names(&entries).await?)
+    Ok(state.storage().sync_entry_names(&entries).await?)
 }
 
 /// Replaces a player's details after checking them (draft tournaments follow).
@@ -55,11 +55,11 @@ pub async fn update_player(
     input: PlayerInput,
 ) -> Result<Player, ErrorCode> {
     let details = PlayerDetails::new(input)?;
-    Ok(state.storage.update_player(id, &details).await?)
+    Ok(state.storage().update_player(id, &details).await?)
 }
 
 /// Deletes a player (refused while the player is in a tournament).
 #[tauri::command]
 pub async fn delete_player(state: State<'_, AppState>, id: PlayerId) -> Result<(), ErrorCode> {
-    Ok(state.storage.delete_player(id).await?)
+    Ok(state.storage().delete_player(id).await?)
 }

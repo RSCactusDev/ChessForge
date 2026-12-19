@@ -39,7 +39,11 @@ export function DataDialog() {
       commands.exportData(path, fide),
   });
   const preparing = useMutation({ mutationFn: (path: string) => commands.prepareImport(path) });
-  const applying = useMutation({ mutationFn: () => commands.applyImport() });
+  const applying = useMutation({
+    mutationFn: () => commands.applyImport(),
+    // The whole database changed: start the page afresh (language, theme, data).
+    onSuccess: () => window.location.reload(),
+  });
 
   const reset = () => {
     exporting.reset();

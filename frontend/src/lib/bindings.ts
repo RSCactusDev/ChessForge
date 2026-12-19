@@ -120,10 +120,12 @@ export const commands = {
 	/** Drops an import that wasn't confirmed. */
 	cancelImport: (options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_import", undefined, options),
 	/**
-	 * Confirms the prepared import and restarts the app, which swaps it in (after
-	 * a safety copy of the current data).
+	 * Confirms the prepared import and swaps it in now, without restarting: a safety
+	 * copy of the current data goes to `backups/`, the database is closed, the
+	 * imported file takes its place and is opened (upgraded if it's from an older
+	 * version). If anything fails the current data is put back.
 	 */
-	applyImport: (options?: InvokeOptions) => __TAURI_INVOKE<null>("apply_import", undefined, options),
+	applyImport: (options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("apply_import", undefined, options),
 	/** Every player's local ratings, per time control. */
 	getLocalRatings: (options?: InvokeOptions) => __TAURI_INVOKE<LocalRatings_Serialize>("get_local_ratings", undefined, options),
 	/** One tournament's local rating calculation (a running one counts its closed rounds). */
@@ -321,7 +323,9 @@ export type AbsenceLine_Serialize = {
 };
 
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "notDataFile" | "dataFromNewerVersion" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "notDataFile" | "dataFromNewerVersion" | 
+/**  The database file couldn't be replaced (another program still holds it). */
+"dataInUse" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;

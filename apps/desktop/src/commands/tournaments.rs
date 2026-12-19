@@ -12,7 +12,7 @@ use crate::state::AppState;
 pub async fn list_tournaments(
     state: State<'_, AppState>,
 ) -> Result<Vec<TournamentSummary>, ErrorCode> {
-    Ok(state.storage.tournament_summaries().await?)
+    Ok(state.storage().tournament_summaries().await?)
 }
 
 /// One tournament with its players.
@@ -21,7 +21,7 @@ pub async fn get_tournament(
     state: State<'_, AppState>,
     id: TournamentId,
 ) -> Result<TournamentDetails, ErrorCode> {
-    Ok(state.storage.tournament(id).await?.details())
+    Ok(state.storage().tournament(id).await?.details())
 }
 
 /// Creates a draft tournament.
@@ -31,7 +31,11 @@ pub async fn create_tournament(
     input: SettingsInput,
 ) -> Result<TournamentDetails, ErrorCode> {
     let settings = TournamentSettings::new(input)?;
-    Ok(state.storage.create_tournament(&settings).await?.details())
+    Ok(state
+        .storage()
+        .create_tournament(&settings)
+        .await?
+        .details())
 }
 
 /// Changes a tournament's settings (after the start, only name, place, dates and
@@ -44,7 +48,7 @@ pub async fn update_tournament_settings(
 ) -> Result<TournamentDetails, ErrorCode> {
     let settings = TournamentSettings::new(input)?;
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.update_settings(settings)?))
         .await?;
     Ok(t.details())
@@ -59,11 +63,11 @@ pub async fn delete_tournament(
     confirmed_started: bool,
 ) -> Result<(), ErrorCode> {
     state
-        .storage
+        .storage()
         .tournament(id)
         .await?
         .check_deletable(confirmed_started)?;
-    Ok(state.storage.delete_tournament(id).await?)
+    Ok(state.storage().delete_tournament(id).await?)
 }
 
 /// Enters players from the shared list (Draft only), all or none.
@@ -76,14 +80,14 @@ pub async fn add_tournament_players(
     let mut players = Vec::with_capacity(player_ids.len());
     for player_id in player_ids {
         let player = state
-            .storage
+            .storage()
             .player(player_id)
             .await?
             .ok_or(AppError::PlayerNotFound)?;
         players.push(player);
     }
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, ids| {
             for player in &players {
                 t.add_player(ids.allocate(), player)?;
@@ -102,7 +106,7 @@ pub async fn remove_tournament_player(
     player: TournamentPlayerId,
 ) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.remove_player(player)?))
         .await?;
     Ok(t.details())
@@ -117,7 +121,7 @@ pub async fn assign_start_numbers(
     request: SeedingRequest,
 ) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, _| {
             Ok::<_, ErrorCode>(t.assign_start_numbers(request)?)
         })
@@ -132,7 +136,7 @@ pub async fn start_tournament(
     id: TournamentId,
 ) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.start()?))
         .await?;
     Ok(t.details())
@@ -146,7 +150,7 @@ pub async fn undo_start_tournament(
     id: TournamentId,
 ) -> Result<TournamentDetails, ErrorCode> {
     let (_, t) = state
-        .storage
+        .storage()
         .update_tournament(id, |t, _| Ok::<_, ErrorCode>(t.undo_start()?))
         .await?;
     Ok(t.details())

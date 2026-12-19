@@ -98,7 +98,8 @@
     "startCannotBeUndone": "A round is closed, so the start can no longer be undone.",
     "notMixedGames": "Only a chess + checkers tournament chooses the game per board.",
     "mixedGamesInUse": "Some boards already play the other game, so the tournament's game can't change.",
-    "mixedGamesNeedChessTimeControl": "A chess + checkers tournament needs a chess time control."
+    "mixedGamesNeedChessTimeControl": "A chess + checkers tournament needs a chess time control.",
+    "dataInUse": "The data file is still in use, so it couldn't be replaced. Close other ChessForge windows and try again."
   },
   "common": {
     "save": "Save",
@@ -1020,7 +1021,7 @@
       "reading": "Reading…",
       "dialogTitle": "Import data",
       "inFile": "In the file:",
-      "confirm": "Replace all data on this computer with this file? The app restarts to load it.",
+      "confirm": "Replace all data on this computer with this file? It's loaded straight away.",
       "safety": "The current data is first saved as a safety copy in the app's data folder (backups).",
       "yes": "Yes, replace"
     }
