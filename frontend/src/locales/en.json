@@ -287,7 +287,8 @@
       "swissHint": "Pairings are made by bbpPairings under the FIDE Dutch rules. A pairing bye is worth the points set above.",
       "wholeNumber": "Enter a whole number from 0 to 99.",
       "ratedLocally": "Rated locally",
-      "ratedLocallyHint": "Once finished, counts for the club's local ratings. Can be changed at any time."
+      "ratedLocallyHint": "Once finished, counts for the club's local ratings. Can be changed at any time.",
+      "game": "Game"
     },
     "page": {
       "back": "All tournaments",
@@ -365,7 +366,11 @@
       "black": "Black"
     },
     "swissRoundsWarning_one": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} round, or a round-robin.",
-    "swissRoundsWarning_other": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} rounds, or a round-robin."
+    "swissRoundsWarning_other": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} rounds, or a round-robin.",
+    "game": {
+      "chess": "Chess",
+      "checkers": "Checkers"
+    }
   },
   "rounds": {
     "title": "Rounds",

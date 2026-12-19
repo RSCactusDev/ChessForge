@@ -307,7 +307,8 @@
       "swissHint": "Poravimą atlieka bbpPairings pagal FIDE olandiškos sistemos taisykles. Laisvas ratas dėl poravimo vertas aukščiau nurodytų taškų.",
       "wholeNumber": "Įveskite sveikąjį skaičių nuo 0 iki 99.",
       "ratedLocally": "Skaičiuoti vietiniam reitingui",
-      "ratedLocallyHint": "Pasibaigęs turnyras skaičiuojamas klubo vietiniams reitingams. Galima pakeisti bet kada."
+      "ratedLocallyHint": "Pasibaigęs turnyras skaičiuojamas klubo vietiniams reitingams. Galima pakeisti bet kada.",
+      "game": "Žaidimas"
     },
     "page": {
       "back": "Visi turnyrai",
@@ -391,7 +392,11 @@
     "swissRoundsWarning_one": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratas arba ratų sistema.",
     "swissRoundsWarning_few": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratai arba ratų sistema.",
     "swissRoundsWarning_many": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} rato arba ratų sistema.",
-    "swissRoundsWarning_other": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratų arba ratų sistema."
+    "swissRoundsWarning_other": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratų arba ratų sistema.",
+    "game": {
+      "chess": "Šachmatai",
+      "checkers": "Šaškės"
+    }
   },
   "rounds": {
     "title": "Ratai",

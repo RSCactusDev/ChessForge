@@ -20,9 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Event, TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage, isErrorCode } from "@/lib/errors";
-import { defaultTiebreaks, TIME_CONTROLS } from "../lib";
+import { defaultTiebreaks } from "../lib";
 import { useCreateTournament, useUpdateEvent, useUpdateSettings } from "../queries";
 import {
   defaultSettingsForm,
@@ -52,6 +53,8 @@ type Props = {
 };
 
 const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin", "swissDutch"] as const;
+const CHESS_TIME_CONTROLS = ["standard", "rapid", "blitz"] as const;
+const GAMES = ["chess", "checkers"] as const;
 const FIRST_COLORS = ["lot", "white", "black"] as const;
 const ORDERS = ["fideRecommended", "plainBerger"] as const;
 const BYE_POINTS = ["zero", "half", "one"] as const;
@@ -73,6 +76,11 @@ export function TournamentSettingsDialog({
   const [groupError, setGroupError] = useState<string | null>(null);
   // After the start only descriptive settings may change (domain rule).
   const locked = tournament !== null && tournament.status !== "draft";
+  // A started chess tournament keeps its chess time control.
+  const savedChess =
+    locked && tournament.settings.timeControl !== "checkers"
+      ? tournament.settings.timeControl
+      : null;
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsFormSchema),
@@ -216,6 +224,7 @@ export function TournamentSettingsDialog({
   );
 
   const system = form.watch("pairingSystem");
+  const game = form.watch("timeControl") === "checkers" ? "checkers" : "chess";
   const isDouble = system === "doubleRoundRobin";
   const isSwiss = system === "swissDutch";
   const swissRounds = form.watch("swissRounds");
@@ -237,6 +246,27 @@ export function TournamentSettingsDialog({
           </DialogHeader>
 
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label id="tournament-game-label">{t("tournaments.form.game")}</Label>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                aria-labelledby="tournament-game-label"
+                className="w-fit"
+                value={game}
+                onValueChange={(value) => {
+                  if (value === "checkers") form.setValue("timeControl", "checkers");
+                  else if (value === "chess")
+                    form.setValue("timeControl", savedChess ?? "standard");
+                }}
+              >
+                {GAMES.map((g) => (
+                  <ToggleGroupItem key={g} value={g} className="px-4">
+                    {t(`tournaments.game.${g}`)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
             <div className="sm:col-span-2">
               {textField("name", event && group ? t("groups.name") : t("tournaments.form.name"), {
                 autoFocus: true,
@@ -266,16 +296,19 @@ export function TournamentSettingsDialog({
             <div />
             {textField("startDate", t("tournaments.form.startDate"), { type: "date" })}
             {textField("endDate", t("tournaments.form.endDate"), { type: "date" })}
-            {selectField(
-              "timeControl",
-              t("tournaments.form.timeControl"),
-              TIME_CONTROLS,
-              (v) => t(`tournaments.timeControl.${v}`),
-              undefined,
-              // After the start only a switch to or from checkers is allowed.
-              tournament === null || tournament.settings.timeControl === "checkers"
-                ? TIME_CONTROLS
-                : [tournament.settings.timeControl, "checkers"],
+            {game === "chess" ? (
+              selectField(
+                "timeControl",
+                t("tournaments.form.timeControl"),
+                CHESS_TIME_CONTROLS,
+                (v) => t(`tournaments.timeControl.${v}`),
+                undefined,
+                // After the start the chess time control stays (a switch to or
+                // from checkers is allowed; from checkers, any).
+                savedChess ? [savedChess] : CHESS_TIME_CONTROLS,
+              )
+            ) : (
+              <div />
             )}
             {textField("timeControlText", t("tournaments.form.timeControlText"), {
               autoComplete: "off",
