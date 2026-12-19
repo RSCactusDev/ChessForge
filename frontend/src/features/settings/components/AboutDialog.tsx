@@ -2,6 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, Copy, ExternalLink, Info } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import appIcon from "@/assets/app-icon.png";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,12 +53,16 @@ export function AboutDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {t("app.name")}{" "}
-            <span className="font-normal text-muted-foreground">v{APP_VERSION}</span>
-          </DialogTitle>
-          <DialogDescription>{t("about.description")}</DialogDescription>
+        <DialogHeader className="flex-row items-center gap-4 text-left">
+          {/* A copy of apps/desktop/icons/128x128@2x.png, the app icon. */}
+          <img src={appIcon} alt="" width={72} height={72} className="shrink-0" />
+          <div className="grid gap-1.5">
+            <DialogTitle>
+              {t("app.name")}{" "}
+              <span className="font-normal text-muted-foreground">v{APP_VERSION}</span>
+            </DialogTitle>
+            <DialogDescription>{t("about.description")}</DialogDescription>
+          </div>
         </DialogHeader>
         <div className="grid gap-1.5">
           <span className="font-medium text-sm">{t("about.source")}</span>

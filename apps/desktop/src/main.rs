@@ -5,6 +5,7 @@ mod commands;
 mod data_dir;
 mod error;
 mod events;
+mod menu;
 mod state;
 
 use chessforge_storage::Storage;
@@ -33,6 +34,7 @@ fn main() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .menu(menu::app_menu)
         .invoke_handler(specta.invoke_handler())
         .setup(move |app| {
             specta.mount_events(app)?;
