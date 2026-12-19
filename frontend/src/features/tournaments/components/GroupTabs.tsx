@@ -26,7 +26,7 @@ export function GroupTabs({ event, current, to }: Props) {
             className={cn(
               "-mb-px rounded-t-md border border-transparent px-4 py-2 font-medium text-sm",
               active
-                ? "border-border border-b-background bg-background text-foreground"
+                ? "border-success bg-success text-success-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
