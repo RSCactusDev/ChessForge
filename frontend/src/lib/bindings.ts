@@ -32,6 +32,11 @@ export const commands = {
 	 * rounds and results don't change; each is renamed "name – group".
 	 */
 	joinTournaments: (name: string, groups: EventGroup[], options?: InvokeOptions) => __TAURI_INVOKE<Event>("join_tournaments", { name, groups }, options),
+	/**
+	 * Makes an ordinary tournament the first group (`this_group`) of a new tournament
+	 * with groups `name`, with an empty second group `new_group` set up like it.
+	 */
+	splitIntoGroups: (name: string, tournament: TournamentId, thisGroup: string, newGroup: string, options?: InvokeOptions) => __TAURI_INVOKE<Event>("split_into_groups", { name, tournament, thisGroup, newGroup }, options),
 	/** Renames a tournament with groups and its groups, and sets their order. */
 	updateEvent: (id: EventId, name: string, groups: EventGroup[], options?: InvokeOptions) => __TAURI_INVOKE<Event>("update_event", { id, name, groups }, options),
 	/**

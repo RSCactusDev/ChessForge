@@ -264,6 +264,22 @@ export function useJoinTournaments() {
   );
 }
 
+export function useSplitIntoGroups() {
+  return useEventChange(
+    ({
+      name,
+      tournament,
+      thisGroup,
+      newGroup,
+    }: {
+      name: string;
+      tournament: TournamentId;
+      thisGroup: string;
+      newGroup: string;
+    }) => commands.splitIntoGroups(name, tournament, thisGroup, newGroup),
+  );
+}
+
 export function useUpdateEvent() {
   return useEventChange(
     ({ id, name, groups }: { id: EventId; name: string; groups: EventGroup[] }) =>

@@ -975,7 +975,16 @@
       "lastGroup": "Only one group would be left, so it becomes an ordinary tournament."
     },
     "thisGroup": "This group's name",
-    "sharedNameHint": "The tournament name is shared by every group; each group's full name is \"tournament – group\"."
+    "sharedNameHint": "The tournament name is shared by every group; each group's full name is \"tournament – group\".",
+    "split": {
+      "title": "Split into groups",
+      "description": "This tournament becomes the first group, and a new empty group is created beside it. Its players, rounds and results don't change, only its name.",
+      "thisGroup": "This tournament's group",
+      "thisPlaceholder": "e.g. Adults",
+      "thisHint": "This tournament, with all its players and results.",
+      "newGroup": "New group",
+      "confirm": "Split"
+    }
   },
   "data": {
     "open": "Data: export and import",

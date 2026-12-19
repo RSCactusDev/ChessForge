@@ -37,6 +37,38 @@ pub async fn join_tournaments(
     Ok(state.storage.join_into_event(&name, &groups).await?)
 }
 
+/// Makes an ordinary tournament the first group (`this_group`) of a new tournament
+/// with groups `name`, with an empty second group `new_group` set up like it.
+#[tauri::command]
+pub async fn split_into_groups(
+    state: State<'_, AppState>,
+    name: String,
+    tournament: TournamentId,
+    this_group: String,
+    new_group: String,
+) -> Result<Event, ErrorCode> {
+    let name = check_event_name(&name)?;
+    // The new group's tournament doesn't exist yet: a placeholder for the checks.
+    let groups = check_join(
+        &name,
+        &[
+            EventGroup {
+                tournament,
+                name: this_group,
+            },
+            EventGroup {
+                tournament: TournamentId(-1),
+                name: new_group,
+            },
+        ],
+    )?;
+    let (this_group, new_group) = (&groups[0].name, &groups[1].name);
+    Ok(state
+        .storage
+        .split_into_groups(&name, tournament, this_group, new_group)
+        .await?)
+}
+
 /// Renames a tournament with groups and its groups, and sets their order.
 #[tauri::command]
 pub async fn update_event(

@@ -1021,7 +1021,16 @@
       "lastGroup": "Liktų tik viena grupė, todėl ji taps įprastu turnyru."
     },
     "thisGroup": "Šios grupės pavadinimas",
-    "sharedNameHint": "Turnyro pavadinimas bendras visoms grupėms; kiekvienos grupės pilnas pavadinimas – „turnyras – grupė“."
+    "sharedNameHint": "Turnyro pavadinimas bendras visoms grupėms; kiekvienos grupės pilnas pavadinimas – „turnyras – grupė“.",
+    "split": {
+      "title": "Padalinti į grupes",
+      "description": "Šis turnyras taps pirmąja grupe, o šalia bus sukurta nauja tuščia grupė. Šio turnyro žaidėjai, ratai ir rezultatai nesikeičia – keičiamas tik pavadinimas.",
+      "thisGroup": "Šio turnyro grupė",
+      "thisPlaceholder": "pvz. Suaugusiųjų grupė",
+      "thisHint": "Šis turnyras su visais žaidėjais ir rezultatais.",
+      "newGroup": "Nauja grupė",
+      "confirm": "Padalinti"
+    }
   },
   "data": {
     "open": "Duomenys: eksportas ir importas",

@@ -490,6 +490,43 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_tournament_split_into_groups_keeps_its_games_and_gets_an_empty_second_group() {
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut t, players) = started(&storage).await;
+        play(&storage, &mut t, &players, 1).await;
+        let event = storage
+            .split_into_groups("Taurė", t.id(), "Suaugusiųjų grupė", "Vaikų grupė")
+            .await
+            .unwrap();
+        assert_eq!(event.name, "Taurė");
+        let names: Vec<&str> = event.groups.iter().map(|g| g.name.as_str()).collect();
+        assert_eq!(names, ["Suaugusiųjų grupė", "Vaikų grupė"]);
+        assert_eq!(event.groups[0].tournament, t.id());
+
+        let first = storage.tournament(t.id()).await.unwrap();
+        assert_eq!(first.settings().name(), "Taurė – Suaugusiųjų grupė");
+        assert_eq!(first.rounds(), t.rounds());
+        let second = storage
+            .tournament(event.groups[1].tournament)
+            .await
+            .unwrap();
+        assert_eq!(second.settings().name(), "Taurė – Vaikų grupė");
+        assert_eq!(second.status(), chessforge_domain::TournamentStatus::Draft);
+        assert!(second.players().is_empty());
+        assert_eq!(
+            second.settings().time_control(),
+            first.settings().time_control()
+        );
+        // A group can't be split again.
+        assert!(
+            storage
+                .split_into_groups("Kita", t.id(), "A", "B")
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
     async fn joining_tournaments_into_groups_changes_only_their_names() {
         use chessforge_domain::{EventGroup, group_tournament_name};
         let storage = Storage::in_memory().await.unwrap();

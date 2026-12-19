@@ -161,6 +161,58 @@ impl Storage {
         Ok(event)
     }
 
+    /// Makes an ordinary tournament the first group of a new tournament with groups
+    /// `name`, and adds an empty second group with its settings. Its players, rounds
+    /// and results don't change.
+    pub async fn split_into_groups(
+        &self,
+        name: &str,
+        tournament: TournamentId,
+        this_group: &str,
+        new_group: &str,
+    ) -> Result<Event, StorageError> {
+        let mut tx = self.pool.begin().await?;
+        let taken = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) AS "n!: i64" FROM event_groups WHERE tournament_id = ?"#,
+            tournament.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if taken > 0 {
+            return Err(StorageError::TournamentInEvent);
+        }
+        let template = load(&mut tx, tournament).await?;
+        let settings = template
+            .settings()
+            .clone()
+            .with_name(&group_tournament_name(name, new_group))
+            .map_err(|_| StorageError::InvalidTournament { id: tournament.0 })?;
+        let created = insert(&mut tx, &settings).await?;
+        let id = sqlx::query_scalar!(
+            r#"INSERT INTO events (name, created_at)
+               VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) RETURNING id"#,
+            name
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let id = EventId(id);
+        rename_tournament(&mut tx, tournament, name, this_group).await?;
+        let groups = [
+            EventGroup {
+                tournament,
+                name: this_group.to_owned(),
+            },
+            EventGroup {
+                tournament: created.id(),
+                name: new_group.to_owned(),
+            },
+        ];
+        write_groups(&mut tx, id, &groups).await?;
+        let event = load_event(&mut tx, id).await?;
+        tx.commit().await?;
+        Ok(event)
+    }
+
     /// Renames the event and its groups and sets their order. `groups` must list
     /// exactly the event's groups (checked by the caller for names).
     pub async fn update_event(

@@ -17,6 +17,7 @@ import { ExportTrfButton } from "@/features/tournaments/components/ExportTrfButt
 import { GroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { RoundsStrip } from "@/features/tournaments/components/RoundsStrip";
 import { SeedingSection } from "@/features/tournaments/components/SeedingSection";
+import { SplitIntoGroupsDialog } from "@/features/tournaments/components/SplitIntoGroupsDialog";
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
 import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
 import { WithdrawDialog } from "@/features/tournaments/components/WithdrawDialog";
@@ -119,12 +120,10 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          {event && (
-            <Button variant="outline" onClick={() => setGroupsOpen(true)}>
-              <Layers />
-              {t("groups.edit.button")}
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setGroupsOpen(true)}>
+            <Layers />
+            {t("groups.edit.button")}
+          </Button>
           {!draft && (
             <PrintButton
               asReport
@@ -272,6 +271,14 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         player={withdrawing}
         onClose={() => setWithdrawing(null)}
       />
+      {!event && (
+        <SplitIntoGroupsDialog
+          open={groupsOpen}
+          onOpenChange={setGroupsOpen}
+          tournament={tournament.id}
+          name={settings.name}
+        />
+      )}
       {event && (
         <EventGroupsDialog
           open={groupsOpen}
