@@ -370,6 +370,15 @@
     "game": {
       "chess": "Chess",
       "checkers": "Checkers"
+    },
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "from": "From",
+      "to": "To",
+      "clear": "Clear filters",
+      "shown": "{{count}} of {{total}}",
+      "none": "No tournaments match the filters."
     }
   },
   "rounds": {

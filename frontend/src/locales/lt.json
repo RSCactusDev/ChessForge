@@ -396,6 +396,15 @@
     "game": {
       "chess": "Šachmatai",
       "checkers": "Šaškės"
+    },
+    "filter": {
+      "status": "Būsena",
+      "all": "Visi",
+      "from": "Nuo",
+      "to": "Iki",
+      "clear": "Išvalyti filtrus",
+      "shown": "{{count}} iš {{total}}",
+      "none": "Filtrus atitinkančių turnyrų nėra."
     }
   },
   "rounds": {

@@ -100,3 +100,28 @@ export function tournamentRows(
   }
   return rows;
 }
+
+/** The Tournaments page filters: a status ("all" = any) and a date range (ISO, "" = open). */
+export type RowFilter = {
+  status: TournamentStatus | "all";
+  from: string;
+  to: string;
+};
+
+export const NO_FILTER: RowFilter = { status: "all", from: "", to: "" };
+
+/** The rows with the status, held at least partly between `from` and `to`. */
+export function filterRows(rows: readonly TournamentRow[], filter: RowFilter): TournamentRow[] {
+  return rows.filter((row) => {
+    const [status, start, end] =
+      row.kind === "tournament"
+        ? [row.tournament.status, row.tournament.startDate, row.tournament.endDate]
+        : [row.status, row.startDate, row.endDate];
+    // ISO dates compare as text.
+    return (
+      (filter.status === "all" || status === filter.status) &&
+      (filter.from === "" || end >= filter.from) &&
+      (filter.to === "" || start <= filter.to)
+    );
+  });
+}

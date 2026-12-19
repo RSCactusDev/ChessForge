@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TournamentSummary_Serialize as TournamentSummary } from "@/lib/bindings";
-import { eventStatus, suggestGroups, tournamentRows } from "./groups";
+import { eventStatus, filterRows, NO_FILTER, suggestGroups, tournamentRows } from "./groups";
 
 const CUP = "Kalėdinis šaškių turnyras R. Granausko taurei laimėti";
 
@@ -74,5 +74,35 @@ describe("tournament list rows", () => {
     expect(eventStatus(["draft", "draft"])).toBe("draft");
     expect(eventStatus(["finished", "draft"])).toBe("started");
     expect(eventStatus(["started", "finished"])).toBe("started");
+  });
+});
+
+describe("tournament list filters", () => {
+  const rows = tournamentRows(
+    [
+      summary(1, { startDate: "2026-12-19", endDate: "2026-12-20", status: "started" }),
+      summary(2, { startDate: "2026-11-01", endDate: "2026-11-01" }),
+      summary(3, { startDate: "2025-12-24", endDate: "2025-12-26", status: "draft" }),
+    ],
+    [],
+  );
+  const ids = (filter: Partial<typeof NO_FILTER>) =>
+    filterRows(rows, { ...NO_FILTER, ...filter }).map((r) =>
+      r.kind === "tournament" ? r.tournament.id : r.event.id,
+    );
+
+  it("filters by status", () => {
+    expect(ids({})).toEqual([1, 2, 3]);
+    expect(ids({ status: "finished" })).toEqual([2]);
+    expect(ids({ status: "draft" })).toEqual([3]);
+  });
+
+  it("keeps tournaments held at least partly in the date range", () => {
+    expect(ids({ from: "2026-01-01" })).toEqual([1, 2]);
+    expect(ids({ to: "2025-12-31" })).toEqual([3]);
+    // Ends on the 20th: inside a range starting that day.
+    expect(ids({ from: "2026-12-20", to: "2026-12-31" })).toEqual([1]);
+    expect(ids({ from: "2026-11-02", to: "2026-12-18" })).toEqual([]);
+    expect(ids({ from: "2026-01-01", status: "started" })).toEqual([1]);
   });
 });
