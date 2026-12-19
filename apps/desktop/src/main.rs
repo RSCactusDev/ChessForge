@@ -5,6 +5,7 @@ mod commands;
 mod data_dir;
 mod error;
 mod events;
+#[cfg(target_os = "macos")]
 mod menu;
 mod state;
 
@@ -53,10 +54,14 @@ fn main() {
         eprintln!("failed to export TypeScript bindings: {err}");
     }
 
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .menu(menu::app_menu)
+        .plugin(tauri_plugin_opener::init());
+    // Only macOS gets a menu bar (its menu is outside the window); on Windows and
+    // Linux the app's own sidebar and header are the menu.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu::app_menu);
+    let result = builder
         .invoke_handler(specta.invoke_handler())
         .setup(move |app| {
             specta.mount_events(app)?;
