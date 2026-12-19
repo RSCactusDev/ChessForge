@@ -888,6 +888,8 @@
       "separate": "Separate groups",
       "separateConfirm": "Separate the groups into ordinary tournaments? Each keeps its name, players, rounds and results.",
       "separateYes": "Yes, separate"
-    }
+    },
+    "thisGroup": "This group's name",
+    "sharedNameHint": "The tournament name is shared by every group; each group's full name is \"tournament – group\"."
   }
 }

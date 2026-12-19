@@ -232,6 +232,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
       <TournamentSettingsDialog
         open={dialog === "settings"}
         tournament={tournament}
+        event={event}
         onOpenChange={close}
       />
       {draft && (

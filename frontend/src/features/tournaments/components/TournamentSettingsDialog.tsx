@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
+import type { Event, TournamentDetails_Serialize as Tournament } from "@/lib/bindings";
 import { errorMessage, isErrorCode } from "@/lib/errors";
 import { defaultTiebreaks, TIME_CONTROLS } from "../lib";
-import { useCreateTournament, useUpdateSettings } from "../queries";
+import { useCreateTournament, useUpdateEvent, useUpdateSettings } from "../queries";
 import {
   defaultSettingsForm,
   MAX_SWISS_ROUNDS,
@@ -44,6 +44,11 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   /** Called with the saved tournament. */
   onSaved?: (tournament: Tournament) => void;
+  /**
+   * The tournament with groups this one belongs to: the name field then edits
+   * the shared name, with the group's name beside it (saved for every group).
+   */
+  event?: Event | null;
 };
 
 const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin", "swissDutch"] as const;
@@ -51,11 +56,21 @@ const FIRST_COLORS = ["lot", "white", "black"] as const;
 const ORDERS = ["fideRecommended", "plainBerger"] as const;
 const BYE_POINTS = ["zero", "half", "one"] as const;
 
-export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSaved }: Props) {
+export function TournamentSettingsDialog({
+  open,
+  tournament,
+  onOpenChange,
+  onSaved,
+  event = null,
+}: Props) {
   const { t } = useTranslation();
   const create = useCreateTournament();
   const update = useUpdateSettings(tournament?.id ?? 0);
+  const rename = useUpdateEvent();
   const save = tournament ? update : create;
+  const group = tournament && event?.groups.find((g) => g.tournament === tournament.id);
+  const [groupName, setGroupName] = useState("");
+  const [groupError, setGroupError] = useState<string | null>(null);
   // After the start only descriptive settings may change (domain rule).
   const locked = tournament !== null && tournament.status !== "draft";
 
@@ -67,15 +82,36 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
 
   useEffect(() => {
     if (open) {
-      form.reset(tournament ? settingsFormValuesOf(tournament.settings) : defaultSettingsForm());
+      const values = tournament ? settingsFormValuesOf(tournament.settings) : defaultSettingsForm();
+      form.reset(event && group ? { ...values, name: event.name } : values);
+      setGroupName(group ? group.name : "");
+      setGroupError(null);
       create.reset();
       update.reset();
+      rename.reset();
     }
-  }, [open, tournament, form, create.reset, update.reset]);
+  }, [open, tournament, event, group, form, create.reset, update.reset, rename.reset]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      const saved = await save.mutateAsync(toSettingsInput(values));
+      let input = toSettingsInput(values);
+      if (event && group) {
+        // The shared name and this group's name, saved for every group first.
+        const name = values.name.trim();
+        const own = groupName.trim();
+        if (own === "") {
+          setGroupError("errors.groupNameEmpty");
+          return;
+        }
+        setGroupError(null);
+        await rename.mutateAsync({
+          id: event.id,
+          name,
+          groups: event.groups.map((g) => (g === group ? { ...g, name: own } : g)),
+        });
+        input = { ...input, name: `${name} – ${own}` };
+      }
+      const saved = await save.mutateAsync(input);
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
@@ -84,8 +120,9 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
     }
   });
 
-  const formError =
-    save.isError && !(isErrorCode(save.error) && settingsFieldOfError(save.error))
+  const formError = rename.isError
+    ? errorMessage(t, rename.error)
+    : save.isError && !(isErrorCode(save.error) && settingsFieldOfError(save.error))
       ? errorMessage(t, save.error)
       : null;
 
@@ -201,11 +238,30 @@ export function TournamentSettingsDialog({ open, tournament, onOpenChange, onSav
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              {textField("name", t("tournaments.form.name"), {
+              {textField("name", event && group ? t("groups.name") : t("tournaments.form.name"), {
                 autoFocus: true,
                 autoComplete: "off",
               })}
             </div>
+            {event && group && (
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label htmlFor="tournament-groupName">{t("groups.thisGroup")}</Label>
+                <Input
+                  id="tournament-groupName"
+                  autoComplete="off"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  aria-invalid={groupError ? true : undefined}
+                />
+                <p
+                  className={
+                    groupError ? "text-destructive text-sm" : "text-muted-foreground text-sm"
+                  }
+                >
+                  {groupError ? t(groupError) : t("groups.sharedNameHint")}
+                </p>
+              </div>
+            )}
             {textField("place", t("tournaments.form.place"), { autoComplete: "off" })}
             <div />
             {textField("startDate", t("tournaments.form.startDate"), { type: "date" })}

@@ -930,6 +930,8 @@
       "separate": "Atskirti grupes",
       "separateConfirm": "Atskirti grupes į atskirus turnyrus? Kiekvienas išlaiko savo pavadinimą, žaidėjus, ratus ir rezultatus.",
       "separateYes": "Taip, atskirti"
-    }
+    },
+    "thisGroup": "Šios grupės pavadinimas",
+    "sharedNameHint": "Turnyro pavadinimas bendras visoms grupėms; kiekvienos grupės pilnas pavadinimas – „turnyras – grupė“."
   }
 }
