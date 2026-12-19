@@ -1,13 +1,45 @@
 import { useTranslation } from "react-i18next";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errorMessage } from "@/lib/errors";
 import { isLanguage, LANGUAGES } from "@/lib/language";
 import { useLanguage, useSetLanguage } from "../queries";
 
-export function LanguageSwitcher() {
+/** LT / EN side by side, or with `compact` only the current one, opening a list. */
+export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const { data: language } = useLanguage();
   const setLanguage = useSetLanguage();
+
+  if (compact) {
+    return (
+      <div className="grid justify-items-center gap-1">
+        <Select
+          value={language}
+          disabled={setLanguage.isPending}
+          onValueChange={(value) => {
+            if (isLanguage(value) && value !== language) setLanguage.mutate(value);
+          }}
+        >
+          <SelectTrigger size="sm" aria-label={t("header.language")} className="px-2">
+            {language ? t(`languages.${language}`) : ""}
+          </SelectTrigger>
+          <SelectContent position="popper" side="right" align="end">
+            {LANGUAGES.map((lang) => (
+              <SelectItem key={lang} value={lang}>
+                {t(`languages.${lang}`)} – {t(`languages.${lang}Full`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {setLanguage.isError && (
+          <span role="alert" className="text-destructive text-xs">
+            {errorMessage(t, setLanguage.error)}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2">

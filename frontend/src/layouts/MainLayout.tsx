@@ -136,7 +136,7 @@ function Tools({ stacked = false }: { stacked?: boolean }) {
       className={stacked ? "flex flex-col items-center gap-2" : "flex flex-wrap items-center gap-2"}
     >
       <ThemeToggle />
-      <LanguageSwitcher />
+      <LanguageSwitcher compact={stacked} />
       <DataDialog />
       <AboutDialog />
     </div>
