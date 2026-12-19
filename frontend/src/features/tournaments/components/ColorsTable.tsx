@@ -9,7 +9,8 @@ import type {
 } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { useColorHistory } from "../queries";
-import { colorSymbol, hasCheckersGames } from "../standings";
+import { hasCheckersGames } from "../standings";
+import { ColorMark } from "./ColorMark";
 
 type Props = {
   tournament: Tournament;
@@ -109,7 +110,7 @@ export function ColorsTable({ tournament, players }: Props) {
                         cycle > 0 && c.round === cycle + 1 && "border-l-2 border-l-foreground/40",
                       )}
                     >
-                      {colorSymbol(c.color)}
+                      <ColorMark color={c.color} />
                       {c.checkers && (
                         <sup className="ml-px text-[0.6rem]">{t("standings.checkersMark")}</sup>
                       )}
@@ -126,7 +127,10 @@ export function ColorsTable({ tournament, players }: Props) {
           </tbody>
         </table>
       </div>
-      <p className="text-muted-foreground text-xs">{t("standings.colors.legend")}</p>
+      <p className="text-muted-foreground text-xs">
+        <ColorMark color="white" /> {t("print.colorsKey.white")}, <ColorMark color="black" />{" "}
+        {t("print.colorsKey.black")}, {t("standings.colors.legend")}
+      </p>
       {hasCheckersGames(rows.flatMap((r) => r.cells)) && (
         <p className="text-muted-foreground text-xs">{t("standings.checkersLegend")}</p>
       )}

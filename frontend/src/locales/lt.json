@@ -629,7 +629,7 @@
       "longRunCount_many": "{{count}} žaidėjo turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
       "longRunCount_other": "{{count}} žaidėjų turi tą pačią spalvą tris ar daugiau kartų iš eilės.",
       "noLongRun": "Nė vienas žaidėjas neturi tos pačios spalvos tris kartus iš eilės.",
-      "legend": "○ baltieji, ● juodieji, + laisvas ratas, ½ laisvas už ½, 0 nedalyvavo, – nežaista. Blyškiai: be žaidimo."
+      "legend": "+ laisvas ratas, ½ laisvas už ½, 0 nedalyvavo, – nežaista. Blyškiai: be žaidimo."
     },
     "swiss": {
       "bye": "l. r.",

@@ -1,6 +1,6 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { ColorsSheet_Serialize as Sheet } from "@/lib/bindings";
-import { colorSymbol } from "../standings";
+import { ColorMark } from "../components/ColorMark";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 
@@ -56,7 +56,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                         c.inLongRun ? "bg-gray-300 font-bold" : "",
                       ].join(" ")}
                     >
-                      {colorSymbol(c.color)}
+                      <ColorMark color={c.color} />
                       {c.checkers && (
                         <sup className="text-[6pt]">{t("standings.checkersMark")}</sup>
                       )}
@@ -69,7 +69,8 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
             </tbody>
           </table>
           <p className="mt-3 text-[9pt]">
-            ○ {t("print.colorsKey.white")}, ● {t("print.colorsKey.black")}
+            <ColorMark color="white" /> {t("print.colorsKey.white")}, <ColorMark color="black" />{" "}
+            {t("print.colorsKey.black")}
           </p>
           <p className="text-[9pt]">{t("print.colorsKey.rest")}</p>
           {sheet.header.mixedGames && <p className="text-[9pt]">{t("standings.checkersLegend")}</p>}

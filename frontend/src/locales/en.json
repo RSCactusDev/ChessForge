@@ -595,7 +595,7 @@
       "longRunCount_one": "{{count}} player has the same color three or more times in a row.",
       "longRunCount_other": "{{count}} players have the same color three or more times in a row.",
       "noLongRun": "No player has the same color three times in a row.",
-      "legend": "○ White, ● Black, + bye, ½ ½-point bye, 0 absent, – not played. Faded: decided by forfeit."
+      "legend": "+ bye, ½ ½-point bye, 0 absent, – not played. Faded: decided by forfeit."
     },
     "swiss": {
       "bye": "bye",
