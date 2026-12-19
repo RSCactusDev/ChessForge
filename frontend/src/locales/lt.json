@@ -1083,6 +1083,8 @@
     "showMedalsHint": "Pirmos trys vietos pažymimos 🥇 🥈 🥉, kai turnyras baigtas.",
     "medal1": "Aukso medalis",
     "medal2": "Sidabro medalis",
-    "medal3": "Bronzos medalis"
+    "medal3": "Bronzos medalis",
+    "printing": "Spausdinimas",
+    "printTemplateHint": "Naudojamas visiems spaudiniams ir PDF. Pasirinkus kitą šabloną spausdinimo lange, jis įsimenamas ir čia."
   }
 }

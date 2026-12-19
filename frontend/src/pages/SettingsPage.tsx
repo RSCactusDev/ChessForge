@@ -1,11 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { useSetShowMedals, useShowMedals } from "@/features/settings/queries";
+import { PRINT_TEMPLATES } from "@/components/print/template";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  usePrintTemplate,
+  useSetPrintTemplate,
+  useSetShowMedals,
+  useShowMedals,
+} from "@/features/settings/queries";
 import { errorMessage } from "@/lib/errors";
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const showMedals = useShowMedals();
   const setShowMedals = useSetShowMedals();
+  const template = usePrintTemplate();
+  const setTemplate = useSetPrintTemplate();
+  const current = template.data ?? "classical";
 
   return (
     <section className="grid gap-5">
@@ -31,6 +41,46 @@ export function SettingsPage() {
         {setShowMedals.error && (
           <p role="alert" className="text-destructive text-sm">
             {errorMessage(t, setShowMedals.error)}
+          </p>
+        )}
+      </section>
+
+      <section className="grid max-w-2xl gap-3 rounded-lg border p-4" aria-labelledby="printing">
+        <h2 id="printing" className="font-medium text-lg">
+          {t("settings.printing")}
+        </h2>
+        <div className="grid gap-1.5">
+          <span id="print-template-label" className="text-sm">
+            {t("print.template.label")}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-labelledby="print-template-label"
+            className="w-fit"
+            value={current}
+            disabled={template.isPending || setTemplate.isPending}
+            onValueChange={(value) => {
+              const chosen = PRINT_TEMPLATES.find((tpl) => tpl === value);
+              if (chosen) setTemplate.mutate(chosen);
+            }}
+          >
+            {PRINT_TEMPLATES.map((tpl) => (
+              <ToggleGroupItem
+                key={tpl}
+                value={tpl}
+                className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
+              >
+                {t(`print.template.${tpl}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-muted-foreground text-sm">{t(`print.template.${current}Hint`)}</p>
+          <p className="text-muted-foreground text-sm">{t("settings.printTemplateHint")}</p>
+        </div>
+        {setTemplate.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {errorMessage(t, setTemplate.error)}
           </p>
         )}
       </section>

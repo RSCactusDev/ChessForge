@@ -1029,6 +1029,8 @@
     "showMedalsHint": "The first three places get 🥇 🥈 🥉 once the tournament is finished.",
     "medal1": "Gold medal",
     "medal2": "Silver medal",
-    "medal3": "Bronze medal"
+    "medal3": "Bronze medal",
+    "printing": "Printing",
+    "printTemplateHint": "Used for every printout and PDF. Choosing another template in the Print window remembers it here too."
   }
 }
