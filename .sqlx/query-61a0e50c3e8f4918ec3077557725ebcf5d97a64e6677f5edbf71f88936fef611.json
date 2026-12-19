@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT t.id AS \"tournament!: i64\", t.name AS tournament_name, t.status,\n                   tp.player_id AS \"player!: i64\",\n                   tp.surname AS entry_surname, tp.first_name AS entry_first_name,\n                   p.surname, p.first_name\n            FROM tournament_players tp\n            JOIN tournaments t ON t.id = tp.tournament_id\n            JOIN players p ON p.id = tp.player_id\n            WHERE (?1 IS NULL OR tp.player_id = ?1)\n              AND (?2 IS NULL OR tp.tournament_id = ?2)\n              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name)\n            ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name\n            ",
+  "query": "\n            SELECT t.id AS \"tournament!: i64\", t.name AS tournament_name, t.status,\n                   tp.player_id AS \"player!: i64\",\n                   tp.surname AS entry_surname, tp.first_name AS entry_first_name,\n                   tp.city AS entry_city, tp.club AS entry_club,\n                   p.surname, p.first_name, p.city, p.club\n            FROM tournament_players tp\n            JOIN tournaments t ON t.id = tp.tournament_id\n            JOIN players p ON p.id = tp.player_id\n            WHERE (?1 IS NULL OR tp.player_id = ?1)\n              AND (?2 IS NULL OR tp.tournament_id = ?2)\n              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name\n                   OR tp.city IS NOT p.city OR tp.club IS NOT p.club)\n            ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name\n            ",
   "describe": {
     "columns": [
       {
@@ -70,8 +70,30 @@
         }
       },
       {
-        "name": "surname",
+        "name": "entry_city",
         "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "name": "entry_club",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournament_players",
+            "name": "club"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 8,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,12 +104,34 @@
       },
       {
         "name": "first_name",
-        "ordinal": 7,
+        "ordinal": 9,
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "players",
             "name": "first_name"
+          }
+        }
+      },
+      {
+        "name": "city",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "name": "club",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "club"
           }
         }
       }
@@ -102,9 +146,13 @@
       false,
       false,
       false,
+      true,
+      true,
       false,
-      false
+      false,
+      true,
+      true
     ]
   },
-  "hash": "7458bdb550d2c3e08f92e41a7edeee34bc66bf7c2778379678e158190bce117a"
+  "hash": "61a0e50c3e8f4918ec3077557725ebcf5d97a64e6677f5edbf71f88936fef611"
 }

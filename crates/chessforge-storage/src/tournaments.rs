@@ -463,13 +463,15 @@ impl Storage {
             SELECT t.id AS "tournament!: i64", t.name AS tournament_name, t.status,
                    tp.player_id AS "player!: i64",
                    tp.surname AS entry_surname, tp.first_name AS entry_first_name,
-                   p.surname, p.first_name
+                   tp.city AS entry_city, tp.club AS entry_club,
+                   p.surname, p.first_name, p.city, p.club
             FROM tournament_players tp
             JOIN tournaments t ON t.id = tp.tournament_id
             JOIN players p ON p.id = tp.player_id
             WHERE (?1 IS NULL OR tp.player_id = ?1)
               AND (?2 IS NULL OR tp.tournament_id = ?2)
-              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name)
+              AND (tp.surname <> p.surname OR tp.first_name <> p.first_name
+                   OR tp.city IS NOT p.city OR tp.club IS NOT p.club)
             ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name
             "#,
             player,
@@ -487,15 +489,19 @@ impl Storage {
                     player: PlayerId(r.player),
                     entry_surname: r.entry_surname,
                     entry_first_name: r.entry_first_name,
+                    entry_city: r.entry_city,
+                    entry_club: r.entry_club,
                     surname: r.surname,
                     first_name: r.first_name,
+                    city: r.city,
+                    club: r.club,
                 })
             })
             .collect()
     }
 
-    /// Takes the player list's current name into each given tournament entry (in
-    /// any status; only the name changes), all in one transaction. Returns how many
+    /// Takes the player list's current name, city and club into each given
+    /// tournament entry (in any status; nothing else changes), all in one transaction. Returns how many
     /// entries were updated.
     pub async fn sync_entry_names(&self, entries: &[EntryRef]) -> Result<u32, StorageError> {
         let mut by_tournament: std::collections::BTreeMap<i64, Vec<PlayerId>> =
@@ -512,14 +518,20 @@ impl Storage {
             let mut t = load(&mut tx, TournamentId(id)).await?;
             for player in players {
                 let name = sqlx::query!(
-                    "SELECT surname, first_name FROM players WHERE id = ?",
+                    "SELECT surname, first_name, city, club FROM players WHERE id = ?",
                     player.0
                 )
                 .fetch_optional(&mut *tx)
                 .await?
                 .ok_or(StorageError::PlayerNotFound)?;
-                t.rename_entry(player, &name.surname, &name.first_name)
-                    .map_err(|_| StorageError::PlayerNotFound)?;
+                t.rename_entry(
+                    player,
+                    &name.surname,
+                    &name.first_name,
+                    name.city.as_deref(),
+                    name.club.as_deref(),
+                )
+                .map_err(|_| StorageError::PlayerNotFound)?;
                 count += 1;
             }
             save(&mut tx, &t).await?;
@@ -1037,6 +1049,8 @@ pub(crate) mod tests {
             first_name: "Klauda".into(),
             fide_id: Some(1),
             rapid_rating: Some(1999),
+            city: Some("Skuodas".into()),
+            club: Some("ŠK Bokštas".into()),
             ..Default::default()
         })
         .unwrap();
@@ -1063,6 +1077,9 @@ pub(crate) mod tests {
         assert_eq!(diffs[0].status, TournamentStatus::Started);
         assert_eq!(diffs[0].entry_surname, "Žaidėjas 1");
         assert_eq!(diffs[0].surname, "Ona");
+        assert_eq!(diffs[0].entry_city, None);
+        assert_eq!(diffs[0].city.as_deref(), Some("Skuodas"));
+        assert_eq!(diffs[0].club.as_deref(), Some("ŠK Bokštas"));
         assert_eq!(
             storage
                 .entry_name_differences(Some(players[1].id), None)
@@ -1092,6 +1109,10 @@ pub(crate) mod tests {
             (s.surname.as_str(), s.first_name.as_str()),
             ("Ona", "Klauda")
         );
+        assert_eq!(
+            (s.city.as_deref(), s.club.as_deref()),
+            (Some("Skuodas"), Some("ŠK Bokštas"))
+        );
         assert_eq!(s.ratings, started_before.ratings);
         assert_eq!(s.start_number, started_before.start_number);
         assert_eq!(
@@ -1102,5 +1123,24 @@ pub(crate) mod tests {
             storage.entry_name_differences(None, None).await.unwrap(),
             vec![]
         );
+
+        // A new club alone is a difference too.
+        let d = &players[1].details;
+        let club_only = PlayerDetails::new(PlayerInput {
+            surname: d.surname().into(),
+            first_name: d.first_name().into(),
+            club: Some("ŠK Vilnius".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        storage
+            .update_player(players[1].id, &club_only)
+            .await
+            .unwrap();
+        let diffs = storage.entry_name_differences(None, None).await.unwrap();
+        assert_eq!(diffs.len(), 1);
+        assert_eq!(diffs[0].player, players[1].id);
+        assert_eq!(diffs[0].entry_club, None);
+        assert_eq!(diffs[0].club.as_deref(), Some("ŠK Vilnius"));
     }
 }

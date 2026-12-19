@@ -122,8 +122,8 @@ pub struct TournamentSummary {
     pub player_count: u16,
 }
 
-/// A player whose name in a tournament differs from the shared player list (e.g.
-/// the list was corrected after the tournament started), for "Sync names".
+/// A player whose name, city or club in a tournament differs from the shared
+/// player list (e.g. the list was corrected after the tournament started), for "Sync".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -135,9 +135,13 @@ pub struct EntryNameDifference {
     /// The name as entered in the tournament.
     pub entry_surname: String,
     pub entry_first_name: String,
+    pub entry_city: Option<String>,
+    pub entry_club: Option<String>,
     /// The name in the player list now.
     pub surname: String,
     pub first_name: String,
+    pub city: Option<String>,
+    pub club: Option<String>,
 }
 
 /// One player in one tournament, to take the player list's name into.
@@ -398,13 +402,15 @@ impl Tournament {
         Ok(true)
     }
 
-    /// Takes a corrected name into a player's entry, in any status: only the name
-    /// changes (ratings, start number and results stay as they were).
+    /// Takes a corrected name, city and club into a player's entry, in any status:
+    /// nothing else changes (ratings, start number and results stay as they were).
     pub fn rename_entry(
         &mut self,
         player: PlayerId,
         surname: &str,
         first_name: &str,
+        city: Option<&str>,
+        club: Option<&str>,
     ) -> Result<(), TournamentError> {
         let entry = self
             .players
@@ -413,6 +419,8 @@ impl Tournament {
             .ok_or(TournamentError::PlayerNotInTournament)?;
         surname.clone_into(&mut entry.surname);
         first_name.clone_into(&mut entry.first_name);
+        entry.city = city.map(str::to_owned);
+        entry.club = club.map(str::to_owned);
         Ok(())
     }
 
@@ -661,12 +669,19 @@ mod tests {
             Err(TournamentError::NotDraft)
         );
         assert_eq!(
-            t.rename_entry(PlayerId(1), "Ona", "Klauda"),
+            t.rename_entry(PlayerId(1), "Ona", "Klauda", None, None),
             Err(TournamentError::PlayerNotInTournament)
         );
 
         let mut t = draft_with(&[(1, "Onaa", 1500), (2, "Petraitis", 1600)]);
-        t.rename_entry(PlayerId(1), "Ona", "Klauda").unwrap();
+        t.rename_entry(
+            PlayerId(1),
+            "Ona",
+            "Klauda",
+            Some("Skuodas"),
+            Some("ŠK Bokštas"),
+        )
+        .unwrap();
         let e = t
             .players()
             .iter()
@@ -675,6 +690,10 @@ mod tests {
         assert_eq!(
             (e.surname.as_str(), e.first_name.as_str()),
             ("Ona", "Klauda")
+        );
+        assert_eq!(
+            (e.city.as_deref(), e.club.as_deref()),
+            (Some("Skuodas"), Some("ŠK Bokštas"))
         );
         // Only the name: the rating is the one entered.
         assert_eq!(e.ratings.standard.map(Rating::get), Some(1500));

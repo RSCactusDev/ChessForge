@@ -56,7 +56,7 @@ export const commands = {
 	 * tournaments follow the list, so these are started or finished ones), optionally
 	 * only for one player or one tournament.
 	 */
-	entryNameDifferences: (player: PlayerId | null, tournament: TournamentId | null, options?: InvokeOptions) => __TAURI_INVOKE<EntryNameDifference[]>("entry_name_differences", { player, tournament }, options),
+	entryNameDifferences: (player: PlayerId | null, tournament: TournamentId | null, options?: InvokeOptions) => __TAURI_INVOKE<EntryNameDifference_Serialize[]>("entry_name_differences", { player, tournament }, options),
 	/**
 	 * Takes the player list's name into the given tournament entries (name only).
 	 * Returns how many were updated.
@@ -657,10 +657,16 @@ export type DoubleRoundRobinOrder =
 "plainBerger";
 
 /**
- *  A player whose name in a tournament differs from the shared player list (e.g.
- *  the list was corrected after the tournament started), for "Sync names".
+ *  A player whose name, city or club in a tournament differs from the shared
+ *  player list (e.g. the list was corrected after the tournament started), for "Sync".
  */
-export type EntryNameDifference = {
+export type EntryNameDifference = EntryNameDifference_Serialize | EntryNameDifference_Deserialize;
+
+/**
+ *  A player whose name, city or club in a tournament differs from the shared
+ *  player list (e.g. the list was corrected after the tournament started), for "Sync".
+ */
+export type EntryNameDifference_Deserialize = {
 	tournament: TournamentId,
 	tournamentName: string,
 	status: TournamentStatus,
@@ -668,9 +674,34 @@ export type EntryNameDifference = {
 	/**  The name as entered in the tournament. */
 	entrySurname: string,
 	entryFirstName: string,
+	entryCity?: string | null,
+	entryClub?: string | null,
 	/**  The name in the player list now. */
 	surname: string,
 	firstName: string,
+	city?: string | null,
+	club?: string | null,
+};
+
+/**
+ *  A player whose name, city or club in a tournament differs from the shared
+ *  player list (e.g. the list was corrected after the tournament started), for "Sync".
+ */
+export type EntryNameDifference_Serialize = {
+	tournament: TournamentId,
+	tournamentName: string,
+	status: TournamentStatus,
+	player: PlayerId,
+	/**  The name as entered in the tournament. */
+	entrySurname: string,
+	entryFirstName: string,
+	entryCity: string | null,
+	entryClub: string | null,
+	/**  The name in the player list now. */
+	surname: string,
+	firstName: string,
+	city: string | null,
+	club: string | null,
 };
 
 /**  One player in one tournament, to take the player list's name into. */

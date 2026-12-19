@@ -28,9 +28,34 @@ type Props = {
 
 const keyOf = (d: EntryNameDifference) => `${d.tournament}-${d.player}`;
 
+/** A name with its city and club below, as a tournament or the player list has them. */
+function Identity({
+  surname,
+  firstName,
+  city,
+  club,
+  old,
+}: {
+  surname: string;
+  firstName: string;
+  city?: string | null;
+  club?: string | null;
+  old?: boolean;
+}) {
+  const place = [city, club].filter(Boolean).join(" · ");
+  return (
+    <div className={old ? "text-muted-foreground line-through" : undefined}>
+      <div className={old ? undefined : "font-medium"}>
+        {surname}, {firstName}
+      </div>
+      <div className="text-muted-foreground text-xs">{place || "—"}</div>
+    </div>
+  );
+}
+
 /**
  * Asks which started or finished tournaments should take the player list's
- * corrected names. Only the name changes; ratings and results stay as they were.
+ * corrected names, cities and clubs. Ratings and results stay as they were.
  */
 export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }: Props) {
   const { t } = useTranslation();
@@ -128,10 +153,23 @@ export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }:
                         </span>
                       </td>
                     )}
-                    <td className="px-2 py-1.5 text-muted-foreground line-through">
-                      {d.entrySurname}, {d.entryFirstName}
+                    <td className="px-2 py-1.5">
+                      <Identity
+                        surname={d.entrySurname}
+                        firstName={d.entryFirstName}
+                        city={d.entryCity}
+                        club={d.entryClub}
+                        old
+                      />
                     </td>
-                    <td className="px-2 py-1.5 font-medium">{now}</td>
+                    <td className="px-2 py-1.5">
+                      <Identity
+                        surname={d.surname}
+                        firstName={d.firstName}
+                        city={d.city}
+                        club={d.club}
+                      />
+                    </td>
                   </tr>
                 );
               })}
