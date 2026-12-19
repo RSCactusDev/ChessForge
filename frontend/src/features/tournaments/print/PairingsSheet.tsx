@@ -81,8 +81,8 @@ function PairingsTable({ sheet, withResults, p }: Props) {
           {sheet.boards.map((b) => (
             <tr key={b.board}>
               <td className={`${td} ${num} whitespace-nowrap`}>
+                {b.checkers && `${t("standings.checkersMark")} `}
                 {b.board}
-                {b.checkers && ` ${t("standings.checkersMark")}`}
               </td>
               <td className={`${td} ${num}`}>{b.white.startNumber}</td>
               <td className={td}>

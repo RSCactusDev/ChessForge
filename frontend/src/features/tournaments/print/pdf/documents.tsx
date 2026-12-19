@@ -116,7 +116,7 @@ function PairingsRows({
             ? NOTATION[b.result]
             : "";
         const values = [
-          b.checkers ? `${b.board} ${t("standings.checkersMark")}` : String(b.board),
+          b.checkers ? `${t("standings.checkersMark")} ${b.board}` : String(b.board),
           n(b.white.startNumber),
           playerName(b.white),
           n(b.white.rating),

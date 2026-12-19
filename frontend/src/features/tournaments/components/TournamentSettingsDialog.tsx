@@ -268,7 +268,11 @@ export function TournamentSettingsDialog({
                 }}
               >
                 {GAMES.map((g) => (
-                  <ToggleGroupItem key={g} value={g} className="px-4">
+                  <ToggleGroupItem
+                    key={g}
+                    value={g}
+                    className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
+                  >
                     {t(`tournaments.game.${g}`)}
                   </ToggleGroupItem>
                 ))}
