@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { PRINT_TEMPLATES } from "@/components/print/template";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  useMenuLayout,
   usePrintTemplate,
+  useSetMenuLayout,
   useSetPrintTemplate,
   useSetShowMedals,
   useShowMedals,
@@ -16,6 +18,9 @@ export function SettingsPage() {
   const template = usePrintTemplate();
   const setTemplate = useSetPrintTemplate();
   const current = template.data ?? "classical";
+  const menu = useMenuLayout();
+  const setMenu = useSetMenuLayout();
+  const menuLayout = menu.data ?? "horizontal";
 
   return (
     <section className="grid gap-5">
@@ -38,6 +43,38 @@ export function SettingsPage() {
             <span className="text-muted-foreground text-sm">{t("settings.showMedalsHint")}</span>
           </span>
         </label>
+        <div className="grid gap-1.5">
+          <span id="menu-layout-label" className="text-sm">
+            {t("settings.menuLayout")}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-labelledby="menu-layout-label"
+            className="w-fit"
+            value={menuLayout}
+            disabled={menu.isPending || setMenu.isPending}
+            onValueChange={(value) => {
+              if (value === "horizontal" || value === "vertical") setMenu.mutate(value);
+            }}
+          >
+            {(["horizontal", "vertical"] as const).map((l) => (
+              <ToggleGroupItem
+                key={l}
+                value={l}
+                className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
+              >
+                {t(`settings.menu.${l}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-muted-foreground text-sm">{t(`settings.menu.${menuLayout}Hint`)}</p>
+        </div>
+        {setMenu.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {errorMessage(t, setMenu.error)}
+          </p>
+        )}
         {setShowMedals.error && (
           <p role="alert" className="text-destructive text-sm">
             {errorMessage(t, setShowMedals.error)}

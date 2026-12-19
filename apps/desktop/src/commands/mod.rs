@@ -30,6 +30,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         settings::set_theme,
         settings::get_show_medals,
         settings::set_show_medals,
+        settings::get_menu_layout,
+        settings::set_menu_layout,
         settings::get_print_template,
         settings::set_print_template,
         events::list_events,

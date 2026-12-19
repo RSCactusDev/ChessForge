@@ -1,10 +1,11 @@
-use chessforge_domain::{Language, PrintTemplate, Rating, Theme};
+use chessforge_domain::{Language, MenuLayout, PrintTemplate, Rating, Theme};
 
 use crate::{Storage, StorageError};
 
 const LANGUAGE_KEY: &str = "language";
 const THEME_KEY: &str = "theme";
 const PRINT_TEMPLATE_KEY: &str = "print_template";
+const MENU_LAYOUT_KEY: &str = "menu_layout";
 const LOCAL_START_RATING_KEY: &str = "local_start_rating";
 const SHOW_MEDALS_KEY: &str = "show_medals";
 
@@ -64,6 +65,22 @@ impl Storage {
     /// Saves the printout template.
     pub async fn set_print_template(&self, template: PrintTemplate) -> Result<(), StorageError> {
         self.set_setting(PRINT_TEMPLATE_KEY, template.code()).await
+    }
+
+    /// Where the main menu sits; across the top until changed.
+    pub async fn menu_layout(&self) -> Result<MenuLayout, StorageError> {
+        let Some(value) = self.get_setting(MENU_LAYOUT_KEY).await? else {
+            return Ok(MenuLayout::default());
+        };
+        value.parse().map_err(|_| StorageError::InvalidSetting {
+            key: MENU_LAYOUT_KEY,
+            value,
+        })
+    }
+
+    /// Saves where the main menu sits.
+    pub async fn set_menu_layout(&self, layout: MenuLayout) -> Result<(), StorageError> {
+        self.set_setting(MENU_LAYOUT_KEY, layout.code()).await
     }
 
     /// The local rating a player without a FIDE rating starts with (spec §8a).
@@ -225,6 +242,14 @@ mod tests {
             storage.print_template().await.unwrap(),
             PrintTemplate::Charming
         );
+    }
+
+    #[tokio::test]
+    async fn menu_layout_defaults_to_horizontal_then_round_trips() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Horizontal);
+        storage.set_menu_layout(MenuLayout::Vertical).await.unwrap();
+        assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Vertical);
     }
 
     #[tokio::test]

@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { commands, type Language, type PrintTemplate, type Theme } from "@/lib/bindings";
+import {
+  commands,
+  type Language,
+  type MenuLayout,
+  type PrintTemplate,
+  type Theme,
+} from "@/lib/bindings";
 import { INTL_LOCALE, pickInitialLanguage } from "@/lib/language";
 import { applyTheme } from "@/lib/theme";
 
@@ -116,5 +122,27 @@ export function useSetPrintTemplate() {
       return template;
     },
     onSuccess: (template) => queryClient.setQueryData(printTemplateKey, template),
+  });
+}
+
+const menuLayoutKey = ["settings", "menuLayout"] as const;
+
+/** Where the main menu sits: across the top (default) or down the left. */
+export function useMenuLayout() {
+  return useQuery({
+    queryKey: menuLayoutKey,
+    queryFn: () => commands.getMenuLayout(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSetMenuLayout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (layout: MenuLayout) => {
+      await commands.setMenuLayout(layout);
+      return layout;
+    },
+    onSuccess: (layout) => queryClient.setQueryData(menuLayoutKey, layout),
   });
 }

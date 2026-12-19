@@ -1,4 +1,4 @@
-use chessforge_domain::{Language, PrintTemplate, Theme};
+use chessforge_domain::{Language, MenuLayout, PrintTemplate, Theme};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -26,6 +26,21 @@ pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
 #[tauri::command]
 pub async fn set_theme(state: State<'_, AppState>, theme: Theme) -> Result<(), ErrorCode> {
     Ok(state.storage.set_theme(theme).await?)
+}
+
+/// Where the main menu sits; across the top until changed.
+#[tauri::command]
+pub async fn get_menu_layout(state: State<'_, AppState>) -> Result<MenuLayout, ErrorCode> {
+    Ok(state.storage.menu_layout().await?)
+}
+
+/// Saves where the main menu sits.
+#[tauri::command]
+pub async fn set_menu_layout(
+    state: State<'_, AppState>,
+    layout: MenuLayout,
+) -> Result<(), ErrorCode> {
+    Ok(state.storage.set_menu_layout(layout).await?)
 }
 
 /// The printout template last chosen; classical until one is.

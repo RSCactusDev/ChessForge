@@ -14,6 +14,7 @@ mod language;
 mod lifecycle;
 mod local_rating;
 mod marathon;
+mod menu_layout;
 mod pairing;
 mod player;
 mod print_template;
@@ -54,6 +55,7 @@ pub use marathon::{
     Marathon, MarathonError, MarathonId, MarathonInput, MarathonRow, MarathonScoring,
     MarathonSettings, MarathonStage, MarathonStandings, StageResult, marathon_standings,
 };
+pub use menu_layout::{MenuLayout, UnknownMenuLayout};
 pub use pairing::{
     BoardPairing, RoundPairings, SeededPlayer, StartNumber, is_start_number_permutation,
 };

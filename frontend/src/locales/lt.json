@@ -1085,6 +1085,13 @@
     "medal2": "Sidabro medalis",
     "medal3": "Bronzos medalis",
     "printing": "Spausdinimas",
-    "printTemplateHint": "Naudojamas visiems spaudiniams ir PDF. Pasirinkus kitą šabloną spausdinimo lange, jis įsimenamas ir čia."
+    "printTemplateHint": "Naudojamas visiems spaudiniams ir PDF. Pasirinkus kitą šabloną spausdinimo lange, jis įsimenamas ir čia.",
+    "menuLayout": "Meniu išdėstymas",
+    "menu": {
+      "horizontal": "Horizontalus",
+      "vertical": "Vertikalus",
+      "horizontalHint": "Meniu skirtukai viršuje, antraštėje.",
+      "verticalHint": "Meniu kairėje, šoninėje juostoje, su piktogramomis."
+    }
   }
 }

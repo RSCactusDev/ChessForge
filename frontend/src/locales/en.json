@@ -1031,6 +1031,13 @@
     "medal2": "Silver medal",
     "medal3": "Bronze medal",
     "printing": "Printing",
-    "printTemplateHint": "Used for every printout and PDF. Choosing another template in the Print window remembers it here too."
+    "printTemplateHint": "Used for every printout and PDF. Choosing another template in the Print window remembers it here too.",
+    "menuLayout": "Menu layout",
+    "menu": {
+      "horizontal": "Horizontal",
+      "vertical": "Vertical",
+      "horizontalHint": "Menu tabs across the top, in the header.",
+      "verticalHint": "Menu down the left, in a sidebar with icons."
+    }
   }
 }

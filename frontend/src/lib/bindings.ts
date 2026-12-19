@@ -19,6 +19,10 @@ export const commands = {
 	getShowMedals: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_show_medals", undefined, options),
 	/** Turns the medals in the final standings on or off. */
 	setShowMedals: (show: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_show_medals", { show }, options),
+	/** Where the main menu sits; across the top until changed. */
+	getMenuLayout: (options?: InvokeOptions) => __TAURI_INVOKE<MenuLayout>("get_menu_layout", undefined, options),
+	/** Saves where the main menu sits. */
+	setMenuLayout: (layout: MenuLayout, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_menu_layout", { layout }, options),
 	/** The printout template last chosen; classical until one is. */
 	getPrintTemplate: (options?: InvokeOptions) => __TAURI_INVOKE<PrintTemplate>("get_print_template", undefined, options),
 	/** Saves the printout template. */
@@ -1144,6 +1148,13 @@ export type MarathonStandings = {
 	/**  Best first. */
 	rows: MarathonRow[],
 };
+
+/**  The main menu: tabs across the top, or a sidebar down the left. */
+export type MenuLayout = 
+/**  Tabs in the header across the top — the default. */
+"horizontal" | 
+/**  A sidebar down the left. */
+"vertical";
 
 /**  A player without a FIDE ID and the list entries with the same name. */
 export type NameMatch = NameMatch_Serialize | NameMatch_Deserialize;

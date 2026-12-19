@@ -1,12 +1,27 @@
 import { cn } from "cn";
+import { Flag, type LucideIcon, Settings, Trophy, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
 import { AboutDialog } from "@/features/settings/components/AboutDialog";
 import { DataDialog } from "@/features/settings/components/DataDialog";
 import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
 import { ThemeToggle } from "@/features/settings/components/ThemeToggle";
+import { useMenuLayout } from "@/features/settings/queries";
 
+const NAV: readonly (readonly [string, string, LucideIcon])[] = [
+  ["/tournaments", "nav.tournaments", Trophy],
+  ["/marathons", "nav.marathons", Flag],
+  ["/players", "nav.players", Users],
+  ["/settings", "nav.settings", Settings],
+];
+
+/** The app frame: the main menu across the top, or down the left (a setting). */
 export function MainLayout() {
+  const { data: layout = "horizontal" } = useMenuLayout();
+  return layout === "vertical" ? <VerticalLayout /> : <HorizontalLayout />;
+}
+
+function HorizontalLayout() {
   const { t } = useTranslation();
   return (
     <div className="flex min-h-screen flex-col">
@@ -14,14 +29,7 @@ export function MainLayout() {
         <div className="flex items-center gap-6">
           <span className="font-semibold text-lg">{t("app.name")}</span>
           <nav aria-label={t("nav.label")} className="flex gap-1">
-            {(
-              [
-                ["/tournaments", "nav.tournaments"],
-                ["/marathons", "nav.marathons"],
-                ["/players", "nav.players"],
-                ["/settings", "nav.settings"],
-              ] as const
-            ).map(([to, key]) => (
+            {NAV.map(([to, key]) => (
               <NavLink
                 key={to}
                 to={to}
@@ -37,16 +45,59 @@ export function MainLayout() {
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageSwitcher />
-          <DataDialog />
-          <AboutDialog />
-        </div>
+        <Tools />
       </header>
       <main className="flex-1 px-6 py-6">
         <Outlet />
       </main>
+    </div>
+  );
+}
+
+function VerticalLayout() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col gap-4 border-r px-3 py-4">
+        <span className="px-3 font-semibold text-lg">{t("app.name")}</span>
+        <nav aria-label={t("nav.label")} className="flex flex-col gap-1">
+          {NAV.map(([to, key, Icon]) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent",
+                  isActive
+                    ? "bg-accent font-medium text-accent-foreground"
+                    : "text-muted-foreground",
+                )
+              }
+            >
+              <Icon className="size-4" />
+              {t(key)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto px-1">
+          <Tools />
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 px-6 py-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+/** Theme, language, data and About. */
+function Tools() {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <ThemeToggle />
+      <LanguageSwitcher />
+      <DataDialog />
+      <AboutDialog />
     </div>
   );
 }
