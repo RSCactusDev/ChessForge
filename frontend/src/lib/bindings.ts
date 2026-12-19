@@ -32,6 +32,11 @@ export const commands = {
 	 */
 	addEventGroup: (id: EventId, name: string, like: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentId>("add_event_group", { id, name, like }, options),
 	/**
+	 * Takes one group out of a tournament with groups; it becomes an ordinary
+	 * tournament (one group left dissolves the tournament with groups).
+	 */
+	removeEventGroup: (id: EventId, tournament: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_event_group", { id, tournament }, options),
+	/**
 	 * Separates the groups back into ordinary tournaments (they keep their names
 	 * and everything in them).
 	 */

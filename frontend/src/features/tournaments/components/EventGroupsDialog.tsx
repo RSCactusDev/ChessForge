@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, LogOut, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -15,7 +15,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Event, EventGroup, TournamentId } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
-import { useAddEventGroup, useSeparateEvent, useUpdateEvent } from "../queries";
+import {
+  useAddEventGroup,
+  useDeleteTournament,
+  useRemoveEventGroup,
+  useSeparateEvent,
+  useUpdateEvent,
+} from "../queries";
+
+/** A group being taken out or deleted, waiting for confirmation (delete: two steps). */
+type Pending = { kind: "out" | "delete"; group: EventGroup; step: 1 | 2 };
 
 type Props = {
   open: boolean;
@@ -32,6 +41,9 @@ export function EventGroupsDialog({ open, onOpenChange, event, current }: Props)
   const update = useUpdateEvent();
   const add = useAddEventGroup();
   const separate = useSeparateEvent();
+  const takeOut = useRemoveEventGroup();
+  const remove = useDeleteTournament();
+  const [pending, setPending] = useState<Pending | null>(null);
   const [name, setName] = useState(event.name);
   const [groups, setGroups] = useState<EventGroup[]>(event.groups);
   const [newGroup, setNewGroup] = useState("");
@@ -43,11 +55,34 @@ export function EventGroupsDialog({ open, onOpenChange, event, current }: Props)
       setGroups(event.groups);
       setNewGroup("");
       setSeparating(false);
+      setPending(null);
       update.reset();
       add.reset();
       separate.reset();
+      takeOut.reset();
+      remove.reset();
     }
-  }, [open, event, update.reset, add.reset, separate.reset]);
+  }, [open, event, update.reset, add.reset, separate.reset, takeOut.reset, remove.reset]);
+
+  // After the group being viewed is deleted, show another group (or the list).
+  const leave = (gone: TournamentId) => {
+    if (gone !== current) return;
+    const other = event.groups.find((g) => g.tournament !== gone);
+    navigate(other ? `/tournaments/${other.tournament}` : "/tournaments");
+  };
+  const confirmPending = (p: Pending) =>
+    run(async () => {
+      if (p.kind === "out") {
+        await takeOut.mutateAsync({ id: event.id, tournament: p.group.tournament });
+      } else if (p.step === 1) {
+        setPending({ ...p, step: 2 });
+        return;
+      } else {
+        await remove.mutateAsync({ id: p.group.tournament, confirmedStarted: true });
+        leave(p.group.tournament);
+      }
+      onOpenChange(false);
+    });
 
   const move = (i: number, by: number) =>
     setGroups((gs) => {
@@ -66,7 +101,7 @@ export function EventGroupsDialog({ open, onOpenChange, event, current }: Props)
       // Shown below.
     }
   };
-  const error = update.error ?? add.error ?? separate.error;
+  const error = update.error ?? add.error ?? separate.error ?? takeOut.error ?? remove.error;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,9 +143,59 @@ export function EventGroupsDialog({ open, onOpenChange, event, current }: Props)
               >
                 <ChevronDown />
               </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("groups.edit.takeOut", { name: g.name })}
+                title={t("groups.edit.takeOut", { name: g.name })}
+                onClick={() => setPending({ kind: "out", group: g, step: 1 })}
+              >
+                <LogOut />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive"
+                aria-label={t("groups.edit.delete", { name: g.name })}
+                title={t("groups.edit.delete", { name: g.name })}
+                onClick={() => setPending({ kind: "delete", group: g, step: 1 })}
+              >
+                <Trash2 />
+              </Button>
             </div>
           ))}
         </div>
+
+        {pending && (
+          <div className="grid gap-2 rounded-md border border-destructive/50 p-3 text-sm">
+            <p className={pending.step === 2 ? "font-medium" : undefined}>
+              {pending.kind === "out"
+                ? t("groups.edit.takeOutConfirm", { name: pending.group.name })
+                : pending.step === 1
+                  ? t("groups.edit.deleteConfirm", { name: pending.group.name })
+                  : t("groups.edit.deleteSure", { name: pending.group.name })}
+            </p>
+            {event.groups.length === 2 && (
+              <p className="text-muted-foreground">{t("groups.edit.lastGroup")}</p>
+            )}
+            <div className="flex gap-2">
+              <Button
+                variant={pending.kind === "delete" ? "destructive" : "default"}
+                disabled={takeOut.isPending || remove.isPending}
+                onClick={() => confirmPending(pending)}
+              >
+                {pending.kind === "out"
+                  ? t("groups.edit.takeOutYes")
+                  : pending.step === 1
+                    ? t("groups.edit.deleteNext")
+                    : t("groups.edit.deleteYes")}
+              </Button>
+              <Button variant="outline" onClick={() => setPending(null)}>
+                {t("syncNames.no")}
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-1.5">
           <Label htmlFor="new-group">{t("groups.edit.add")}</Label>

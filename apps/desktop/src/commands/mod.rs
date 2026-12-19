@@ -32,6 +32,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         events::join_tournaments,
         events::update_event,
         events::add_event_group,
+        events::remove_event_group,
         events::separate_event,
         players::list_players,
         players::create_player,

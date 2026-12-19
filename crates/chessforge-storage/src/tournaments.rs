@@ -615,12 +615,24 @@ impl Storage {
     /// their "tournament isn't a draft" condition no longer holds. Deleting those rows
     /// directly is still refused (see the rounds tests).
     pub async fn delete_tournament(&self, id: TournamentId) -> Result<(), StorageError> {
+        let mut tx = self.pool.begin().await?;
+        let event = sqlx::query_scalar!(
+            "SELECT event_id FROM event_groups WHERE tournament_id = ?",
+            id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
         let deleted = sqlx::query!("DELETE FROM tournaments WHERE id = ?", id.0)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
         if deleted.rows_affected() == 0 {
             return Err(StorageError::TournamentNotFound);
         }
+        // A group deleted: a single group left isn't a tournament with groups.
+        if let Some(event) = event {
+            crate::events::dissolve_if_single(&mut tx, chessforge_domain::EventId(event)).await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 }

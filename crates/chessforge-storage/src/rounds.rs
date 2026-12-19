@@ -416,6 +416,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_group_is_taken_out_or_deleted_and_one_group_left_is_dissolved() {
+        use chessforge_domain::EventGroup;
+        let storage = Storage::in_memory().await.unwrap();
+        let mut ids = Vec::new();
+        for _ in 0..3 {
+            let (mut t, players) = started(&storage).await;
+            play(&storage, &mut t, &players, 1).await;
+            ids.push(t.id());
+        }
+        let groups: Vec<EventGroup> = ids
+            .iter()
+            .zip(["A grupė", "B grupė", "C grupė"])
+            .map(|(&tournament, name)| EventGroup {
+                tournament,
+                name: name.into(),
+            })
+            .collect();
+        let event = storage.join_into_event("Taurė", &groups).await.unwrap();
+
+        // Taken out: an ordinary tournament with its name and results.
+        storage.remove_event_group(event.id, ids[0]).await.unwrap();
+        assert_eq!(storage.event_of(ids[0]).await.unwrap(), None);
+        let out = storage.tournament(ids[0]).await.unwrap();
+        assert_eq!(out.settings().name(), "Taurė – A grupė");
+        assert_eq!(out.rounds().len(), 1);
+        assert_eq!(
+            storage
+                .event_of(ids[1])
+                .await
+                .unwrap()
+                .unwrap()
+                .groups
+                .len(),
+            2
+        );
+
+        // Deleting one of the last two dissolves the tournament with groups.
+        storage.delete_tournament(ids[1]).await.unwrap();
+        assert_eq!(storage.event_of(ids[2]).await.unwrap(), None);
+        assert!(storage.events().await.unwrap().is_empty());
+        assert!(storage.tournament(ids[2]).await.is_ok());
+    }
+
+    #[tokio::test]
     async fn joining_tournaments_into_groups_changes_only_their_names() {
         use chessforge_domain::{EventGroup, group_tournament_name};
         let storage = Storage::in_memory().await.unwrap();

@@ -929,7 +929,16 @@
       "addHint": "Pradedama tuščia, su šios grupės datomis, vieta, laiko kontrole ir sistema.",
       "separate": "Atskirti grupes",
       "separateConfirm": "Atskirti grupes į atskirus turnyrus? Kiekvienas išlaiko savo pavadinimą, žaidėjus, ratus ir rezultatus.",
-      "separateYes": "Taip, atskirti"
+      "separateYes": "Taip, atskirti",
+      "takeOut": "Išimti {{name}} iš turnyro",
+      "takeOutConfirm": "Išimti „{{name}}“? Ji taps įprastu turnyru su savo pavadinimu, žaidėjais ir rezultatais. Niekas neištrinama.",
+      "takeOutYes": "Taip, išimti",
+      "delete": "Ištrinti {{name}}",
+      "deleteConfirm": "Visiškai ištrinti grupę „{{name}}“? Bus ištrinti jos žaidėjų įrašai, ratai, rezultatai ir pataisymai.",
+      "deleteNext": "Ištrinti",
+      "deleteSure": "Ar tikrai? „{{name}}“ ir visi jos rezultatai bus ištrinti visam laikui. To nebus galima atšaukti.",
+      "deleteYes": "Taip, ištrinti",
+      "lastGroup": "Liktų tik viena grupė, todėl ji taps įprastu turnyru."
     },
     "thisGroup": "Šios grupės pavadinimas",
     "sharedNameHint": "Turnyro pavadinimas bendras visoms grupėms; kiekvienos grupės pilnas pavadinimas – „turnyras – grupė“."

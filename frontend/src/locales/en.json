@@ -887,7 +887,16 @@
       "addHint": "Starts empty, with this group's dates, place, time control and system.",
       "separate": "Separate groups",
       "separateConfirm": "Separate the groups into ordinary tournaments? Each keeps its name, players, rounds and results.",
-      "separateYes": "Yes, separate"
+      "separateYes": "Yes, separate",
+      "takeOut": "Take {{name}} out of the tournament",
+      "takeOutConfirm": "Take “{{name}}” out? It becomes an ordinary tournament with its name, players and results. Nothing is deleted.",
+      "takeOutYes": "Yes, take out",
+      "delete": "Delete {{name}}",
+      "deleteConfirm": "Delete the group “{{name}}” completely? Its players' entries, rounds, results and corrections are deleted.",
+      "deleteNext": "Delete",
+      "deleteSure": "Are you sure? “{{name}}” and all its results are deleted for good. This can't be undone.",
+      "deleteYes": "Yes, delete",
+      "lastGroup": "Only one group would be left, so it becomes an ordinary tournament."
     },
     "thisGroup": "This group's name",
     "sharedNameHint": "The tournament name is shared by every group; each group's full name is \"tournament – group\"."

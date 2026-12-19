@@ -76,6 +76,17 @@ pub async fn add_event_group(
     Ok(state.storage.add_event_group(id, &name, like).await?)
 }
 
+/// Takes one group out of a tournament with groups; it becomes an ordinary
+/// tournament (one group left dissolves the tournament with groups).
+#[tauri::command]
+pub async fn remove_event_group(
+    state: State<'_, AppState>,
+    id: EventId,
+    tournament: TournamentId,
+) -> Result<(), ErrorCode> {
+    Ok(state.storage.remove_event_group(id, tournament).await?)
+}
+
 /// Separates the groups back into ordinary tournaments (they keep their names
 /// and everything in them).
 #[tauri::command]

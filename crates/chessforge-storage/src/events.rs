@@ -25,6 +25,25 @@ async fn rename_tournament(
     save(conn, &t).await
 }
 
+/// Deletes the tournament with groups `id` if only one group is left.
+pub(crate) async fn dissolve_if_single(
+    conn: &mut SqliteConnection,
+    id: EventId,
+) -> Result<(), StorageError> {
+    let left = sqlx::query_scalar!(
+        r#"SELECT COUNT(*) AS "n: i64" FROM event_groups WHERE event_id = ?"#,
+        id.0
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if left == 1 {
+        sqlx::query!("DELETE FROM events WHERE id = ?", id.0)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
 async fn load_event(conn: &mut SqliteConnection, id: EventId) -> Result<Event, StorageError> {
     let name = sqlx::query_scalar!("SELECT name FROM events WHERE id = ?", id.0)
         .fetch_optional(&mut *conn)
@@ -204,6 +223,30 @@ impl Storage {
 
     /// Separates an event's groups back into ordinary tournaments. They keep
     /// their "event – group" names, players, rounds and results.
+    /// Takes one group out: it becomes an ordinary tournament, keeping its name,
+    /// players and results. If one group is left, the tournament with groups is
+    /// dissolved too (a single group isn't a tournament with groups).
+    pub async fn remove_event_group(
+        &self,
+        id: EventId,
+        tournament: TournamentId,
+    ) -> Result<(), StorageError> {
+        let mut tx = self.pool.begin().await?;
+        let removed = sqlx::query!(
+            "DELETE FROM event_groups WHERE event_id = ? AND tournament_id = ?",
+            id.0,
+            tournament.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        if removed.rows_affected() == 0 {
+            return Err(StorageError::EventGroupsChanged);
+        }
+        dissolve_if_single(&mut tx, id).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     pub async fn separate_event(&self, id: EventId) -> Result<(), StorageError> {
         let deleted = sqlx::query!("DELETE FROM events WHERE id = ?", id.0)
             .execute(&self.pool)

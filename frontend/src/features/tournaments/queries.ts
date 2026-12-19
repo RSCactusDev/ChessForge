@@ -238,6 +238,12 @@ export function useAddEventGroup() {
   );
 }
 
+export function useRemoveEventGroup() {
+  return useEventChange(({ id, tournament }: { id: EventId; tournament: TournamentId }) =>
+    commands.removeEventGroup(id, tournament),
+  );
+}
+
 export function useSeparateEvent() {
   return useEventChange((id: EventId) => commands.separateEvent(id));
 }

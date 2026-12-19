@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM event_groups WHERE event_id = ? AND tournament_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a85aebf2068a27be9dba1b704d091f7c301edf89f8ff3615ae6751ac6ab54289"
+}
