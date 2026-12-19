@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { createHashRouter, Navigate, RouterProvider } from "react-router";
-import { useLanguage, useTheme } from "@/features/settings/queries";
+import { useHighlightColor, useLanguage, useTheme } from "@/features/settings/queries";
 import { MainLayout } from "@/layouts/MainLayout";
 import { errorMessage } from "@/lib/errors";
 import { LocalRatingsPage } from "@/pages/LocalRatingsPage";
@@ -57,11 +57,12 @@ function LanguageGate() {
   const { t } = useTranslation();
   const language = useLanguage();
   const theme = useTheme();
+  const highlight = useHighlightColor();
 
-  if (language.isPending || theme.isPending) {
+  if (language.isPending || theme.isPending || highlight.isPending) {
     return <p className="p-6 text-muted-foreground">{t("app.loading")}</p>;
   }
-  const error = language.error ?? theme.error;
+  const error = language.error ?? theme.error ?? highlight.error;
   if (error) {
     return (
       <p role="alert" className="p-6 text-destructive">

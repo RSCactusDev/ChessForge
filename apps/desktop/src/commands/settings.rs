@@ -1,4 +1,4 @@
-use chessforge_domain::{Language, MenuLayout, PrintTemplate, Theme};
+use chessforge_domain::{HighlightColor, Language, MenuLayout, PrintTemplate, Theme};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -26,6 +26,21 @@ pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
 #[tauri::command]
 pub async fn set_theme(state: State<'_, AppState>, theme: Theme) -> Result<(), ErrorCode> {
     Ok(state.storage.set_theme(theme).await?)
+}
+
+/// The color of what is selected; green until changed.
+#[tauri::command]
+pub async fn get_highlight_color(state: State<'_, AppState>) -> Result<HighlightColor, ErrorCode> {
+    Ok(state.storage.highlight_color().await?)
+}
+
+/// Saves the color of what is selected.
+#[tauri::command]
+pub async fn set_highlight_color(
+    state: State<'_, AppState>,
+    color: HighlightColor,
+) -> Result<(), ErrorCode> {
+    Ok(state.storage.set_highlight_color(color).await?)
 }
 
 /// Where the main menu sits; across the top until changed.

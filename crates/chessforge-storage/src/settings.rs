@@ -1,4 +1,4 @@
-use chessforge_domain::{Language, MenuLayout, PrintTemplate, Rating, Theme};
+use chessforge_domain::{HighlightColor, Language, MenuLayout, PrintTemplate, Rating, Theme};
 
 use crate::{Storage, StorageError};
 
@@ -6,6 +6,7 @@ const LANGUAGE_KEY: &str = "language";
 const THEME_KEY: &str = "theme";
 const PRINT_TEMPLATE_KEY: &str = "print_template";
 const MENU_LAYOUT_KEY: &str = "menu_layout";
+const HIGHLIGHT_COLOR_KEY: &str = "highlight_color";
 const LOCAL_START_RATING_KEY: &str = "local_start_rating";
 const SHOW_MEDALS_KEY: &str = "show_medals";
 
@@ -65,6 +66,22 @@ impl Storage {
     /// Saves the printout template.
     pub async fn set_print_template(&self, template: PrintTemplate) -> Result<(), StorageError> {
         self.set_setting(PRINT_TEMPLATE_KEY, template.code()).await
+    }
+
+    /// The color of what is selected; green until changed.
+    pub async fn highlight_color(&self) -> Result<HighlightColor, StorageError> {
+        let Some(value) = self.get_setting(HIGHLIGHT_COLOR_KEY).await? else {
+            return Ok(HighlightColor::default());
+        };
+        value.parse().map_err(|_| StorageError::InvalidSetting {
+            key: HIGHLIGHT_COLOR_KEY,
+            value,
+        })
+    }
+
+    /// Saves the color of what is selected.
+    pub async fn set_highlight_color(&self, color: HighlightColor) -> Result<(), StorageError> {
+        self.set_setting(HIGHLIGHT_COLOR_KEY, color.code()).await
     }
 
     /// Where the main menu sits; across the top until changed.
@@ -250,6 +267,23 @@ mod tests {
         assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Horizontal);
         storage.set_menu_layout(MenuLayout::Vertical).await.unwrap();
         assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Vertical);
+    }
+
+    #[tokio::test]
+    async fn highlight_color_defaults_to_green_then_round_trips() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert_eq!(
+            storage.highlight_color().await.unwrap(),
+            HighlightColor::Green
+        );
+        storage
+            .set_highlight_color(HighlightColor::Blue)
+            .await
+            .unwrap();
+        assert_eq!(
+            storage.highlight_color().await.unwrap(),
+            HighlightColor::Blue
+        );
     }
 
     #[tokio::test]

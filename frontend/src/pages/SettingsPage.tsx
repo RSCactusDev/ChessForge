@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import { PRINT_TEMPLATES } from "@/components/print/template";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  useHighlightColor,
   useMenuLayout,
   usePrintTemplate,
+  useSetHighlightColor,
   useSetMenuLayout,
   useSetPrintTemplate,
   useSetShowMedals,
@@ -21,6 +23,8 @@ export function SettingsPage() {
   const menu = useMenuLayout();
   const setMenu = useSetMenuLayout();
   const menuLayout = menu.data ?? "horizontal";
+  const highlight = useHighlightColor();
+  const setHighlight = useSetHighlightColor();
 
   return (
     <section className="grid gap-5">
@@ -71,6 +75,46 @@ export function SettingsPage() {
           </ToggleGroup>
           <p className="text-muted-foreground text-sm">{t(`settings.menu.${menuLayout}Hint`)}</p>
         </div>
+        <div className="grid gap-1.5">
+          <span id="highlight-label" className="text-sm">
+            {t("settings.highlight")}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-labelledby="highlight-label"
+            className="w-fit"
+            value={highlight.data ?? "green"}
+            disabled={highlight.isPending || setHighlight.isPending}
+            onValueChange={(value) => {
+              if (value === "green" || value === "blue") setHighlight.mutate(value);
+            }}
+          >
+            {(["green", "blue"] as const).map((c) => (
+              <ToggleGroupItem
+                key={c}
+                value={c}
+                className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
+              >
+                <span
+                  aria-hidden
+                  className={
+                    c === "green"
+                      ? "size-3 rounded-full bg-green-600"
+                      : "size-3 rounded-full bg-blue-600"
+                  }
+                />
+                {t(`settings.highlightColor.${c}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-muted-foreground text-sm">{t("settings.highlightHint")}</p>
+        </div>
+        {setHighlight.error && (
+          <p role="alert" className="text-destructive text-sm">
+            {errorMessage(t, setHighlight.error)}
+          </p>
+        )}
         {setMenu.error && (
           <p role="alert" className="text-destructive text-sm">
             {errorMessage(t, setMenu.error)}

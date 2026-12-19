@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type HighlightColor,
   type Language,
   type MenuLayout,
   type PrintTemplate,
   type Theme,
 } from "@/lib/bindings";
 import { INTL_LOCALE, pickInitialLanguage } from "@/lib/language";
-import { applyTheme } from "@/lib/theme";
+import { applyHighlight, applyTheme } from "@/lib/theme";
 
 const languageKey = ["settings", "language"] as const;
 const themeKey = ["settings", "theme"] as const;
@@ -144,5 +145,34 @@ export function useSetMenuLayout() {
       return layout;
     },
     onSuccess: (layout) => queryClient.setQueryData(menuLayoutKey, layout),
+  });
+}
+
+const highlightKey = ["settings", "highlightColor"] as const;
+
+/** The color of what is selected: green (default) or blue. */
+export function useHighlightColor() {
+  return useQuery({
+    queryKey: highlightKey,
+    queryFn: async (): Promise<HighlightColor> => {
+      const color = await commands.getHighlightColor();
+      applyHighlight(color);
+      return color;
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSetHighlightColor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (color: HighlightColor) => {
+      await commands.setHighlightColor(color);
+      return color;
+    },
+    onSuccess: (color) => {
+      applyHighlight(color);
+      queryClient.setQueryData(highlightKey, color);
+    },
   });
 }

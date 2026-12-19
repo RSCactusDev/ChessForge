@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "@/locales/en.json";
 import lt from "@/locales/lt.json";
-import { applyTheme, DEFAULT_THEME, otherTheme } from "./theme";
+import { applyHighlight, applyTheme, DEFAULT_THEME, otherTheme } from "./theme";
 
 /** A stand-in for <html>'s class list (tests run without a DOM). */
 function fakeRoot(initial: string[] = []) {
@@ -35,6 +35,14 @@ describe("theme", () => {
     expect(classes.has("dark")).toBe(false);
     applyTheme("dark", root);
     expect(classes.has("dark")).toBe(true);
+  });
+
+  it("marks the highlight color on the root", () => {
+    const root = { dataset: {} as DOMStringMap };
+    applyHighlight("blue", root);
+    expect(root.dataset.highlight).toBe("blue");
+    applyHighlight("green", root);
+    expect(root.dataset.highlight).toBe("green");
   });
 
   it("has the toggle labels in both languages", () => {

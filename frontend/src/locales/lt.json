@@ -1094,6 +1094,12 @@
       "verticalHint": "Meniu kairėje, šoninėje juostoje, su piktogramomis ir pavadinimais.",
       "verticalIcons": "Vertikalus 2",
       "verticalIconsHint": "Siaura šoninė juosta kairėje: programos ženklas ir meniu tik piktogramomis (pavadinimas – užvedus pelę)."
-    }
+    },
+    "highlight": "Pasirinkimo spalva",
+    "highlightColor": {
+      "green": "Žalia",
+      "blue": "Mėlyna"
+    },
+    "highlightHint": "Pasirinkti mygtukai (rezultatai, žaidimas, šablonas), uždaryti ratai ir panašūs žymėjimai."
   }
 }

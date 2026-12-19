@@ -10,6 +10,7 @@ mod data;
 mod date;
 mod event;
 mod fide_list;
+mod highlight_color;
 mod language;
 mod lifecycle;
 mod local_rating;
@@ -45,6 +46,7 @@ pub use fide_list::{
     FideListInfo, FideListPlayer, NameMatch, RatingUpdate, RatingUpdates, name_matches,
     rating_updates, search_key, unlinked_name_keys,
 };
+pub use highlight_color::{HighlightColor, UnknownHighlightColor};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use local_rating::{

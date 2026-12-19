@@ -1040,6 +1040,12 @@
       "verticalHint": "Menu down the left, in a sidebar with icons and names.",
       "verticalIcons": "Vertical 2",
       "verticalIconsHint": "A narrow sidebar on the left: the app icon and the menu as icons only (names on hover)."
-    }
+    },
+    "highlight": "Selection color",
+    "highlightColor": {
+      "green": "Green",
+      "blue": "Blue"
+    },
+    "highlightHint": "Selected buttons (results, game, template), closed rounds and similar marks."
   }
 }

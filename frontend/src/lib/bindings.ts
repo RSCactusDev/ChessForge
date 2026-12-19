@@ -19,6 +19,10 @@ export const commands = {
 	getShowMedals: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_show_medals", undefined, options),
 	/** Turns the medals in the final standings on or off. */
 	setShowMedals: (show: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_show_medals", { show }, options),
+	/** The color of what is selected; green until changed. */
+	getHighlightColor: (options?: InvokeOptions) => __TAURI_INVOKE<HighlightColor>("get_highlight_color", undefined, options),
+	/** Saves the color of what is selected. */
+	setHighlightColor: (color: HighlightColor, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_highlight_color", { color }, options),
 	/** Where the main menu sits; across the top until changed. */
 	getMenuLayout: (options?: InvokeOptions) => __TAURI_INVOKE<MenuLayout>("get_menu_layout", undefined, options),
 	/** Saves where the main menu sits. */
@@ -914,6 +918,11 @@ export type Game_Serialize = {
 	 */
 	kind: GameKind,
 };
+
+/**  The color of selected buttons, closed rounds and similar marks. */
+export type HighlightColor = 
+/**  The default. */
+"green" | "blue";
 
 /**
  *  A K-factor (the multiplier for a rating change). FIDE uses 40, 20 and 10, and lower
