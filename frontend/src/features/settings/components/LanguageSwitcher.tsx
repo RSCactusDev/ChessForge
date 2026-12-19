@@ -21,7 +21,12 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             if (isLanguage(value) && value !== language) setLanguage.mutate(value);
           }}
         >
-          <SelectTrigger size="sm" aria-label={t("header.language")} className="px-2">
+          <SelectTrigger
+            size="sm"
+            aria-label={t("header.language")}
+            title={t("header.language")}
+            className="size-8 justify-center p-0 font-medium text-xs [&>svg]:hidden"
+          >
             {language ? t(`languages.${language}`) : ""}
           </SelectTrigger>
           <SelectContent position="popper" side="right" align="end">
