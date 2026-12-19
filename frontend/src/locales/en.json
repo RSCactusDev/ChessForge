@@ -1046,6 +1046,8 @@
       "green": "Green",
       "blue": "Blue"
     },
-    "highlightHint": "Selected buttons (results, game, template), closed rounds and similar marks."
+    "highlightHint": "Selected buttons (results, game, template), closed rounds and similar marks.",
+    "language": "Language",
+    "languageHint": "The app's language. Printouts use it unless you pick another in the Print window."
   }
 }

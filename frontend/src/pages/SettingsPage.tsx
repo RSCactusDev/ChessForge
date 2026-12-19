@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PRINT_TEMPLATES } from "@/components/print/template";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { LanguageSwitcher } from "@/features/settings/components/LanguageSwitcher";
 import {
   useHighlightColor,
   useMenuLayout,
@@ -29,6 +30,16 @@ export function SettingsPage() {
   return (
     <section className="grid gap-5">
       <h1 className="font-semibold text-2xl">{t("settings.title")}</h1>
+
+      <section className="grid max-w-2xl gap-3 rounded-lg border p-4" aria-labelledby="language">
+        <h2 id="language" className="font-medium text-lg">
+          {t("settings.language")}
+        </h2>
+        <div className="w-fit">
+          <LanguageSwitcher />
+        </div>
+        <p className="text-muted-foreground text-sm">{t("settings.languageHint")}</p>
+      </section>
 
       <section className="grid max-w-2xl gap-3 rounded-lg border p-4" aria-labelledby="appearance">
         <h2 id="appearance" className="font-medium text-lg">

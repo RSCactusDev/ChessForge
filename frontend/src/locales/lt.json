@@ -1100,6 +1100,8 @@
       "green": "Žalia",
       "blue": "Mėlyna"
     },
-    "highlightHint": "Pasirinkti mygtukai (rezultatai, žaidimas, šablonas), uždaryti ratai ir panašūs žymėjimai."
+    "highlightHint": "Pasirinkti mygtukai (rezultatai, žaidimas, šablonas), uždaryti ratai ir panašūs žymėjimai.",
+    "language": "Kalba",
+    "languageHint": "Programos kalba. Spaudiniai spausdinami šia kalba, nebent spausdinimo lange pasirinksite kitą."
   }
 }
