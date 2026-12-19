@@ -223,7 +223,8 @@
         "done_other": "FIDE ID pridėtas {{count}} žaidėjų."
       }
     },
-    "localColumn": "Vietinio reitingo stulpelis"
+    "localColumn": "Vietinio reitingo stulpelis",
+    "localStart": "Dar nėra vietinių partijų: FIDE reitingas, nuo kurio prasidės vietinis reitingas"
   },
   "tournaments": {
     "title": "Turnyrai",

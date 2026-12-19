@@ -43,6 +43,8 @@ type Props = {
     id: string;
     header: string;
     get: (p: Player) => number | null;
+    /** A starting value (no local games yet): shown muted with this hint. */
+    startHint?: (p: Player) => string | null;
   };
   onEdit: (player: Player) => void;
   onDelete: (player: Player) => void;
@@ -76,7 +78,27 @@ export function PlayersTable({ players, locale, local, onEdit, onDelete }: Props
       numeric("standard", t("players.columns.standard"), (p) => p.details.ratings.standard),
       numeric("rapid", t("players.columns.rapid"), (p) => p.details.ratings.rapid),
       numeric("blitz", t("players.columns.blitz"), (p) => p.details.ratings.blitz),
-      ...(local ? [numeric(local.id, local.header, local.get)] : []),
+      ...(local
+        ? [
+            helper.accessor((p) => local.get(p) ?? undefined, {
+              id: local.id,
+              header: local.header,
+              cell: (info) => {
+                const hint = local.startHint?.(info.row.original) ?? null;
+                const value = number(info.getValue() ?? null);
+                return hint === null ? (
+                  value
+                ) : (
+                  <span className="text-muted-foreground italic" title={hint}>
+                    {value}
+                  </span>
+                );
+              },
+              sortUndefined: "last",
+              sortDescFirst: true,
+            }),
+          ]
+        : []),
       helper.accessor((p) => p.details.club ?? "", {
         id: "club",
         header: t("players.columns.club"),

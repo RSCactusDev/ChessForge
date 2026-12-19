@@ -205,7 +205,8 @@
         "done_other": "Added the FIDE ID to {{count}} players."
       }
     },
-    "localColumn": "Local rating column"
+    "localColumn": "Local rating column",
+    "localStart": "No local games yet: the FIDE rating the local rating starts from"
   },
   "tournaments": {
     "title": "Tournaments",

@@ -17,6 +17,7 @@ import { useLanguage } from "@/features/settings/queries";
 import type { Player_Serialize as Player, TimeControl } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
+import { localStartRating } from "@/lib/timeControl";
 
 export function PlayersPage() {
   const { t } = useTranslation();
@@ -38,7 +39,12 @@ export function PlayersPage() {
       header: t("players.columns.local", {
         timeControl: t(`tournaments.timeControl.${localControl}`),
       }),
-      get: (p: Player) => byPlayer.get(p.id) ?? null,
+      // No local games yet: the FIDE rating it will start from.
+      get: (p: Player) => byPlayer.get(p.id) ?? localStartRating(p.details.ratings, localControl),
+      startHint: (p: Player) =>
+        byPlayer.has(p.id) || localStartRating(p.details.ratings, localControl) === null
+          ? null
+          : t("players.localStart"),
     };
   }, [localRatings.data, localControl, t]);
 
