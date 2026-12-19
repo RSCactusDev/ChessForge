@@ -37,6 +37,8 @@ function SlipCard({ slip, sheet, p: { t } }: { slip: Slip; sheet: ResultSlips; p
         <p className="font-semibold text-[13pt]">
           {t("print.slip.title")} · {t("print.round", { number: sheet.round })} ·{" "}
           {t("print.slip.board", { board: slip.board })}
+          {sheet.header.mixedGames &&
+            ` · ${t(`tournaments.game.${slip.checkers ? "checkers" : "chess"}`)}`}
         </p>
       </div>
       <dl className="grid gap-2">

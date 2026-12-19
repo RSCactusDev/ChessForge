@@ -27,7 +27,12 @@ export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT
         <Text style={[s.th, s.right, { width: 26 }]}>{t("print.columns.startNumber")}</Text>
         <Text style={[s.th, { flex: 1 }]}>{t("print.columns.name")}</Text>
         {fide && <Text style={[s.th, s.right, { width: 62 }]}>{t("print.columns.fideId")}</Text>}
-        <Text style={[s.th, s.right, { width: 34 }]}>{t("print.columns.rating")}</Text>
+        <Text style={[s.th, s.right, { width: 34 }]}>
+          {sheet.header.mixedGames ? t("tournaments.ratingChess") : t("print.columns.rating")}
+        </Text>
+        {sheet.header.mixedGames && (
+          <Text style={[s.th, s.right, { width: 34 }]}>{t("tournaments.ratingCheckers")}</Text>
+        )}
         <Text style={[s.th, { width: 70 }]}>{t("print.columns.city")}</Text>
         <Text style={[s.th, { width: 110 }]}>{t("print.columns.club")}</Text>
         <Text style={[s.th, s.right, { width: 44 }]}>{t("print.columns.birthYear")}</Text>
@@ -42,6 +47,9 @@ export function PlayerListPage({ sheet, p }: { sheet: PlayerListSheet; p: PrintT
             </Text>
             {fide && <Text style={[s.td, s.right, { width: 62 }]}>{n(l.fideId)}</Text>}
             <Text style={[s.td, s.right, { width: 34 }]}>{n(l.player.rating)}</Text>
+            {sheet.header.mixedGames && (
+              <Text style={[s.td, s.right, { width: 34 }]}>{n(l.player.checkersRating)}</Text>
+            )}
             <Text style={[s.td, { width: 70 }]}>{l.player.city ?? ""}</Text>
             <Text style={[s.td, { width: 110 }]}>{l.player.club ?? ""}</Text>
             <Text style={[s.td, s.right, { width: 44 }]}>{n(l.birthYear)}</Text>
@@ -127,6 +135,11 @@ export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
                   ]}
                 >
                   <ColorMark color={c.color} />
+                  {c.checkers && (
+                    <Text style={{ position: "absolute", top: 0, right: 1, fontSize: 5.5 }}>
+                      {t("standings.checkersMark")}
+                    </Text>
+                  )}
                 </View>
               ))}
               <Text style={[s.td, s.right, { width: 24 }]}>{l.whites}</Text>
@@ -140,6 +153,7 @@ export function ColorsPage({ sheet, p }: { sheet: ColorsSheet; p: PrintT }) {
             <Text>{t("print.colorsKey.black")}</Text>
           </View>
           <Text style={[s.note, { marginTop: 2 }]}>{t("print.colorsKey.rest")}</Text>
+          {sheet.header.mixedGames && <Text style={s.note}>{t("standings.checkersLegend")}</Text>}
         </>
       )}
       <PdfPageNumbers />

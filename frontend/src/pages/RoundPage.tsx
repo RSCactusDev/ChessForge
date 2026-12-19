@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDialog";
@@ -17,7 +18,9 @@ import {
   useMoveBoard,
   usePublishRound,
   useRound,
+  useSetGameKind,
   useSetResult,
+  useSetRoundGameKind,
   useSwapColors,
   useTournament,
 } from "@/features/tournaments/queries";
@@ -73,6 +76,11 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
   const publish = usePublishRound(tournament.id, number);
   const setResult = useSetResult(tournament.id, number);
   const close = useCloseRound(tournament.id, number);
+  const setGameKind = useSetGameKind(tournament.id, number);
+  const setRoundGameKind = useSetRoundGameKind(tournament.id, number);
+  const mixed = tournament.settings.mixedGames;
+  const kinds = new Set(details.boards.map((b) => b.kind));
+  const roundGame = kinds.size === 1 ? [...kinds][0] : "";
   // Once this round is closed, the next one can be paired from here.
   const pairNext = status === "closed" && tournament.nextRound === number + 1;
   const lastClosed = tournament.rounds.filter((r) => r.status === "closed").at(-1)?.number;
@@ -97,8 +105,15 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
     const p = players.get(id);
     return p ? displayName(p) : "";
   };
-  const busy = move.isPending || swap.isPending || setResult.isPending;
-  const failed = [move, swap, setResult].find((m) => m.isError)?.error;
+  const busy =
+    move.isPending ||
+    swap.isPending ||
+    setResult.isPending ||
+    setGameKind.isPending ||
+    setRoundGameKind.isPending;
+  const failed = [move, swap, setResult, setGameKind, setRoundGameKind].find(
+    (m) => m.isError,
+  )?.error;
   const paired = tournament.rounds.length;
   const atTime = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
@@ -166,6 +181,30 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
         <p className="text-muted-foreground text-sm">{t("rounds.published.shortcuts")}</p>
       )}
 
+      {mixed && status !== "closed" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span id="round-game-label" className="font-medium text-sm">
+            {t("rounds.game.round")}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-labelledby="round-game-label"
+            value={roundGame}
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value === "chess" || value === "checkers") setRoundGameKind.mutate(value);
+            }}
+          >
+            {(["chess", "checkers"] as const).map((g) => (
+              <ToggleGroupItem key={g} value={g} className="px-4">
+                {t(`tournaments.game.${g}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <span className="text-muted-foreground text-sm">{t("rounds.game.hint")}</span>
+        </div>
+      )}
       <RoundBoards
         details={details}
         players={players}
@@ -177,6 +216,7 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
         }}
         onResult={(board, result) => setResult.mutate({ board, result })}
         onCorrect={setToCorrect}
+        onGameKind={mixed ? (board, kind) => setGameKind.mutate({ board, kind }) : undefined}
       />
       {failed != null && (
         <p role="alert" className="text-destructive text-sm">

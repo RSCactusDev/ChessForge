@@ -316,6 +316,29 @@ Decided 2026-12-12. The club's own Elo ratings, separate from FIDE.
 - **Running tournaments:** the tournament's Rating changes page shows an estimate
   from its closed rounds; it only counts once finished.
 
+## 8b. Chess + checkers tournaments
+
+Decided 2026-12-19. A tournament whose boards play chess or checkers.
+
+- **Setting:** the Game choice "Chess + checkers" (`mixed_games`). It keeps a chess
+  time control (classical, rapid or blitz) for its chess games. A started tournament
+  can switch between chess and chess + checkers only while no board plays checkers
+  (and to checkers only while every board does).
+- **Per board, with a round default:** a new round copies the previous round
+  (checkers if every board played checkers, else chess; round 1 is chess). The
+  arbiter sets the whole round or a single board until the round is closed; then the
+  games are fixed, and corrections keep them.
+- **Ratings:** chess games count for the local rating of the tournament's chess time
+  control, checkers games for the local checkers rating (§8a), so one tournament can
+  change two local ratings. No FIDE rating changes and no TRF export.
+- **Shown and seeded:** two rating columns, the chess FIDE rating and the local
+  checkers rating before the tournament. Seeding by rating uses their average (the one
+  rating a player has, if only one). The standings' local-rating column shows the
+  chess change; the rating-changes page shows both.
+- **Standings:** one combined score and the usual tiebreaks; pairing ignores the game.
+  Checkers games are marked "š" (English "c") in the crosstable and colors table, and
+  pairings and slips show each board's game.
+
 ## 9. Printouts
 
 All printouts are HTML print views + `window.print()` (save as PDF from the print dialog).

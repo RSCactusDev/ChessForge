@@ -236,6 +236,9 @@ pub struct SettingsInput {
     /// Counts for the club's local ratings once finished (spec §8a). Missing: yes.
     #[serde(default = "yes")]
     pub rated_locally: bool,
+    /// Chess + checkers: each board plays chess (in `time_control`) or checkers.
+    #[serde(default)]
+    pub mixed_games: bool,
 }
 
 fn yes() -> bool {
@@ -259,6 +262,7 @@ pub struct TournamentSettings {
     tiebreaks: TiebreakOrder,
     swiss: SwissSettings,
     rated_locally: bool,
+    mixed_games: bool,
 }
 
 impl TournamentSettings {
@@ -281,6 +285,10 @@ impl TournamentSettings {
         if !input.pairing_system.is_swiss() && input.tiebreaks.iter().any(|t| t.is_swiss_only()) {
             return Err(SettingsError::BuchholzOnlyInSwiss);
         }
+        // The chess games of a chess + checkers tournament need a chess time control.
+        if input.mixed_games && input.time_control == TimeControl::Checkers {
+            return Err(SettingsError::MixedGamesNeedChessTimeControl);
+        }
         Ok(TournamentSettings {
             name: bounded(name)?,
             place: optional_text(input.place)?,
@@ -294,6 +302,7 @@ impl TournamentSettings {
             tiebreaks: TiebreakOrder::new(input.tiebreaks)?,
             swiss: input.swiss,
             rated_locally: input.rated_locally,
+            mixed_games: input.mixed_games,
         })
     }
 
@@ -335,6 +344,15 @@ impl TournamentSettings {
     pub fn rated_locally(&self) -> bool {
         self.rated_locally
     }
+    /// A chess + checkers tournament: each board plays chess or checkers.
+    pub fn mixed_games(&self) -> bool {
+        self.mixed_games
+    }
+    /// FIDE rates it (chess only): checkers and chess + checkers aren't, so they have
+    /// no FIDE rating changes or TRF export.
+    pub fn fide_rated(&self) -> bool {
+        self.time_control != TimeControl::Checkers && !self.mixed_games
+    }
     /// The same settings, counted for the local ratings or not.
     /// The same settings under another name (allowed in any status: the name
     /// isn't a fixed setting).
@@ -345,6 +363,25 @@ impl TournamentSettings {
         }
         self.name = bounded(name)?;
         Ok(self)
+    }
+
+    /// The input these settings came from (to change one setting and re-check).
+    pub fn input(&self) -> SettingsInput {
+        SettingsInput {
+            name: self.name.clone(),
+            place: self.place.clone(),
+            start_date: self.start_date,
+            end_date: self.end_date,
+            time_control: self.time_control,
+            time_control_text: self.time_control_text.clone(),
+            pairing_system: self.pairing_system,
+            double_round_robin_order: self.double_round_robin_order,
+            bye_points: self.bye_points,
+            tiebreaks: self.tiebreaks.as_slice().to_vec(),
+            swiss: self.swiss,
+            rated_locally: self.rated_locally,
+            mixed_games: self.mixed_games,
+        }
     }
 
     pub fn with_rated_locally(mut self, rated_locally: bool) -> Self {
@@ -396,6 +433,8 @@ pub enum SettingsError {
     InvalidRoundCount,
     #[error("Buchholz tiebreaks are for Swiss tournaments only")]
     BuchholzOnlyInSwiss,
+    #[error("a chess + checkers tournament needs a chess time control")]
+    MixedGamesNeedChessTimeControl,
 }
 
 fn bounded(text: &str) -> Result<String, SettingsError> {
@@ -430,6 +469,7 @@ pub(crate) mod tests {
             tiebreaks: TiebreakOrder::round_robin_default().as_slice().to_vec(),
             swiss: SwissSettings::default(),
             rated_locally: true,
+            mixed_games: false,
         }
     }
 

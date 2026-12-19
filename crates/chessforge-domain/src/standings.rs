@@ -594,6 +594,7 @@ mod tests {
                 let games = games
                     .into_iter()
                     .map(|(w, b, result)| Game {
+                        kind: crate::GameKind::Chess,
                         white: id(w),
                         black: id(b),
                         result,

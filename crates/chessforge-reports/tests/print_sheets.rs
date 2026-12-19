@@ -101,6 +101,7 @@ fn play(t: &mut Tournament, rounds: &Rounds, open: usize) {
 
 fn settings(name: &str, system: PairingSystem) -> SettingsInput {
     SettingsInput {
+        mixed_games: false,
         name: name.into(),
         place: None,
         start_date: "2026-03-29".parse().unwrap(),
@@ -690,4 +691,90 @@ fn checkers_printouts_show_no_titles() {
     };
     assert_eq!(title_of(TimeControl::Standard), Some(Title::WFM));
     assert_eq!(title_of(TimeControl::Checkers), None);
+}
+
+/// A chess + checkers round-robin: printouts mark the checkers boards and show the
+/// chess rating with the local checkers rating beside it.
+#[test]
+fn chess_and_checkers_printouts_mark_the_checkers_games() {
+    let entries: Vec<Entry> = ["Žemaitytė", "Čiurlionis", "Šėmė", "Ėrikas"]
+        .iter()
+        .zip([2100, 1900, 1700, 1500])
+        .map(|(surname, rating)| Entry {
+            surname: (*surname).into(),
+            first_name: "Ona".into(),
+            title: None,
+            rating: Some(rating),
+        })
+        .collect();
+    let mut t = started(
+        SettingsInput {
+            mixed_games: true,
+            pairing_system: PairingSystem::SingleRoundRobin,
+            ..settings("Šachmatai ir šaškės", PairingSystem::SingleRoundRobin)
+        },
+        &entries,
+    );
+    // Round 1: board 2 plays checkers.
+    t.add_round(RoundPairings {
+        games: vec![
+            BoardPairing {
+                white: tid(1),
+                black: tid(4),
+            },
+            BoardPairing {
+                white: tid(2),
+                black: tid(3),
+            },
+        ],
+        bye: None,
+    })
+    .unwrap();
+    t.set_game_kind(1, 2, chessforge_domain::GameKind::Checkers)
+        .unwrap();
+    t.publish_round(1).unwrap();
+    t.set_result(1, 1, Some(GameResult::WhiteWin)).unwrap();
+    t.set_result(1, 2, Some(GameResult::Draw)).unwrap();
+    t.close_round(1).unwrap();
+    // Local checkers ratings before the tournament, as storage gives them.
+    t.set_local_ratings(
+        (1..=4)
+            .map(|n| {
+                (
+                    tid(n),
+                    chessforge_domain::Rating::new(1200 + n * 10).unwrap(),
+                )
+            })
+            .collect(),
+    );
+
+    let pairings = chessforge_reports::pairings(&t, 1).unwrap();
+    assert!(pairings.header.mixed_games);
+    let marks: Vec<bool> = pairings.boards.iter().map(|b| b.checkers).collect();
+    assert_eq!(marks, [false, true]);
+    assert_eq!(pairings.boards[1].white.rating.map(|r| r.get()), Some(1900));
+    assert_eq!(
+        pairings.boards[1].white.checkers_rating.map(|r| r.get()),
+        Some(1220)
+    );
+    let slips = chessforge_reports::result_slips(&t, 1).unwrap();
+    let slip_marks: Vec<bool> = slips.slips.iter().map(|s| s.checkers).collect();
+    assert_eq!(slip_marks, [false, true]);
+
+    let cross = chessforge_reports::crosstable(&t, None).unwrap();
+    let checkers_games: usize = cross
+        .lines
+        .iter()
+        .flat_map(|l| l.cells.iter().flatten().flatten())
+        .filter(|g| g.checkers)
+        .count();
+    assert_eq!(checkers_games, 2); // board 2, from both players' rows
+    let colors = chessforge_reports::colors(&t).unwrap();
+    let marked: usize = colors
+        .lines
+        .iter()
+        .flat_map(|l| l.cells.iter())
+        .filter(|c| c.checkers)
+        .count();
+    assert_eq!(marked, 2);
 }

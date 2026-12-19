@@ -95,7 +95,10 @@
     "eventChanged": "The groups were changed meanwhile. Close and open the dialog again.",
     "notDataFile": "This isn't a ChessForge data file (.chessforge).",
     "dataFromNewerVersion": "This file comes from a newer version of ChessForge. Update the app first.",
-    "startCannotBeUndone": "A round is closed, so the start can no longer be undone."
+    "startCannotBeUndone": "A round is closed, so the start can no longer be undone.",
+    "notMixedGames": "Only a chess + checkers tournament chooses the game per board.",
+    "mixedGamesInUse": "Some boards already play the other game, so the tournament's game can't change.",
+    "mixedGamesNeedChessTimeControl": "A chess + checkers tournament needs a chess time control."
   },
   "common": {
     "save": "Save",
@@ -378,7 +381,8 @@
     "swissRoundsWarning_other": "With {{players}} players these are too many Swiss rounds: the last rounds may have no pairing without a rematch. Recommended: at most {{count}} rounds, or a round-robin.",
     "game": {
       "chess": "Chess",
-      "checkers": "Checkers"
+      "checkers": "Checkers",
+      "mixed": "Chess + checkers"
     },
     "filter": {
       "status": "Status",
@@ -397,7 +401,10 @@
       "resultsWarning_one": "{{count}} entered result will be deleted too.",
       "resultsWarning_other": "{{count}} entered results will be deleted too.",
       "confirm": "Undo start"
-    }
+    },
+    "ratingChess": "Chess",
+    "ratingCheckers": "Check.",
+    "ratingCheckersHint": "Local checkers rating before this tournament"
   },
   "rounds": {
     "title": "Rounds",
@@ -420,7 +427,8 @@
       "black": "Black",
       "result": "Result",
       "points": "Pts",
-      "actions": "Actions"
+      "actions": "Actions",
+      "game": "Game"
     },
     "bye": "Bye: {{name}} ({{points}})",
     "halfPointBye": "½-point bye: {{name}} (asked for)",
@@ -514,6 +522,11 @@
     "firstColorDecided": {
       "white": "Round 1: the top seed had White.",
       "black": "Round 1: the top seed had Black."
+    },
+    "game": {
+      "round": "This round's game",
+      "hint": "Click a board's game in the table to switch just that board. Once the round is closed, games are fixed.",
+      "switchBoard": "Switch the game on board {{board}}"
     }
   },
   "standings": {
@@ -602,7 +615,9 @@
       "label": "Crosstable order",
       "place": "By place",
       "startNumber": "By start number"
-    }
+    },
+    "checkersMark": "c",
+    "checkersLegend": "c – game played as checkers (the others are chess)."
   },
   "ratings": {
     "title": "Rating changes",
@@ -745,7 +760,8 @@
       "classicalHint": "Black on white, plain tables.",
       "modernHint": "Blue accents and a dark table heading; prints well in black and white too.",
       "charmingHint": "A rounded font, pastel boxes, a trophy, stars and medals – for children's events."
-    }
+    },
+    "checkersBoards": "c – this board plays checkers (the others play chess)."
   },
   "about": {
     "open": "About ChessForge",

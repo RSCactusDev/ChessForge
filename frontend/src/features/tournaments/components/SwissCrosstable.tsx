@@ -7,7 +7,13 @@ import type {
   TournamentPlayerId,
 } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { formatTiebreak, roundCellText, roundCellTitle, tiebreakKey } from "../standings";
+import {
+  formatTiebreak,
+  hasCheckersGames,
+  roundCellText,
+  roundCellTitle,
+  tiebreakKey,
+} from "../standings";
 
 type Props = {
   crosstable: Crosstable;
@@ -90,6 +96,9 @@ export function SwissCrosstable({ crosstable, players, labels }: Props) {
         </tbody>
       </table>
       <p className="mt-2 text-muted-foreground text-xs">{t("standings.swiss.legend")}</p>
+      {hasCheckersGames(rows.flatMap((r) => r.rounds)) && (
+        <p className="mt-1 text-muted-foreground text-xs">{t("standings.checkersLegend")}</p>
+      )}
       {tiebreaks.length > 0 && (
         <p className="mt-1 text-muted-foreground text-xs">{tiebreakKey(t, tiebreaks)}</p>
       )}

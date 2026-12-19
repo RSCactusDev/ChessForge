@@ -13,6 +13,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type {
   BoardState_Serialize as BoardState,
+  GameKind,
   GameResult,
   RoundDetails_Serialize as RoundDetails,
   TournamentPlayer_Serialize as TournamentPlayer,
@@ -30,6 +31,8 @@ type Props = {
   onSwap: (board: BoardState) => void;
   onResult: (board: number, result: GameResult | null) => void;
   onCorrect: (board: BoardState) => void;
+  /** Chess + checkers: switches one board's game (absent in single-game tournaments). */
+  onGameKind?: (board: number, kind: GameKind) => void;
 };
 
 /** The games of a round: rearranged while pending, results while published. */
@@ -113,6 +116,7 @@ export function RoundBoards({ details, players, busy, ...actions }: Props) {
       <TableHeader>
         <TableRow>
           <TableHead className="w-14 text-right">{t("rounds.columns.board")}</TableHead>
+          {actions.onGameKind && <TableHead className="w-24">{t("rounds.columns.game")}</TableHead>}
           <TableHead>{t("rounds.columns.white")}</TableHead>
           <TableHead className="text-right">{t("rounds.columns.points")}</TableHead>
           <TableHead className="text-center">{t("rounds.columns.result")}</TableHead>
@@ -149,6 +153,27 @@ export function RoundBoards({ details, players, busy, ...actions }: Props) {
               }
             >
               <TableCell className="text-right tabular-nums">{b.board}</TableCell>
+              {actions.onGameKind && (
+                <TableCell>
+                  {status === "closed" ? (
+                    <span className="text-sm">{t(`tournaments.game.${b.kind}`)}</span>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={b.kind === "checkers" ? "h-7 border-success text-success" : "h-7"}
+                      disabled={busy}
+                      title={t("rounds.game.switchBoard", { board: b.board })}
+                      aria-label={t("rounds.game.switchBoard", { board: b.board })}
+                      onClick={() =>
+                        actions.onGameKind?.(b.board, b.kind === "chess" ? "checkers" : "chess")
+                      }
+                    >
+                      {t(`tournaments.game.${b.kind}`)}
+                    </Button>
+                  )}
+                </TableCell>
+              )}
               <TableCell>
                 <span className="mr-2 text-muted-foreground tabular-nums">{number(b.white)}</span>
                 {name(b.white)}

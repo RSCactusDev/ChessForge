@@ -18,7 +18,8 @@ describe("time controls", () => {
 
   it("uses the standard rating for checkers, which FIDE doesn't rate", () => {
     expect(ratingIn(both, "checkers")).toBe(1800);
-    expect(isFideRated("checkers")).toBe(false);
-    expect(isFideRated("rapid")).toBe(true);
+    expect(isFideRated({ timeControl: "checkers" })).toBe(false);
+    expect(isFideRated({ timeControl: "rapid" })).toBe(true);
+    expect(isFideRated({ timeControl: "rapid", mixedGames: true })).toBe(false);
   });
 });

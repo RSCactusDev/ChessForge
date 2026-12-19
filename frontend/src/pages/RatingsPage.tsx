@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocalReportTable } from "@/features/local-ratings/components/LocalReportTable";
+import { reportsByTimeControl } from "@/features/local-ratings/lib";
 import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
@@ -42,7 +43,7 @@ export function RatingsPage() {
 
 function Ratings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
-  const fide = isFideRated(tournament.settings.timeControl);
+  const fide = isFideRated(tournament.settings);
   const [kind, setKind] = useState<"fide" | "local">(fide ? "fide" : "local");
 
   if (!fide) return <LocalRatings tournament={tournament} />;
@@ -111,11 +112,16 @@ function LocalRatings({ tournament }: { tournament: Tournament }) {
         (reports.data.length === 0 ? (
           <p className="text-muted-foreground">{t("localRatings.noGames")}</p>
         ) : (
-          <LocalReportTable
-            reports={reports.data}
-            players={players}
-            locale={INTL_LOCALE[language]}
-          />
+          reportsByTimeControl(reports.data).map(([timeControl, group], _, all) => (
+            <section key={timeControl} className="grid gap-2">
+              {all.length > 1 && (
+                <h2 className="font-semibold text-lg">
+                  {t(`tournaments.timeControl.${timeControl}`)}
+                </h2>
+              )}
+              <LocalReportTable reports={group} players={players} locale={INTL_LOCALE[language]} />
+            </section>
+          ))
         ))}
     </>
   );

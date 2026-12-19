@@ -61,6 +61,7 @@ struct TournamentRow {
     seeding_method: Option<String>,
     seeding_seed: Option<i64>,
     rated_locally: bool,
+    mixed_games: bool,
 }
 
 struct EntryRow {
@@ -145,7 +146,8 @@ pub(crate) async fn load(
         SELECT id, name, place, start_date, end_date, time_control, time_control_text,
                pairing_system, double_round_robin_order, bye_points, swiss_rounds,
                swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,
-               status, seeding_method, seeding_seed, rated_locally AS "rated_locally: bool"
+               status, seeding_method, seeding_seed, rated_locally AS "rated_locally: bool",
+               mixed_games AS "mixed_games: bool"
         FROM tournaments
         WHERE id = ?
         "#,
@@ -167,6 +169,7 @@ pub(crate) async fn load(
     .collect::<Result<Vec<_>, _>>()?;
 
     let settings = TournamentSettings::new(SettingsInput {
+        mixed_games: row.mixed_games,
         name: row.name.clone(),
         place: row.place.clone(),
         start_date: row.start_date.parse().map_err(|_| invalid())?,
@@ -265,6 +268,7 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
     let swiss_first_color = first_color_setting_code(swiss.first_color);
     let first_color = t.first_color().map(color_code);
     let rated_locally = s.rated_locally();
+    let mixed_games = s.mixed_games();
     sqlx::query!(
         r#"
         UPDATE tournaments
@@ -273,7 +277,7 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
             bye_points = ?10, status = ?11, seeding_method = ?12, seeding_seed = ?13,
             swiss_rounds = ?14, swiss_first_color = ?15, swiss_max_half_byes = ?16,
             swiss_no_half_byes_last = ?17, first_color = ?18, rated_locally = ?19,
-            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            mixed_games = ?20, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?1
         "#,
         id,
@@ -295,6 +299,7 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
         swiss_no_half_byes_last,
         first_color,
         rated_locally,
+        mixed_games,
     )
     .execute(&mut *conn)
     .await?;
@@ -596,18 +601,18 @@ impl Storage {
         Ok(tournament)
     }
 
-    /// A checkers tournament's players' local ratings before it (which it is rated,
-    /// seeded and shown by); `None` for chess.
+    /// A checkers or chess + checkers tournament's players' local checkers ratings
+    /// before it (which it is rated, seeded and shown by); `None` for chess.
     async fn local_ratings_for(
         &self,
         t: &Tournament,
     ) -> Result<Option<HashMap<TournamentPlayerId, Rating>>, StorageError> {
-        if t.settings().time_control() != TimeControl::Checkers {
+        if !t.plays_checkers() {
             return Ok(None);
         }
         let all = self.all_tournaments().await?;
         let start = LocalStart::new(self.local_start_rating().await?, &self.players().await?);
-        local_ratings_before(&all, t, &start)
+        local_ratings_before(&all, t, &start, TimeControl::Checkers)
             .map(Some)
             .map_err(|_| StorageError::InvalidTournament { id: t.id().0 })
     }
@@ -699,6 +704,7 @@ pub(crate) mod tests {
 
     pub(crate) fn settings(name: &str) -> TournamentSettings {
         TournamentSettings::new(SettingsInput {
+            mixed_games: false,
             name: name.into(),
             place: Some("Vilnius".into()),
             start_date: "2026-12-05".parse().unwrap(),
@@ -832,6 +838,7 @@ pub(crate) mod tests {
         let created = storage
             .create_tournament(
                 &TournamentSettings::new(SettingsInput {
+                    mixed_games: false,
                     name: "Šveicariška".into(),
                     place: None,
                     start_date: "2026-12-05".parse().unwrap(),
@@ -935,6 +942,7 @@ pub(crate) mod tests {
         let changed = TournamentSettings::new(SettingsInput {
             bye_points: ByePoints::One,
             ..SettingsInput {
+                mixed_games: false,
                 name: "A".into(),
                 place: None,
                 start_date: "2026-12-05".parse().unwrap(),
@@ -981,6 +989,7 @@ pub(crate) mod tests {
         let read = storage.tournament(t.id()).await.unwrap();
         let s = read.settings();
         let checkers = TournamentSettings::new(SettingsInput {
+            mixed_games: false,
             name: s.name().into(),
             place: s.place().map(Into::into),
             start_date: s.start_date(),
@@ -1055,6 +1064,7 @@ pub(crate) mod tests {
         let checkers = storage
             .create_tournament(
                 &TournamentSettings::new(SettingsInput {
+                    mixed_games: false,
                     name: "Šaškės".into(),
                     place: None,
                     start_date: "2026-12-05".parse().unwrap(),
@@ -1087,6 +1097,48 @@ pub(crate) mod tests {
         add_all(&storage, chess.id(), &players).await;
         let t = storage.tournament(chess.id()).await.unwrap();
         assert_eq!(t.rating_of(&t.players()[0]).map(Rating::get), Some(1510));
+    }
+
+    #[tokio::test]
+    async fn chess_and_checkers_boards_are_saved_and_fixed_once_closed() {
+        use chessforge_domain::{BoardPairing, GameKind, GameResult, RoundPairings};
+        let storage = Storage::in_memory().await.unwrap();
+        let players = players(&storage, 2).await;
+        let mixed = TournamentSettings::new(SettingsInput {
+            mixed_games: true,
+            pairing_system: PairingSystem::DoubleRoundRobin,
+            ..settings("Šachmatai ir šaškės").input()
+        })
+        .unwrap();
+        let t = storage.create_tournament(&mixed).await.unwrap();
+        add_all(&storage, t.id(), &players).await;
+        storage
+            .update_tournament(t.id(), |t, _| {
+                t.assign_start_numbers(SeedingRequest::ByRating)?;
+                t.start()?;
+                let (a, b) = (t.players()[0].id, t.players()[1].id);
+                t.add_round(RoundPairings {
+                    games: vec![BoardPairing { white: a, black: b }],
+                    bye: None,
+                })?;
+                t.set_game_kind(1, 1, GameKind::Checkers)?;
+                t.publish_round(1)?;
+                t.set_result(1, 1, Some(GameResult::Draw))?;
+                Ok::<_, TournamentChangeError>(t.close_round(1)?)
+            })
+            .await
+            .unwrap();
+        let read = storage.tournament(t.id()).await.unwrap();
+        assert!(read.settings().mixed_games());
+        assert_eq!(read.round(1).unwrap().games()[0].kind, GameKind::Checkers);
+        // Mixed tournaments get local checkers ratings, and their average is used.
+        assert!(read.checkers_rating_of(&read.players()[0]).is_some());
+
+        // The database refuses to change a closed round's game.
+        let refused = sqlx::query("UPDATE games SET game = 'chess'")
+            .execute(&storage.pool)
+            .await;
+        assert!(refused.is_err());
     }
 
     #[tokio::test]

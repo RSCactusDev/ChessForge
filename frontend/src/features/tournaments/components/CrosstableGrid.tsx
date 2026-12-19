@@ -7,7 +7,14 @@ import type {
   TournamentPlayerId,
 } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { cellSlots, crossSymbol, formatTiebreak, tiebreakKey, unpairedNote } from "../standings";
+import {
+  cellSlots,
+  crossSymbol,
+  formatTiebreak,
+  hasCheckersGames,
+  tiebreakKey,
+  unpairedNote,
+} from "../standings";
 
 type Props = {
   /** Row and column numbers (default 1, 2, 3…, the ranking order). */
@@ -94,7 +101,7 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle, labels }: 
                             : undefined
                         }
                       >
-                        {game ? crossSymbol(game) : ""}
+                        {game ? crossSymbol(game, t("standings.checkersMark")) : ""}
                       </td>
                     ))
                   ),
@@ -113,6 +120,9 @@ export function CrosstableGrid({ crosstable, players, roundsPerCycle, labels }: 
         </tbody>
       </table>
       <p className="mt-2 text-muted-foreground text-xs">{t("standings.legend")}</p>
+      {hasCheckersGames(crosstable.rows.flatMap((r) => r.cells.flat())) && (
+        <p className="mt-1 text-muted-foreground text-xs">{t("standings.checkersLegend")}</p>
+      )}
       {tiebreaks.length > 0 && (
         <p className="mt-1 text-muted-foreground text-xs">{tiebreakKey(t, tiebreaks)}</p>
       )}

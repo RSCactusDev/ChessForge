@@ -47,6 +47,7 @@ export const settingsFormSchema = z
     swissMaxHalfByes: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
     swissNoHalfByesLast: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
     ratedLocally: z.boolean(),
+    mixedGames: z.boolean(),
   })
   .refine(
     (v) =>
@@ -82,6 +83,7 @@ export function defaultSettingsForm(): SettingsFormValues {
     tiebreaks: [...DEFAULT_TIEBREAKS],
     ...swissFormDefaults,
     ratedLocally: true,
+    mixedGames: false,
   };
 }
 
@@ -110,6 +112,7 @@ export function settingsFormValuesOf(s: TournamentSettings): SettingsFormValues 
     swissMaxHalfByes: s.swiss.maxHalfByes,
     swissNoHalfByesLast: s.swiss.noHalfByesLast,
     ratedLocally: s.ratedLocally,
+    mixedGames: s.mixedGames,
   };
 }
 
@@ -134,6 +137,8 @@ export function toSettingsInput(v: SettingsFormValues): SettingsInput {
       noHalfByesLast: v.swissNoHalfByesLast,
     },
     ratedLocally: v.ratedLocally,
+    // Chess + checkers needs a chess time control (Rust checks it too).
+    mixedGames: v.mixedGames && v.timeControl !== "checkers",
   };
 }
 

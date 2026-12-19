@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 
 use chessforge_domain::{
-    Absence, Correction, Game, Round, RoundStatus, Tournament, TournamentId, TournamentPlayerId,
-    UtcTimestamp, Withdrawal,
+    Absence, Correction, Game, GameKind, Round, RoundStatus, Tournament, TournamentId,
+    TournamentPlayerId, UtcTimestamp, Withdrawal,
 };
 use sqlx::SqliteConnection;
 
@@ -33,7 +33,7 @@ pub(crate) async fn load(
     let mut rounds = Vec::with_capacity(round_rows.len());
     for row in round_rows {
         let games = sqlx::query!(
-            "SELECT board, white_id, black_id, result FROM games WHERE round_id = ? ORDER BY board",
+            "SELECT board, white_id, black_id, result, game FROM games WHERE round_id = ? ORDER BY board",
             row.id
         )
         .fetch_all(&mut *conn)
@@ -46,6 +46,11 @@ pub(crate) async fn load(
             .into_iter()
             .map(|g| {
                 Ok(Game {
+                    kind: match g.game.as_str() {
+                        "chess" => GameKind::Chess,
+                        "checkers" => GameKind::Checkers,
+                        _ => return Err(invalid()),
+                    },
                     white: TournamentPlayerId(g.white_id),
                     black: TournamentPlayerId(g.black_id),
                     result: g
@@ -204,16 +209,21 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
                 .await?;
             for (board, game) in (1i64..).zip(round.games()) {
                 let result = game.result.map(result_code);
+                let kind = match game.kind {
+                    GameKind::Chess => "chess",
+                    GameKind::Checkers => "checkers",
+                };
                 sqlx::query!(
                     r#"
-                    INSERT INTO games (round_id, board, white_id, black_id, result)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO games (round_id, board, white_id, black_id, result, game)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     "#,
                     round_id,
                     board,
                     game.white.0,
                     game.black.0,
-                    result
+                    result,
+                    kind
                 )
                 .execute(&mut *conn)
                 .await?;
@@ -322,6 +332,7 @@ mod tests {
         system: PairingSystem,
     ) -> (Tournament, Vec<TournamentPlayerId>) {
         let settings = TournamentSettings::new(SettingsInput {
+            mixed_games: false,
             name: "Rudens turnyras".into(),
             place: None,
             start_date: "2026-12-05".parse().unwrap(),

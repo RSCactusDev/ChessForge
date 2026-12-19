@@ -59,6 +59,9 @@ impl State {
 #[serde(rename_all = "camelCase")]
 pub struct LocalRatingReport {
     pub player: TournamentPlayerId,
+    /// The rating this report is for: the tournament's time control, or in a chess
+    /// + checkers tournament its chess time control or checkers.
+    pub time_control: TimeControl,
     pub player_id: PlayerId,
     /// The local rating before this tournament.
     pub before: Rating,
@@ -156,20 +159,50 @@ impl LocalStart {
 
 type States = HashMap<(PlayerId, TimeControl), State>;
 
-/// Rates `t` counting its closed rounds, from the ratings in `states` (unchanged).
-fn rate(
+/// The ratings a tournament's games count for: its time control, or for chess +
+/// checkers its chess time control and checkers.
+fn rated_time_controls(t: &Tournament) -> Vec<TimeControl> {
+    let own = t.settings().time_control();
+    if t.settings().mixed_games() {
+        vec![own, TimeControl::Checkers]
+    } else {
+        vec![own]
+    }
+}
+
+/// Rates `t` in every time control its games count for (see [`rate`]).
+fn rate_all(
     t: &Tournament,
     states: &States,
     start: &LocalStart,
 ) -> Result<Vec<LocalRatingReport>, TournamentError> {
-    let time_control = t.settings().time_control();
+    let mut reports = Vec::new();
+    for time_control in rated_time_controls(t) {
+        reports.extend(rate(t, states, start, time_control)?);
+    }
+    Ok(reports)
+}
+
+/// Rates the games of `t` played in `time_control` (a chess + checkers tournament
+/// rates its chess and its checkers games apart), counting its closed rounds, from
+/// the ratings in `states` (unchanged).
+fn rate(
+    t: &Tournament,
+    states: &States,
+    start: &LocalStart,
+    time_control: TimeControl,
+) -> Result<Vec<LocalRatingReport>, TournamentError> {
     let year = t.settings().end_date().year();
     let annulled = t.standings()?.annulled;
     let state_of = |player: TournamentPlayerId| -> Option<(PlayerId, State, bool)> {
         let entry = t.player(player)?;
         Some(match states.get(&(entry.player_id, time_control)) {
             Some(state) => (entry.player_id, *state, false),
-            None => (entry.player_id, starting_state(t, entry, start), true),
+            None => (
+                entry.player_id,
+                starting_state(entry, start, time_control),
+                true,
+            ),
         })
     };
 
@@ -193,7 +226,7 @@ fn rate(
             let (Some(game), Some(result)) = (round.game(board), round.result(board)) else {
                 continue;
             };
-            if !result.is_played() {
+            if !result.is_played() || t.game_time_control(game) != time_control {
                 continue;
             }
             let (color, opponent) = if game.white == entry.id {
@@ -241,6 +274,7 @@ fn rate(
         let p = (score.half_points() * 100 + n) / (2 * n);
         reports.push(LocalRatingReport {
             player: entry.id,
+            time_control,
             player_id,
             before: state.rating,
             first,
@@ -262,9 +296,12 @@ fn rate(
 /// A player's state before their first locally rated tournament: from the FIDE
 /// rating (the tournament's copy, else the player list's current one, since the
 /// player may have been linked to FIDE after joining), else the club default.
-fn starting_state(t: &Tournament, entry: &TournamentPlayer, start: &LocalStart) -> State {
-    let time_control = t.settings().time_control();
-    let fide = t.calculation_rating(entry).or_else(|| {
+fn starting_state(
+    entry: &TournamentPlayer,
+    start: &LocalStart,
+    time_control: TimeControl,
+) -> State {
+    let fide = calculation_rating(entry.ratings, time_control).or_else(|| {
         start
             .current
             .get(&entry.player_id)
@@ -280,45 +317,49 @@ fn starting_state(t: &Tournament, entry: &TournamentPlayer, start: &LocalStart) 
     }
 }
 
-/// Each player's local rating going into `target` (in any status, a draft too):
-/// after every counted tournament rated before it, else their starting rating.
+/// Each player's local rating in `time_control` going into `target` (in any status,
+/// a draft too): after every counted tournament rated before it, else their starting
+/// rating.
 pub fn local_ratings_before(
     tournaments: &[Tournament],
     target: &Tournament,
     start: &LocalStart,
+    time_control: TimeControl,
 ) -> Result<HashMap<TournamentPlayerId, Rating>, TournamentError> {
-    let time_control = target.settings().time_control();
     let key = (target.settings().end_date(), target.id());
     let mut states = States::new();
     for t in rating_order(tournaments) {
         if (t.settings().end_date(), t.id()) >= key {
             break;
         }
-        let reports = rate(t, &states, start)?;
-        apply(&mut states, t.settings().time_control(), &reports);
+        let reports = rate_all(t, &states, start)?;
+        apply(&mut states, &reports);
     }
     Ok(target
         .players()
         .iter()
         .map(|entry| {
-            let rating = states
-                .get(&(entry.player_id, time_control))
-                .map_or_else(|| starting_state(target, entry, start).rating, |s| s.rating);
+            let rating = states.get(&(entry.player_id, time_control)).map_or_else(
+                || starting_state(entry, start, time_control).rating,
+                |s| s.rating,
+            );
             (entry.id, rating)
         })
         .collect())
 }
 
 /// Applies a tournament's reports to the states.
-fn apply(states: &mut States, time_control: TimeControl, reports: &[LocalRatingReport]) {
+fn apply(states: &mut States, reports: &[LocalRatingReport]) {
     for r in reports {
-        let state = states.entry((r.player_id, time_control)).or_insert(State {
-            rating: r.before,
-            games: 0,
-            reached_2400: r.before.get() >= 2400,
-            start: r.before,
-            start_from_fide: r.start_from_fide,
-        });
+        let state = states
+            .entry((r.player_id, r.time_control))
+            .or_insert(State {
+                rating: r.before,
+                games: 0,
+                reached_2400: r.before.get() >= 2400,
+                start: r.before,
+                start_from_fide: r.start_from_fide,
+            });
         state.rating = r.after;
         state.games += u32::try_from(r.games.len()).unwrap_or(u32::MAX);
         state.reached_2400 |= r.after.get() >= 2400;
@@ -334,10 +375,10 @@ pub fn local_ratings(
     let mut states = States::new();
     let mut ratings: HashMap<(PlayerId, TimeControl), LocalRating> = HashMap::new();
     for t in rating_order(tournaments) {
-        let time_control = t.settings().time_control();
-        let reports = rate(t, &states, start)?;
-        apply(&mut states, time_control, &reports);
+        let reports = rate_all(t, &states, start)?;
+        apply(&mut states, &reports);
         for report in reports {
+            let time_control = report.time_control;
             let Some(entry) = t.player(report.player) else {
                 continue;
             };
@@ -418,10 +459,10 @@ pub fn local_rating_reports(
         if (t.settings().end_date(), t.id()) >= key {
             break;
         }
-        let reports = rate(t, &states, start)?;
-        apply(&mut states, t.settings().time_control(), &reports);
+        let reports = rate_all(t, &states, start)?;
+        apply(&mut states, &reports);
     }
-    rate(target, &states, start)
+    rate_all(target, &states, start)
 }
 
 #[cfg(test)]
@@ -773,13 +814,24 @@ mod tests {
                 .add_player(TournamentPlayerId(900 + n), &player)
                 .unwrap();
         }
-        let before =
-            local_ratings_before(&[first.clone(), draft.clone()], &draft, &start()).unwrap();
+        let before = local_ratings_before(
+            &[first.clone(), draft.clone()],
+            &draft,
+            &start(),
+            TimeControl::Checkers,
+        )
+        .unwrap();
         assert_eq!(before[&TournamentPlayerId(901)], one);
         assert_eq!(before[&TournamentPlayerId(902)], two);
         assert_eq!(before[&TournamentPlayerId(903)], r(1200));
         // Its own tournament doesn't count: the first one's ratings before it are the starts.
-        let own = local_ratings_before(std::slice::from_ref(&first), &first, &start()).unwrap();
+        let own = local_ratings_before(
+            std::slice::from_ref(&first),
+            &first,
+            &start(),
+            TimeControl::Checkers,
+        )
+        .unwrap();
         assert_eq!(own[&TournamentPlayerId(101)], r(1800));
 
         // Rated and seeded by the local rating, never the chess one.
@@ -807,6 +859,93 @@ mod tests {
             .find(|p| p.id.0 == 901)
             .unwrap();
         assert_eq!(p1.ratings.standard, Some(one));
+    }
+
+    #[test]
+    fn chess_and_checkers_games_count_for_their_own_ratings() {
+        // Two players, rapid chess + checkers: round 1 chess, round 2 checkers.
+        let settings = TournamentSettings::new(SettingsInput {
+            start_date: "2026-12-19".parse().unwrap(),
+            end_date: "2026-12-19".parse().unwrap(),
+            time_control: TimeControl::Rapid,
+            pairing_system: PairingSystem::DoubleRoundRobin,
+            mixed_games: true,
+            ..crate::settings::tests::input()
+        })
+        .unwrap();
+        let mut t = Tournament::new(TournamentId(1), settings);
+        for (n, rapid) in [(1, Some(1700)), (2, Some(1500))] {
+            let player = Player {
+                id: PlayerId(n),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("Žaidėjas {n}"),
+                    first_name: "Ona".into(),
+                    rapid_rating: rapid,
+                    standard_rating: Some(2000),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(TournamentPlayerId(n), &player).unwrap();
+        }
+        let numbers = (1..=2)
+            .map(|n| SeededPlayer {
+                id: TournamentPlayerId(i64::from(n)),
+                start_number: StartNumber::new(n).unwrap(),
+            })
+            .collect();
+        t.assign_start_numbers(SeedingRequest::Manual { numbers })
+            .unwrap();
+        t.start().unwrap();
+        for (round, (white, black), kind) in [
+            (1, (1, 2), crate::GameKind::Chess),
+            (2, (2, 1), crate::GameKind::Checkers),
+        ] {
+            t.add_round(RoundPairings {
+                games: vec![BoardPairing {
+                    white: TournamentPlayerId(white),
+                    black: TournamentPlayerId(black),
+                }],
+                bye: None,
+            })
+            .unwrap();
+            t.set_round_game_kind(round, kind).unwrap();
+            t.publish_round(round).unwrap();
+            // Player 2 wins both.
+            let result = if white == 2 { WhiteWin } else { BlackWin };
+            t.set_result(round, 1, Some(result)).unwrap();
+            t.close_round(round).unwrap();
+        }
+        assert_eq!(t.status(), TournamentStatus::Finished);
+
+        let reports = local_rating_reports(std::slice::from_ref(&t), &t, &start()).unwrap();
+        let of = |tc: TimeControl, n: i64| {
+            reports
+                .iter()
+                .find(|r| r.time_control == tc && r.player == TournamentPlayerId(n))
+                .unwrap()
+        };
+        // Rapid: one chess game, from the rapid ratings. Checkers: one game, from the
+        // standard ratings (both 2000).
+        assert_eq!(reports.len(), 4);
+        assert_eq!(of(TimeControl::Rapid, 1).games.len(), 1);
+        assert_eq!(of(TimeControl::Rapid, 1).before, r(1700));
+        assert_eq!(of(TimeControl::Checkers, 1).before, r(2000));
+        assert_eq!(of(TimeControl::Checkers, 2).games[0].round, 2);
+        assert!(of(TimeControl::Rapid, 2).change > 0 && of(TimeControl::Checkers, 2).change > 0);
+
+        let ratings = local_ratings(std::slice::from_ref(&t), &start()).unwrap();
+        assert_eq!(line(&ratings.rapid, 2).games, 1);
+        assert_eq!(line(&ratings.checkers, 2).games, 1);
+        assert!(ratings.standard.is_empty() && ratings.blitz.is_empty());
+
+        // Shown and seeded: chess rapid rating, local checkers before, and their average.
+        let before = local_ratings_before(&[], &t, &start(), TimeControl::Checkers).unwrap();
+        t.set_local_ratings(before);
+        let p1 = t.player(TournamentPlayerId(1)).unwrap().clone();
+        assert_eq!(t.chess_rating_of(&p1), Some(r(1700)));
+        assert_eq!(t.checkers_rating_of(&p1), Some(r(2000)));
+        assert_eq!(t.rating_of(&p1), Some(r(1850)));
     }
 
     #[test]
@@ -895,8 +1034,103 @@ mod tests {
         }
     }
 
+    fn kind_of(kinds: &[[crate::GameKind; 2]; 3], i: usize) -> crate::GameKind {
+        kinds[i / 2][i % 2]
+    }
+
+    /// A finished 4-player rapid chess + checkers round-robin: `kinds[r][b]` is the
+    /// game on board `b` of round `r`.
+    fn mixed_four(kinds: [[crate::GameKind; 2]; 3], results: [[GameResult; 2]; 3]) -> Tournament {
+        let settings = TournamentSettings::new(SettingsInput {
+            time_control: TimeControl::Rapid,
+            mixed_games: true,
+            ..crate::settings::tests::input()
+        })
+        .unwrap();
+        let mut t = Tournament::new(TournamentId(1), settings);
+        for n in 1..=4 {
+            let player = Player {
+                id: PlayerId(n),
+                details: PlayerDetails::new(PlayerInput {
+                    surname: format!("Žaidėjas {n}"),
+                    first_name: "Ona".into(),
+                    rapid_rating: Some(1500 + 50 * u16::try_from(n).unwrap()),
+                    ..Default::default()
+                })
+                .unwrap(),
+            };
+            t.add_player(TournamentPlayerId(n), &player).unwrap();
+        }
+        let numbers = (1..=4)
+            .map(|n| SeededPlayer {
+                id: TournamentPlayerId(i64::from(n)),
+                start_number: StartNumber::new(n).unwrap(),
+            })
+            .collect();
+        t.assign_start_numbers(SeedingRequest::Manual { numbers })
+            .unwrap();
+        t.start().unwrap();
+        let berger = [[(1, 4), (2, 3)], [(4, 3), (1, 2)], [(2, 4), (3, 1)]];
+        for (r, round) in (1u16..).zip(berger) {
+            t.add_round(RoundPairings {
+                games: round
+                    .iter()
+                    .map(|&(w, b)| BoardPairing {
+                        white: TournamentPlayerId(w),
+                        black: TournamentPlayerId(b),
+                    })
+                    .collect(),
+                bye: None,
+            })
+            .unwrap();
+            let i = usize::from(r - 1);
+            for board in 1..=2u16 {
+                let b = usize::from(board - 1);
+                t.set_game_kind(r, board, kinds[i][b]).unwrap();
+            }
+            t.publish_round(r).unwrap();
+            for board in 1..=2u16 {
+                t.set_result(r, board, Some(results[i][usize::from(board - 1)]))
+                    .unwrap();
+            }
+            t.close_round(r).unwrap();
+        }
+        t
+    }
+
     proptest::proptest! {
         #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+        #[test]
+        fn every_mixed_game_counts_for_exactly_one_rating(
+            checkers in proptest::collection::vec(proptest::bool::ANY, 6),
+            outcomes in proptest::collection::vec(0u8..4, 6),
+        ) {
+            let kind = |i: usize| if checkers[i] { crate::GameKind::Checkers } else { crate::GameKind::Chess };
+            let kinds = [[kind(0), kind(1)], [kind(2), kind(3)], [kind(4), kind(5)]];
+            let res = |i: usize| result(outcomes[i]);
+            let results = [[res(0), res(1)], [res(2), res(3)], [res(4), res(5)]];
+            let t = mixed_four(kinds, results);
+            let reports = local_rating_reports(std::slice::from_ref(&t), &t, &start()).unwrap();
+            // Each played game appears twice (once per player) in exactly its own rating.
+            for (tc, kind) in [
+                (TimeControl::Rapid, crate::GameKind::Chess),
+                (TimeControl::Checkers, crate::GameKind::Checkers),
+            ] {
+                let played = (0..6)
+                    .filter(|&i| kind == kind_of(&kinds, i) && result(outcomes[i]).is_played())
+                    .count();
+                let counted: usize = reports
+                    .iter()
+                    .filter(|r| r.time_control == tc)
+                    .map(|r| r.games.len())
+                    .sum();
+                proptest::prop_assert_eq!(counted, 2 * played);
+            }
+            proptest::prop_assert!(reports
+                .iter()
+                .all(|r| matches!(r.time_control, TimeControl::Rapid | TimeControl::Checkers)));
+        }
 
         #[test]
         fn every_history_adds_up(

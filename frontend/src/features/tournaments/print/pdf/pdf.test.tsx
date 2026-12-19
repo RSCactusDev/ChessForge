@@ -52,6 +52,7 @@ const header: PrintHeader = {
   endDate: "2026-12-06",
   timeControl: "rapid",
   timeControlText: "15 min + 10 s",
+  mixedGames: false,
 };
 
 const NAMES = [
@@ -77,6 +78,7 @@ const players: PrintPlayer[] = NAMES.map(([surname, firstName], i) => ({
   surname,
   firstName,
   rating: i === 3 ? null : 2100 - i * 25,
+  checkersRating: null,
   city: null,
   club: null,
 }));
@@ -119,6 +121,7 @@ describe("PDF printouts", () => {
           result: "draw",
           notPlayed: false,
           decidedByWithdrawal: false,
+          checkers: false,
         },
         {
           board: 2,
@@ -129,6 +132,7 @@ describe("PDF printouts", () => {
           result: "whiteForfeitWin",
           notPlayed: false,
           decidedByWithdrawal: true,
+          checkers: false,
         },
       ],
       bye: { player: player(5), pointsBefore: 1, byePoints: 2 },
@@ -152,6 +156,7 @@ describe("PDF printouts", () => {
         board: i + 1,
         white: player(i + 1),
         black: player(14 - i),
+        checkers: i === 1,
       })),
     };
     const pdf = await renderToBuffer(<SlipsPdf sheet={sheet} p={lt} />);
@@ -207,8 +212,14 @@ describe("PDF printouts", () => {
         c === r
           ? [null, null]
           : [
-              { round: 1 + c, color: "white" as const, points: 2, forfeit: false },
-              { round: 8 + c, color: "black" as const, points: 1, forfeit: c === 7 },
+              { round: 1 + c, color: "white" as const, points: 2, forfeit: false, checkers: false },
+              {
+                round: 8 + c,
+                color: "black" as const,
+                points: 1,
+                forfeit: c === 7,
+                checkers: false,
+              },
             ],
       ),
       points: 20 - r,
@@ -255,6 +266,7 @@ describe("PDF printouts", () => {
                 opponent: null,
                 color: null,
                 points: 2,
+                checkers: false,
               }
             : {
                 round: i + 1,
@@ -262,6 +274,7 @@ describe("PDF printouts", () => {
                 opponent: ((r + i + 1) % 9) + 1,
                 color: (i + r) % 2 === 0 ? ("white" as const) : ("black" as const),
                 points: (i + r) % 3,
+                checkers: i === 4,
               },
         ),
       }));
@@ -329,6 +342,7 @@ describe("PDF file names", () => {
           round: i + 1,
           color: i === r ? ("bye" as const) : r === 4 && i < 3 ? ("white" as const) : colorOf(r, i),
           forfeit: r === 2 && i === 5,
+          checkers: false,
           inLongRun: r === 4 && i < 3,
         })),
         whites: 6,
@@ -365,7 +379,9 @@ describe("PDF file names", () => {
         cells: players
           .slice(0, 14)
           .map((_, c) => [
-            c === r ? null : { round: 1 + c, color: colorOf(r, c), points: 2, forfeit: false },
+            c === r
+              ? null
+              : { round: 1 + c, color: colorOf(r, c), points: 2, forfeit: false, checkers: false },
           ]),
         points: 20 - r,
         tiebreaks: [],
@@ -390,6 +406,7 @@ describe("PDF file names", () => {
         result: r === 12 && b > 3 ? null : (results[(b + r) % 4] ?? null),
         notPlayed: false,
         decidedByWithdrawal: false,
+        checkers: false,
       })),
       bye: null,
       absences: [],

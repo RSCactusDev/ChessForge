@@ -31,6 +31,8 @@ type Props = {
   /** Edits the player in the player list (shown where `canEdit` allows: they still exist). */
   onEdit?: (player: TournamentPlayer) => void;
   canEdit?: (player: TournamentPlayer) => boolean;
+  /** Chess + checkers: local checkers ratings, shown beside the chess rating. */
+  checkersRatings?: ReadonlyMap<TournamentPlayerId, number>;
 };
 
 /** Entered players, by start number once assigned, otherwise by name. */
@@ -43,6 +45,7 @@ export function EntriesTable({
   onWithdraw,
   onEdit,
   canEdit = () => true,
+  checkersRatings,
 }: Props) {
   const { t } = useTranslation();
   const withdrawn = new Map(withdrawals?.map((w) => [w.player, w.treatment]));
@@ -55,7 +58,16 @@ export function EntriesTable({
             {t("tournaments.entries.columns.startNumber")}
           </TableHead>
           <TableHead>{t("tournaments.entries.columns.name")}</TableHead>
-          <TableHead className="text-right">{t("tournaments.entries.columns.rating")}</TableHead>
+          <TableHead className="text-right">
+            {checkersRatings
+              ? t("tournaments.ratingChess")
+              : t("tournaments.entries.columns.rating")}
+          </TableHead>
+          {checkersRatings && (
+            <TableHead className="text-right" title={t("tournaments.ratingCheckersHint")}>
+              {t("tournaments.ratingCheckers")}
+            </TableHead>
+          )}
           <TableHead>{t("tournaments.entries.columns.city")}</TableHead>
           <TableHead>{t("tournaments.entries.columns.club")}</TableHead>
           {withdrawals && <TableHead>{t("tournaments.entries.columns.status")}</TableHead>}
@@ -74,6 +86,9 @@ export function EntriesTable({
               <PlayerName player={p} showTitle={timeControl !== "checkers"} />
             </TableCell>
             <TableCell className="text-right tabular-nums">{ratingFor(p, timeControl)}</TableCell>
+            {checkersRatings && (
+              <TableCell className="text-right tabular-nums">{checkersRatings.get(p.id)}</TableCell>
+            )}
             <TableCell>{p.city}</TableCell>
             <TableCell>{p.club}</TableCell>
             {withdrawals && (

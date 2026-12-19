@@ -1,6 +1,7 @@
 use chessforge_domain::{
-    Absence, Color, Crosstable, GameResult, KFactor, RatingReport, RoundDetails, Standings,
-    TournamentDetails, TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
+    Absence, Color, Crosstable, GameKind, GameResult, KFactor, RatingReport, RoundDetails,
+    Standings, TournamentDetails, TournamentError, TournamentId, TournamentPlayerId,
+    WithdrawalTreatment,
 };
 use chessforge_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
@@ -119,6 +120,29 @@ pub async fn set_result(
     result: Option<GameResult>,
 ) -> Result<TournamentDetails, ErrorCode> {
     change!(state, id, |t, _ctx| t.set_result(round, board, result)?)
+}
+
+/// Chess + checkers: sets the game one board plays (until the round is closed).
+#[tauri::command]
+pub async fn set_game_kind(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    round: u16,
+    board: u16,
+    kind: GameKind,
+) -> Result<TournamentDetails, ErrorCode> {
+    change!(state, id, |t, _ctx| t.set_game_kind(round, board, kind)?)
+}
+
+/// Chess + checkers: sets the game every board of a round plays.
+#[tauri::command]
+pub async fn set_round_game_kind(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    round: u16,
+    kind: GameKind,
+) -> Result<TournamentDetails, ErrorCode> {
+    change!(state, id, |t, _ctx| t.set_round_game_kind(round, kind)?)
 }
 
 /// Closes a round once every game has a result. Its results become final.

@@ -54,7 +54,7 @@ type Props = {
 
 const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin", "swissDutch"] as const;
 const CHESS_TIME_CONTROLS = ["standard", "rapid", "blitz"] as const;
-const GAMES = ["chess", "checkers"] as const;
+const GAMES = ["chess", "checkers", "mixed"] as const;
 const FIRST_COLORS = ["lot", "white", "black"] as const;
 const ORDERS = ["fideRecommended", "plainBerger"] as const;
 const BYE_POINTS = ["zero", "half", "one"] as const;
@@ -224,7 +224,12 @@ export function TournamentSettingsDialog({
   );
 
   const system = form.watch("pairingSystem");
-  const game = form.watch("timeControl") === "checkers" ? "checkers" : "chess";
+  const game =
+    form.watch("timeControl") === "checkers"
+      ? "checkers"
+      : form.watch("mixedGames")
+        ? "mixed"
+        : "chess";
   const isDouble = system === "doubleRoundRobin";
   const isSwiss = system === "swissDutch";
   const swissRounds = form.watch("swissRounds");
@@ -255,8 +260,10 @@ export function TournamentSettingsDialog({
                 className="w-fit"
                 value={game}
                 onValueChange={(value) => {
+                  if (!value) return;
+                  form.setValue("mixedGames", value === "mixed");
                   if (value === "checkers") form.setValue("timeControl", "checkers");
-                  else if (value === "chess")
+                  else if (form.getValues("timeControl") === "checkers")
                     form.setValue("timeControl", savedChess ?? "standard");
                 }}
               >
@@ -296,7 +303,7 @@ export function TournamentSettingsDialog({
             <div />
             {textField("startDate", t("tournaments.form.startDate"), { type: "date" })}
             {textField("endDate", t("tournaments.form.endDate"), { type: "date" })}
-            {game === "chess" ? (
+            {game !== "checkers" ? (
               selectField(
                 "timeControl",
                 t("tournaments.form.timeControl"),

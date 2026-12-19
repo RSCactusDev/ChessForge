@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT board, white_id, black_id, result FROM games WHERE round_id = ? ORDER BY board",
+  "query": "SELECT board, white_id, black_id, result, game FROM games WHERE round_id = ? ORDER BY board",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "result"
           }
         }
+      },
+      {
+        "name": "game",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "game"
+          }
+        }
       }
     ],
     "parameters": {
@@ -55,8 +66,9 @@
       false,
       false,
       false,
-      true
+      true,
+      false
     ]
   },
-  "hash": "2a58c8300c91bdfabc8f36fa051a422bb9b2bba3e577f98ae400f0ed37efa287"
+  "hash": "8e5288677f0a78ae7c2554d8049e5b03f9c6364255fe94cd8ff7e939bceba1e7"
 }

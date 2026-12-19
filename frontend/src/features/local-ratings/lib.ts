@@ -43,7 +43,24 @@ export function formatDay(isoDate: string, locale: string): string {
 
 /** Each rated player's local rating after the tournament and its change. */
 export function localStandings(reports: readonly LocalRatingReport[]): LocalStandings {
-  return new Map(reports.map((r) => [r.player, { after: r.after, change: r.change }]));
+  // A chess + checkers tournament has a chess and a checkers report per player: the
+  // standings show the chess one (the checkers one is on the rating-changes page).
+  const chess = reports.filter((r) => r.timeControl !== "checkers");
+  const shown = chess.length > 0 ? chess : reports;
+  return new Map(shown.map((r) => [r.player, { after: r.after, change: r.change }]));
+}
+
+/** Reports split by the rating they count for, in the order they first appear. */
+export function reportsByTimeControl(
+  reports: readonly LocalRatingReport[],
+): [LocalRatingReport["timeControl"], LocalRatingReport[]][] {
+  const groups = new Map<LocalRatingReport["timeControl"], LocalRatingReport[]>();
+  for (const r of reports) {
+    const list = groups.get(r.timeControl) ?? [];
+    list.push(r);
+    groups.set(r.timeControl, list);
+  }
+  return [...groups];
 }
 
 /**

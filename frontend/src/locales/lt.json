@@ -95,7 +95,10 @@
     "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą.",
     "notDataFile": "Tai ne ChessForge duomenų failas (.chessforge).",
     "dataFromNewerVersion": "Šis failas sukurtas naujesne ChessForge versija. Pirma atnaujinkite programą.",
-    "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima."
+    "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima.",
+    "notMixedGames": "Žaidimą kiekvienai lentai galima rinktis tik turnyre „Šachmatai + šaškės“.",
+    "mixedGamesInUse": "Kai kuriose lentose jau žaidžiamas kitas žaidimas, todėl turnyro žaidimo pakeisti negalima.",
+    "mixedGamesNeedChessTimeControl": "Turnyrui „Šachmatai + šaškės“ reikia šachmatų laiko kontrolės."
   },
   "common": {
     "save": "Išsaugoti",
@@ -404,7 +407,8 @@
     "swissRoundsWarning_other": "{{players}} žaidėjams tiek šveicariškos sistemos ratų per daug: paskutinių ratų gali nepavykti suporuoti be pakartotinių susitikimų. Rekomenduojama ne daugiau kaip {{count}} ratų arba ratų sistema.",
     "game": {
       "chess": "Šachmatai",
-      "checkers": "Šaškės"
+      "checkers": "Šaškės",
+      "mixed": "Šachmatai + šaškės"
     },
     "filter": {
       "status": "Būsena",
@@ -425,7 +429,10 @@
       "resultsWarning_many": "Bus ištrinta ir {{count}} įvesto rezultato.",
       "resultsWarning_other": "Bus ištrinta ir {{count}} įvestų rezultatų.",
       "confirm": "Atšaukti pradžią"
-    }
+    },
+    "ratingChess": "Šachm.",
+    "ratingCheckers": "Šašk.",
+    "ratingCheckersHint": "Vietinis šaškių reitingas prieš šį turnyrą"
   },
   "rounds": {
     "title": "Ratai",
@@ -448,7 +455,8 @@
       "black": "Juodieji",
       "result": "Rezultatas",
       "points": "Tšk.",
-      "actions": "Veiksmai"
+      "actions": "Veiksmai",
+      "game": "Žaidimas"
     },
     "bye": "Laisvas ratas: {{name}} ({{points}})",
     "halfPointBye": "Laisvas ratas už ½ taško: {{name}} (paprašė)",
@@ -546,6 +554,11 @@
     "firstColorDecided": {
       "white": "1 ratas: pirmasis numeris žaidė baltosiomis.",
       "black": "1 ratas: pirmasis numeris žaidė juodosiomis."
+    },
+    "game": {
+      "round": "Šio rato žaidimas",
+      "hint": "Vienos lentos žaidimą pakeisite paspaudę jį lentelėje. Uždarius ratą, žaidimai nebekeičiami.",
+      "switchBoard": "Pakeisti {{board}} lentos žaidimą"
     }
   },
   "standings": {
@@ -636,7 +649,9 @@
       "label": "Kryžminės lentelės tvarka",
       "place": "Pagal vietą",
       "startNumber": "Pagal starto numerį"
-    }
+    },
+    "checkersMark": "š",
+    "checkersLegend": "š – partija žaista šaškėmis (kitos – šachmatais)."
   },
   "ratings": {
     "title": "Reitingo pokyčiai",
@@ -783,7 +798,8 @@
       "classicalHint": "Juoda ant balto, paprastos lentelės.",
       "modernHint": "Mėlyni akcentai ir tamsi lentelės antraštė; gerai atrodo ir nespalvotai.",
       "charmingHint": "Apvalus šriftas, pasteliniai rėmeliai, taurė, žvaigždutės ir medaliai – vaikų turnyrams."
-    }
+    },
+    "checkersBoards": "š – šioje lentoje žaidžiamos šaškės (kitose – šachmatai)."
   },
   "about": {
     "open": "Apie ChessForge",

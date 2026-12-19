@@ -29,7 +29,12 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
             <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
             {fide && <th className={`${th} ${num}`}>{t("print.columns.fideId")}</th>}
-            <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
+            <th className={`${th} ${num}`}>
+              {sheet.header.mixedGames ? t("tournaments.ratingChess") : t("print.columns.rating")}
+            </th>
+            {sheet.header.mixedGames && (
+              <th className={`${th} ${num}`}>{t("tournaments.ratingCheckers")}</th>
+            )}
             <th className={th}>{t("print.columns.city")}</th>
             <th className={th}>{t("print.columns.club")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.birthYear")}</th>
@@ -47,6 +52,9 @@ export function PlayerListSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                 </td>
                 {fide && <td className={`${td} ${num}`}>{l.fideId ?? ""}</td>}
                 <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
+                {sheet.header.mixedGames && (
+                  <td className={`${td} ${num}`}>{l.player.checkersRating ?? ""}</td>
+                )}
                 <td className={td}>{l.player.city ?? ""}</td>
                 <td className={td}>{l.player.club ?? ""}</td>
                 <td className={`${td} ${num}`}>{l.birthYear ?? ""}</td>

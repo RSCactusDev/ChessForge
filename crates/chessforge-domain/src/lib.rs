@@ -67,9 +67,10 @@ pub use rating::{
 };
 pub use result::{ByePoints, Color, GameResult, Outcome};
 pub use round::{
-    Absence, AbsenceKind, Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment,
+    Absence, AbsenceKind, Correction, Game, GameKind, Round, RoundStatus, Withdrawal,
+    WithdrawalTreatment,
 };
-pub use round_view::{BoardState, PlayerScore, RoundDetails, TournamentDetails};
+pub use round_view::{BoardState, EntryRating, PlayerScore, RoundDetails, TournamentDetails};
 pub use score::Points;
 pub use seeding::{Seeding, SeedingRequest, order_by_rating, order_randomly};
 pub use settings::{

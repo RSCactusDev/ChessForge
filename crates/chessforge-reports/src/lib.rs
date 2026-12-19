@@ -3,8 +3,8 @@
 //! numbers and dates in the printout's language.
 
 use chessforge_domain::{
-    AbsenceKind, Color, ColorCell, Date, GameResult, PairingSystem, Points, Rating, RoundAbsence,
-    RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl, Title, Tournament,
+    AbsenceKind, Color, ColorCell, Date, GameKind, GameResult, PairingSystem, Points, Rating,
+    RoundAbsence, RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl, Title, Tournament,
     TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment, compare_lt,
 };
 use std::cmp::Ordering;
@@ -22,6 +22,8 @@ pub struct PrintHeader {
     pub end_date: Date,
     pub time_control: TimeControl,
     pub time_control_text: Option<String>,
+    /// Chess + checkers: boards play chess or checkers (checkers games marked "š").
+    pub mixed_games: bool,
 }
 
 /// A player as printed.
@@ -34,8 +36,11 @@ pub struct PrintPlayer {
     pub title: Option<Title>,
     pub surname: String,
     pub first_name: String,
-    /// The rating for the tournament's time control.
+    /// The rating for the tournament's time control (chess + checkers: the chess
+    /// rating; checkers: the local checkers rating before the tournament).
     pub rating: Option<Rating>,
+    /// Chess + checkers: the local checkers rating before the tournament.
+    pub checkers_rating: Option<Rating>,
     pub city: Option<String>,
     pub club: Option<String>,
 }
@@ -57,6 +62,8 @@ pub struct PairingLine {
     pub not_played: bool,
     /// Decided in advance by a withdrawal (a forfeit known before the round).
     pub decided_by_withdrawal: bool,
+    /// A checkers game in a chess + checkers tournament.
+    pub checkers: bool,
 }
 
 /// The player with a bye in a round.
@@ -103,6 +110,8 @@ pub struct ResultSlip {
     pub board: u16,
     pub white: PrintPlayer,
     pub black: PrintPlayer,
+    /// A checkers game in a chess + checkers tournament.
+    pub checkers: bool,
 }
 
 /// Pairings with results of every published or closed round, in order; with
@@ -170,6 +179,8 @@ pub struct CrossResult {
     pub color: Color,
     pub points: Points,
     pub forfeit: bool,
+    /// A checkers game in a chess + checkers tournament (marked "š").
+    pub checkers: bool,
 }
 
 /// A crosstable row.
@@ -338,14 +349,21 @@ fn header(t: &Tournament) -> PrintHeader {
         end_date: s.end_date(),
         time_control: s.time_control(),
         time_control_text: s.time_control_text().map(str::to_owned),
+        mixed_games: s.mixed_games(),
     }
+}
+
+/// A board of `kind` is marked as checkers (chess + checkers tournaments only).
+fn is_marked(t: &Tournament, kind: GameKind) -> bool {
+    t.settings().mixed_games() && kind == GameKind::Checkers
 }
 
 fn print_player(t: &Tournament, p: &TournamentPlayer) -> PrintPlayer {
     PrintPlayer {
         id: p.id,
         start_number: p.start_number.map(|n| n.get()),
-        // FIDE titles are chess titles: a checkers tournament prints none.
+        // FIDE titles are chess titles: a checkers tournament prints none (a chess +
+        // checkers one keeps them).
         title: if t.settings().time_control() == TimeControl::Checkers {
             None
         } else {
@@ -353,7 +371,16 @@ fn print_player(t: &Tournament, p: &TournamentPlayer) -> PrintPlayer {
         },
         surname: p.surname.clone(),
         first_name: p.first_name.clone(),
-        rating: t.rating_of(p),
+        rating: if t.settings().mixed_games() {
+            t.chess_rating_of(p)
+        } else {
+            t.rating_of(p)
+        },
+        checkers_rating: if t.settings().mixed_games() {
+            t.checkers_rating_of(p)
+        } else {
+            None
+        },
         city: p.city.clone(),
         club: p.club.clone(),
     }
@@ -395,6 +422,7 @@ pub fn pairings(t: &Tournament, round: u16) -> Result<PairingsSheet, TournamentE
                 result: b.result,
                 not_played: b.not_played,
                 decided_by_withdrawal: b.set_by_withdrawal,
+                checkers: is_marked(t, b.kind),
             })
         })
         .collect::<Result<_, TournamentError>>()?;
@@ -443,6 +471,7 @@ pub fn result_slips(t: &Tournament, round: u16) -> Result<ResultSlips, Tournamen
                 board: b.board,
                 white: player(t, b.white)?,
                 black: player(t, b.black)?,
+                checkers: is_marked(t, b.kind),
             })
         })
         .collect::<Result<_, TournamentError>>()?;
@@ -523,6 +552,7 @@ pub fn crosstable(
                             color: g.color,
                             points: g.points,
                             forfeit: g.forfeit,
+                            checkers: g.checkers,
                         });
                     }
                     cell

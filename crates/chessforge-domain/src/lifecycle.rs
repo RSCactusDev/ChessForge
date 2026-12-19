@@ -4,7 +4,8 @@
 use std::collections::HashMap;
 
 use crate::round::{
-    Absence, AbsenceKind, Correction, Game, Round, RoundStatus, Withdrawal, WithdrawalTreatment,
+    Absence, AbsenceKind, Correction, Game, GameKind, Round, RoundStatus, Withdrawal,
+    WithdrawalTreatment,
 };
 use crate::{
     Color, FirstColor, GameResult, PairingSystem, RoundPairings, Tournament, TournamentError,
@@ -139,6 +140,16 @@ impl Tournament {
         };
         absences.sort_by_key(start_number);
 
+        // A chess + checkers round starts as the previous round: checkers if every
+        // board played checkers, else chess.
+        let previous_all_checkers = self.rounds.last().is_some_and(|r| {
+            !r.games.is_empty() && r.games.iter().all(|g| g.kind == GameKind::Checkers)
+        });
+        let kind = if self.settings.mixed_games() && previous_all_checkers {
+            GameKind::Checkers
+        } else {
+            GameKind::Chess
+        };
         let games = pairings
             .games
             .iter()
@@ -146,6 +157,7 @@ impl Tournament {
                 white: p.white,
                 black: p.black,
                 result: self.result_from_withdrawals(number, p.white, p.black),
+                kind,
             })
             .collect();
         self.rounds.push(Round {
@@ -214,6 +226,47 @@ impl Tournament {
         }
         if let Some(game) = self.round_mut(round)?.game_mut(board) {
             game.result = result;
+        }
+        Ok(())
+    }
+
+    /// Chess + checkers: sets the game one board plays (until the round is closed).
+    pub fn set_game_kind(
+        &mut self,
+        round: u16,
+        board: u16,
+        kind: GameKind,
+    ) -> Result<(), TournamentError> {
+        self.check_kind_editable(round)?;
+        let game = self
+            .round_mut(round)?
+            .game_mut(board)
+            .ok_or(TournamentError::BoardNotFound)?;
+        game.kind = kind;
+        Ok(())
+    }
+
+    /// Chess + checkers: sets the game every board of a round plays (until it's closed).
+    pub fn set_round_game_kind(
+        &mut self,
+        round: u16,
+        kind: GameKind,
+    ) -> Result<(), TournamentError> {
+        self.check_kind_editable(round)?;
+        for game in &mut self.round_mut(round)?.games {
+            game.kind = kind;
+        }
+        Ok(())
+    }
+
+    fn check_kind_editable(&self, round: u16) -> Result<(), TournamentError> {
+        self.check_started()?;
+        if !self.settings.mixed_games() {
+            return Err(TournamentError::NotMixedGames);
+        }
+        let r = self.round(round).ok_or(TournamentError::RoundNotFound)?;
+        if r.status == RoundStatus::Closed {
+            return Err(TournamentError::RoundClosed);
         }
         Ok(())
     }
@@ -566,7 +619,7 @@ mod tests {
     use crate::settings::tests::input as settings_input;
     use crate::{
         BoardPairing, PairingSystem, Player, PlayerId, SeededPlayer, SeedingRequest, SettingsInput,
-        StartNumber, TournamentId, TournamentParts, TournamentSettings,
+        StartNumber, TimeControl, TournamentId, TournamentParts, TournamentSettings,
     };
 
     use GameResult::*;
@@ -685,6 +738,123 @@ mod tests {
         assert_eq!(t.undo_start(), Err(TournamentError::StartCannotBeUndone));
         assert_eq!(t.status(), TournamentStatus::Started);
         assert_eq!(t.rounds().len(), 1);
+    }
+
+    #[test]
+    fn chess_and_checkers_boards_until_the_round_is_closed() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        // A plain chess tournament can't choose.
+        add_berger_4(&mut t, 1);
+        assert_eq!(
+            t.set_game_kind(1, 1, GameKind::Checkers),
+            Err(TournamentError::NotMixedGames)
+        );
+        let mixed = TournamentSettings::new(SettingsInput {
+            mixed_games: true,
+            ..t.settings().clone().input()
+        })
+        .unwrap();
+        t.update_settings(mixed).unwrap();
+
+        // Round 1 plays chess; board 2 switched to checkers.
+        t.set_game_kind(1, 2, GameKind::Checkers).unwrap();
+        let kinds = |t: &Tournament, r: u16| -> Vec<GameKind> {
+            t.round(r)
+                .unwrap()
+                .games()
+                .iter()
+                .map(|g| t.game_kind(g))
+                .collect()
+        };
+        assert_eq!(kinds(&t, 1), [GameKind::Chess, GameKind::Checkers]);
+        assert_eq!(
+            t.game_time_control(&t.round(1).unwrap().games()[1]),
+            TimeControl::Checkers
+        );
+        assert_eq!(
+            t.game_time_control(&t.round(1).unwrap().games()[0]),
+            TimeControl::Standard
+        );
+        // Leaving chess + checkers needs every game to be the new single game.
+        let chess_only = TournamentSettings::new(SettingsInput {
+            mixed_games: false,
+            ..t.settings().clone().input()
+        })
+        .unwrap();
+        assert_eq!(
+            t.update_settings(chess_only.clone()),
+            Err(TournamentError::MixedGamesInUse)
+        );
+        t.publish_round(1).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.set_result(1, 2, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+        // Closed: fixed.
+        assert_eq!(
+            t.set_round_game_kind(1, GameKind::Chess),
+            Err(TournamentError::RoundClosed)
+        );
+
+        // Round 2 starts as chess (round 1 wasn't all checkers); whole round to checkers.
+        add_berger_4(&mut t, 2);
+        assert_eq!(kinds(&t, 2), [GameKind::Chess, GameKind::Chess]);
+        t.set_round_game_kind(2, GameKind::Checkers).unwrap();
+        assert_eq!(kinds(&t, 2), [GameKind::Checkers, GameKind::Checkers]);
+        assert_eq!(
+            t.set_game_kind(2, 3, GameKind::Chess),
+            Err(TournamentError::BoardNotFound)
+        );
+        play_round_published(&mut t, 2, [Draw, Draw]);
+        // Round 3 copies an all-checkers round.
+        add_berger_4(&mut t, 3);
+        assert_eq!(kinds(&t, 3), [GameKind::Checkers, GameKind::Checkers]);
+        assert_eq!(
+            t.update_settings(chess_only),
+            Err(TournamentError::MixedGamesInUse)
+        );
+    }
+
+    #[test]
+    fn a_checkers_tournament_becoming_chess_and_checkers_keeps_its_games_checkers() {
+        let mut t = started(4, PairingSystem::SingleRoundRobin);
+        let checkers = TournamentSettings::new(SettingsInput {
+            time_control: TimeControl::Checkers,
+            ..t.settings().clone().input()
+        })
+        .unwrap();
+        t.update_settings(checkers).unwrap();
+        play_round(&mut t, 1, [WhiteWin, Draw]);
+        let mixed = TournamentSettings::new(SettingsInput {
+            time_control: TimeControl::Rapid,
+            mixed_games: true,
+            ..t.settings().clone().input()
+        })
+        .unwrap();
+        t.update_settings(mixed).unwrap();
+        let r1 = t.round(1).unwrap();
+        assert!(
+            r1.games()
+                .iter()
+                .all(|g| t.game_kind(g) == GameKind::Checkers)
+        );
+        // A chess + checkers tournament needs a chess time control.
+        assert_eq!(
+            TournamentSettings::new(SettingsInput {
+                time_control: TimeControl::Checkers,
+                mixed_games: true,
+                ..settings_input()
+            }),
+            Err(crate::SettingsError::MixedGamesNeedChessTimeControl)
+        );
+    }
+
+    /// Publishes, fills and closes round `round` (already paired).
+    fn play_round_published(t: &mut Tournament, round: u16, results: [GameResult; 2]) {
+        t.publish_round(round).unwrap();
+        for (board, result) in (1..).zip(results) {
+            t.set_result(round, board, Some(result)).unwrap();
+        }
+        t.close_round(round).unwrap();
     }
 
     #[test]

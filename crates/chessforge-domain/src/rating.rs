@@ -560,6 +560,7 @@ mod tests {
                 let games = games
                     .into_iter()
                     .map(|(w, b, result)| Game {
+                        kind: crate::GameKind::Chess,
                         white: id(w),
                         black: id(b),
                         result,
@@ -725,6 +726,7 @@ mod tests {
                 };
                 let games = (0..n / 2)
                     .map(|i| Game {
+                        kind: crate::GameKind::Chess,
                         white: id(at(i)),
                         black: id(at(n - 1 - i)),
                         result: Some(Draw),

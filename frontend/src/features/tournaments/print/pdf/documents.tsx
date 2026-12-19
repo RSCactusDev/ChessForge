@@ -4,7 +4,6 @@ import { s as base, pdfStyles } from "@/components/print/pdf/styles";
 import { medalRank } from "@/components/print/template";
 import type { PrintT } from "@/components/print/usePrintT";
 import type {
-  CrossResult,
   CrosstableSheet_Serialize as CrosstableSheet,
   PairingsSheet_Serialize as PairingsSheet,
   ResultSlip_Serialize as ResultSlip,
@@ -15,7 +14,13 @@ import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
-import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../../standings";
+import {
+  crossSymbol,
+  formatTiebreak,
+  roundCellText,
+  tiebreakKey,
+  unpairedNote,
+} from "../../standings";
 import {
   chunk,
   isFinalSheet,
@@ -111,7 +116,7 @@ function PairingsRows({
             ? NOTATION[b.result]
             : "";
         const values = [
-          String(b.board),
+          b.checkers ? `${b.board} ${t("standings.checkersMark")}` : String(b.board),
           n(b.white.startNumber),
           playerName(b.white),
           n(b.white.rating),
@@ -136,6 +141,9 @@ function PairingsRows({
           </View>
         );
       })}
+      {sheet.boards.some((b) => b.checkers) && (
+        <Text style={s.note}>{t("print.checkersBoards")}</Text>
+      )}
       {sheet.bye && (
         <Text style={{ marginTop: 8 }}>
           <Text style={s.bold}>{t("print.bye")}: </Text>
@@ -252,6 +260,9 @@ function Slip({ slip, sheet, p: { t } }: { slip: ResultSlip; sheet: ResultSlips;
       <Text style={{ fontSize: 8 }}>{sheet.header.name}</Text>
       <Text style={{ fontSize: 12, fontWeight: 700, marginTop: 2 }}>
         {`${t("print.slip.title")} · ${t("print.round", { number: sheet.round })} · ${t("print.slip.board", { board: slip.board })}`}
+        {sheet.header.mixedGames
+          ? ` · ${t(`tournaments.game.${slip.checkers ? "checkers" : "chess"}`)}`
+          : ""}
       </Text>
       <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.white")}</Text>
       <Text
@@ -301,7 +312,13 @@ export function StandingsPage({
     [t("print.columns.place"), { width: placeWidth(p, 30), align: "right" }],
     [t("print.columns.startNumber"), { width: 24, align: "right" }],
     [t("print.columns.name"), { flex: 1 }],
-    [t("print.columns.rating"), { width: 32, align: "right" }],
+    [
+      sheet.header.mixedGames ? t("tournaments.ratingChess") : t("print.columns.rating"),
+      { width: 32, align: "right" },
+    ],
+    ...(sheet.header.mixedGames
+      ? [[t("tournaments.ratingCheckers"), { width: 32, align: "right" }] as [string, Col]]
+      : []),
     [t("print.columns.points"), { width: 30, align: "right" }],
     ...sheet.tiebreaks.map(
       (tb) => [t(`standings.tiebreakShort.${tb}`), { width: 38, align: "right" }] as [string, Col],
@@ -334,6 +351,7 @@ export function StandingsPage({
           n(l.player.startNumber),
           playerName(l.player) + (l.withdrawn ? ` (${t("print.withdrawn")})` : ""),
           n(l.player.rating),
+          ...(sheet.header.mixedGames ? [n(l.player.checkersRating)] : []),
           formatPoints(l.points),
           ...l.tiebreaks.map(formatTiebreak),
           ...(withRatingChange
@@ -390,11 +408,6 @@ function Annulled({ players, p: { t } }: { players: StandingsSheet["annulled"]; 
       ))}
     </View>
   );
-}
-
-function crossSymbol(game: CrossResult): string {
-  if (game.forfeit) return game.points > 0 ? "+" : "-";
-  return formatPoints(game.points);
 }
 
 type CrosstablePdfProps = {
@@ -465,7 +478,7 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
                       : {},
                 ]}
               >
-                {column === row || !game ? "" : crossSymbol(game)}
+                {column === row || !game ? "" : crossSymbol(game, t("standings.checkersMark"))}
               </Text>
             )),
           )}
@@ -478,6 +491,7 @@ export function CrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
         </View>
       ))}
       <Text style={s.note}>{t("print.legend")}</Text>
+      {sheet.header.mixedGames && <Text style={s.note}>{t("standings.checkersLegend")}</Text>}
       {sheet.tiebreaks.length > 0 && <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>}
       <Annulled players={sheet.annulled} p={p} />
       <PdfPageNumbers />
@@ -557,6 +571,7 @@ function SwissCrosstablePage({ sheet, labels, p }: CrosstablePdfProps) {
         </View>
       ))}
       <Text style={s.note}>{t("standings.swiss.legend")}</Text>
+      {sheet.header.mixedGames && <Text style={s.note}>{t("standings.checkersLegend")}</Text>}
       {sheet.tiebreaks.length > 0 && <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>}
       <Annulled players={sheet.annulled} p={p} />
       <PdfPageNumbers />

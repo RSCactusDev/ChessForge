@@ -47,7 +47,12 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
             <th className={`${th} ${num}`}>{t("print.columns.place")}</th>
             <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
-            <th className={`${th} ${num}`}>{t("print.columns.rating")}</th>
+            <th className={`${th} ${num}`}>
+              {sheet.header.mixedGames ? t("tournaments.ratingChess") : t("print.columns.rating")}
+            </th>
+            {sheet.header.mixedGames && (
+              <th className={`${th} ${num}`}>{t("tournaments.ratingCheckers")}</th>
+            )}
             <th className={`${th} ${num}`}>{t("print.columns.points")}</th>
             {sheet.tiebreaks.map((tb) => (
               <th key={tb} className={`${th} ${num}`} title={t(`tournaments.tiebreak.${tb}`)}>
@@ -77,6 +82,9 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
                 {l.withdrawn && <span className="ml-2 text-[9pt]">({t("print.withdrawn")})</span>}
               </td>
               <td className={`${td} ${num}`}>{l.player.rating ?? ""}</td>
+              {sheet.header.mixedGames && (
+                <td className={`${td} ${num}`}>{l.player.checkersRating ?? ""}</td>
+              )}
               <td className={`${td} ${num} font-semibold`}>{formatPoints(l.points)}</td>
               {l.tiebreaks.map((v, i) => (
                 <td key={sheet.tiebreaks[i]} className={`${td} ${num}`}>

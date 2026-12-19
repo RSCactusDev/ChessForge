@@ -9,7 +9,7 @@ import type {
 } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { useColorHistory } from "../queries";
-import { colorSymbol } from "../standings";
+import { colorSymbol, hasCheckersGames } from "../standings";
 
 type Props = {
   tournament: Tournament;
@@ -110,6 +110,9 @@ export function ColorsTable({ tournament, players }: Props) {
                       )}
                     >
                       {colorSymbol(c.color)}
+                      {c.checkers && (
+                        <sup className="ml-px text-[0.6rem]">{t("standings.checkersMark")}</sup>
+                      )}
                     </td>
                   ))}
                   <td className={cellBase}>{row.whites}</td>
@@ -124,6 +127,9 @@ export function ColorsTable({ tournament, players }: Props) {
         </table>
       </div>
       <p className="text-muted-foreground text-xs">{t("standings.colors.legend")}</p>
+      {hasCheckersGames(rows.flatMap((r) => r.cells)) && (
+        <p className="text-muted-foreground text-xs">{t("standings.checkersLegend")}</p>
+      )}
     </section>
   );
 }

@@ -19,6 +19,8 @@ pub struct CrossGame {
     pub points: Points,
     /// Decided by forfeit (shown as `+` or `-`), not over the board.
     pub forfeit: bool,
+    /// A checkers game in a chess + checkers tournament (marked "š").
+    pub checkers: bool,
 }
 
 /// A row: the player's standing and their games against each column player.
@@ -72,6 +74,8 @@ pub struct RoundCell {
     pub color: Option<Color>,
     /// Points the row player scored this round.
     pub points: Points,
+    /// A checkers game in a chess + checkers tournament (marked "š").
+    pub checkers: bool,
 }
 
 /// A round a player was left out by request (½ point) or absence (0).
@@ -140,19 +144,22 @@ impl Tournament {
                     opponent: None,
                     color: None,
                     points: Points::ZERO,
+                    checkers: false,
                 });
             }
-            let mut cell = |row: usize, kind, opponent: Option<usize>, color, points| {
-                if let Some(c) = rows[row].rounds.last_mut() {
-                    *c = RoundCell {
-                        round: number,
-                        kind,
-                        opponent: opponent.and_then(row_number),
-                        color,
-                        points,
-                    };
-                }
-            };
+            let mut cell =
+                |row: usize, kind, opponent: Option<usize>, color, points, checkers: bool| {
+                    if let Some(c) = rows[row].rounds.last_mut() {
+                        *c = RoundCell {
+                            round: number,
+                            kind,
+                            opponent: opponent.and_then(row_number),
+                            color,
+                            points,
+                            checkers,
+                        };
+                    }
+                };
             for (board, game) in (1u16..).zip(round.games()) {
                 let (Some(white), Some(black)) = (column(game.white), column(game.black)) else {
                     continue;
@@ -165,12 +172,14 @@ impl Tournament {
                 } else {
                     RoundCellKind::Forfeit
                 };
+                let checkers = self.is_marked_checkers(game);
                 cell(
                     white,
                     kind,
                     Some(black),
                     Some(Color::White),
                     result.points(Color::White),
+                    checkers,
                 );
                 cell(
                     black,
@@ -178,11 +187,12 @@ impl Tournament {
                     Some(white),
                     Some(Color::Black),
                     result.points(Color::Black),
+                    checkers,
                 );
             }
             if let Some(row) = round.bye().and_then(column) {
                 let points = self.settings().bye_points().points();
-                cell(row, RoundCellKind::PairingBye, None, None, points);
+                cell(row, RoundCellKind::PairingBye, None, None, points, false);
             }
             for absence in round.absences() {
                 if let Some(row) = column(absence.player) {
@@ -190,7 +200,7 @@ impl Tournament {
                         AbsenceKind::HalfPointBye => RoundCellKind::HalfPointBye,
                         AbsenceKind::ZeroPointBye => RoundCellKind::ZeroPointBye,
                     };
-                    cell(row, kind, None, None, absence.kind.points());
+                    cell(row, kind, None, None, absence.kind.points(), false);
                 }
             }
             for (board, game) in (1u16..).zip(round.games()) {
@@ -208,6 +218,7 @@ impl Tournament {
                         color,
                         points: result.points(color),
                         forfeit: !result.is_played(),
+                        checkers: self.is_marked_checkers(game),
                     });
                 }
             }

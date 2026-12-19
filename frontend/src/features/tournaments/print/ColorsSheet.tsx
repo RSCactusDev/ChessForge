@@ -57,6 +57,9 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                       ].join(" ")}
                     >
                       {colorSymbol(c.color)}
+                      {c.checkers && (
+                        <sup className="text-[6pt]">{t("standings.checkersMark")}</sup>
+                      )}
                     </td>
                   ))}
                   <td className={`${td} ${num} border-l border-l-gray-400`}>{l.whites}</td>
@@ -69,6 +72,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
             ○ {t("print.colorsKey.white")}, ● {t("print.colorsKey.black")}
           </p>
           <p className="text-[9pt]">{t("print.colorsKey.rest")}</p>
+          {sheet.header.mixedGames && <p className="text-[9pt]">{t("standings.checkersLegend")}</p>}
         </>
       )}
     </>

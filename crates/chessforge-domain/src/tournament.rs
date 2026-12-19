@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use crate::pairing::{SeededPlayer, StartNumber, is_start_number_permutation};
 use crate::player::{FideId, Player, PlayerId, Rating, Ratings, Sex, Title};
 use crate::rating::KFactor;
-use crate::round::{Round, Withdrawal};
+use crate::round::{Game, GameKind, Round, Withdrawal};
 use crate::seeding::{Seeding, SeedingRequest, order_by, order_randomly};
 use crate::settings::{TimeControl, TournamentSettings};
 use crate::{Color, Date};
@@ -107,7 +107,7 @@ pub struct Tournament {
     pub(crate) withdrawals: Vec<Withdrawal>,
     /// Swiss: the top seed's color in round 1, once decided (by lot or as set).
     pub(crate) first_color: Option<Color>,
-    /// Checkers: each player's local checkers rating before this tournament, given by
+    /// Checkers and chess + checkers: each player's local checkers rating before this tournament, given by
     /// the caller ([`Tournament::set_local_ratings`]); computed, never stored.
     #[serde(skip)]
     pub(crate) local_ratings: Option<HashMap<TournamentPlayerId, Rating>>,
@@ -349,13 +349,44 @@ impl Tournament {
     /// A player's rating for this tournament's time control (`None` = unrated).
     /// In a checkers tournament: the player's local checkers rating before it (see
     /// [`Tournament::set_local_ratings`]), never a chess rating.
+    ///
+    /// In a chess + checkers tournament: the average of the chess rating and the
+    /// local checkers rating (the one a player has, if only one).
     pub fn rating_of(&self, player: &TournamentPlayer) -> Option<Rating> {
         if self.settings.time_control() == TimeControl::Checkers {
-            return self.local_ratings.as_ref()?.get(&player.id).copied();
+            return self.checkers_rating_of(player);
+        }
+        let chess = self.chess_rating_of(player);
+        if !self.settings.mixed_games() {
+            return chess;
+        }
+        match (chess, self.checkers_rating_of(player)) {
+            (Some(a), Some(b)) => Some(Rating::clamped(
+                (i32::from(a.get()) + i32::from(b.get()) + 1) / 2,
+            )),
+            (one, other) => one.or(other),
+        }
+    }
+
+    /// The player's chess rating for the tournament's time control (none in checkers).
+    pub fn chess_rating_of(&self, player: &TournamentPlayer) -> Option<Rating> {
+        if self.settings.time_control() == TimeControl::Checkers {
+            return None;
         }
         player
             .ratings
             .for_time_control(self.settings.time_control())
+    }
+
+    /// Checkers and chess + checkers: the player's local checkers rating before the
+    /// tournament (see [`Tournament::set_local_ratings`]).
+    pub fn checkers_rating_of(&self, player: &TournamentPlayer) -> Option<Rating> {
+        self.local_ratings.as_ref()?.get(&player.id).copied()
+    }
+
+    /// Whether its players have a local checkers rating (checkers, chess + checkers).
+    pub fn plays_checkers(&self) -> bool {
+        self.settings.time_control() == TimeControl::Checkers || self.settings.mixed_games()
     }
 
     /// Gives a checkers tournament its players' local ratings before it (from
@@ -384,8 +415,61 @@ impl Tournament {
         {
             return Err(TournamentError::SettingsFixedAfterStart);
         }
+        let was_mixed = self.settings.mixed_games();
+        if was_mixed && !settings.mixed_games() {
+            // Leaving chess + checkers: every game must already be the new single game.
+            let only = if settings.time_control() == TimeControl::Checkers {
+                GameKind::Checkers
+            } else {
+                GameKind::Chess
+            };
+            let all_games = self.rounds.iter().flat_map(|r| r.games.iter());
+            if all_games.clone().any(|g| g.kind != only) {
+                return Err(TournamentError::MixedGamesInUse);
+            }
+        }
+        if !was_mixed && settings.mixed_games() {
+            // Becoming chess + checkers: the games keep the game they were.
+            let kind = self.tournament_game();
+            for game in self.rounds.iter_mut().flat_map(|r| r.games.iter_mut()) {
+                game.kind = kind;
+            }
+        }
         self.settings = settings;
         Ok(())
+    }
+
+    /// The single game of a chess or checkers tournament (chess for chess + checkers).
+    fn tournament_game(&self) -> GameKind {
+        if self.settings.time_control() == TimeControl::Checkers {
+            GameKind::Checkers
+        } else {
+            GameKind::Chess
+        }
+    }
+
+    /// The game a board plays: its own in a chess + checkers tournament, else the
+    /// tournament's game.
+    pub fn game_kind(&self, game: &Game) -> GameKind {
+        if self.settings.mixed_games() {
+            game.kind
+        } else {
+            self.tournament_game()
+        }
+    }
+
+    /// A checkers game in a chess + checkers tournament: marked "š" in tables.
+    pub fn is_marked_checkers(&self, game: &Game) -> bool {
+        self.settings.mixed_games() && game.kind == GameKind::Checkers
+    }
+
+    /// The time control a game is rated in: checkers games in checkers, chess games
+    /// in the tournament's chess time control.
+    pub fn game_time_control(&self, game: &Game) -> TimeControl {
+        match self.game_kind(game) {
+            GameKind::Checkers => TimeControl::Checkers,
+            GameKind::Chess => self.settings.time_control(),
+        }
     }
 
     /// Adds a player from the shared database (Draft only, each player once).
@@ -493,6 +577,10 @@ fn numbered(order: Vec<TournamentPlayerId>) -> Vec<SeededPlayer> {
 pub enum TournamentError {
     #[error("only possible while the tournament is a draft")]
     NotDraft,
+    #[error("only a chess + checkers tournament chooses the game per board")]
+    NotMixedGames,
+    #[error("some boards already play the other game")]
+    MixedGamesInUse,
     #[error("deleting a started or finished tournament needs a second confirmation")]
     DeleteNotConfirmed,
     #[error("a round is closed, so the start can no longer be undone")]

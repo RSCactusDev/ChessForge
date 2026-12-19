@@ -92,6 +92,7 @@ fn tournament(generated: &[&TrfPlayer], rounds: u16) -> Tournament {
         _ => FirstColor::White,
     };
     let settings = TournamentSettings::new(SettingsInput {
+        mixed_games: false,
         name: "Generated".into(),
         place: None,
         start_date: "2026-12-12".parse().unwrap(),

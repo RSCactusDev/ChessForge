@@ -16,6 +16,7 @@ import {
   localRatingShown,
   localStandings,
   parseRating,
+  reportsByTimeControl,
 } from "./lib";
 import { LocalRatingsPdf } from "./print/LocalRatingsPdf";
 import { localPrintPath, parseLocalPrintOptions } from "./print/lib";
@@ -30,6 +31,7 @@ registerPdfFonts({
 const report = (before: number, change: number) => ({
   player: 1,
   playerId: 1,
+  timeControl: "standard" as const,
   before,
   first: false,
   startFromFide: true,
@@ -95,6 +97,17 @@ describe("local ratings", () => {
     expect(localRatingShown({ ...base, afterRound: 5 })).toBe(false);
     expect(localRatingShown({ ...base, finished: false })).toBe(false);
     expect(localRatingShown({ ...base, ratedLocally: false })).toBe(false);
+  });
+
+  it("shows chess changes in a chess + checkers tournament's standings", () => {
+    const chess = report(1500, -12);
+    const checkers = { ...report(1300, 20), timeControl: "checkers" as const };
+    expect(localStandings([checkers, chess]).get(1)).toEqual({ after: 1488, change: -12 });
+    expect(localStandings([checkers]).get(1)).toEqual({ after: 1320, change: 20 });
+    expect(reportsByTimeControl([chess, checkers]).map(([tc, r]) => [tc, r.length])).toEqual([
+      ["standard", 1],
+      ["checkers", 1],
+    ]);
   });
 
   it("maps each entry to its local rating after the event and its change", () => {

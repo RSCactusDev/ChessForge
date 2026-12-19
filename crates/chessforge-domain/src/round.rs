@@ -16,6 +16,17 @@ pub enum RoundStatus {
     Closed,
 }
 
+/// Which game a board plays. Only a chess + checkers tournament has both; in the
+/// others every game is the tournament's own game (see [`crate::Tournament::game_kind`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum GameKind {
+    #[default]
+    Chess,
+    Checkers,
+}
+
 /// A game in a round. Its board number is its position in the round (1-based).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -26,6 +37,9 @@ pub struct Game {
     /// The result as entered when the round was open. After closing it never changes;
     /// see [`Round::result`] for the result with corrections applied.
     pub result: Option<GameResult>,
+    /// Chess or checkers (chess + checkers tournaments; chess elsewhere). Fixed
+    /// once the round is closed.
+    pub kind: GameKind,
 }
 
 impl Game {
@@ -213,11 +227,13 @@ mod tests {
             RoundStatus::Closed,
             vec![
                 Game {
+                    kind: crate::GameKind::Chess,
                     white: TournamentPlayerId(1),
                     black: TournamentPlayerId(2),
                     result: Some(GameResult::WhiteWin),
                 },
                 Game {
+                    kind: crate::GameKind::Chess,
                     white: TournamentPlayerId(3),
                     black: TournamentPlayerId(4),
                     result: Some(GameResult::Draw),

@@ -165,6 +165,7 @@ fn fide_recommended_order_differs_only_in_the_swapped_rounds() {
 /// Plays the whole event through the domain with the real pairer and results.
 fn play_event(f: &Fixture) -> Tournament {
     let settings = TournamentSettings::new(SettingsInput {
+        mixed_games: false,
         name: "FIDE Candidates 2026".into(),
         place: Some("Paphos, Cyprus".into()),
         start_date: "2026-03-29".parse().unwrap(),

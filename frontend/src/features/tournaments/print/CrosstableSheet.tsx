@@ -1,7 +1,13 @@
 import type { PrintT } from "@/components/print/usePrintT";
-import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
+import type { CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPoints } from "@/lib/score";
-import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../standings";
+import {
+  crossSymbol,
+  formatTiebreak,
+  roundCellText,
+  tiebreakKey,
+  unpairedNote,
+} from "../standings";
 import { isFinalSheet, num, Place, PlayerName, td, th } from "./cells";
 import { startNumberNote } from "./lib";
 import { PrintHeader } from "./PrintHeader";
@@ -13,11 +19,6 @@ type Props = {
   labels?: readonly number[];
   p: PrintT;
 };
-
-function symbol(game: CrossResult): string {
-  if (game.forfeit) return game.points > 0 ? "+" : "-";
-  return formatPoints(game.points);
-}
 
 /** The crosstable: rows and columns in ranking order, one slot per cycle. */
 export function CrosstableSheet({ sheet, labels, p }: Props) {
@@ -78,7 +79,7 @@ export function CrosstableSheet({ sheet, labels, p }: Props) {
                       key={`${column}-${slot}`}
                       className={`${cell} ${game?.color === "black" ? "bg-gray-200" : ""}`}
                     >
-                      {game ? symbol(game) : ""}
+                      {game ? crossSymbol(game, t("standings.checkersMark")) : ""}
                     </td>
                   ),
                 ),
@@ -94,6 +95,7 @@ export function CrosstableSheet({ sheet, labels, p }: Props) {
         </tbody>
       </table>
       <p className="mt-3 text-[8.5pt]">{t("print.legend")}</p>
+      {sheet.header.mixedGames && <p className="text-[8.5pt]">{t("standings.checkersLegend")}</p>}
       {sheet.tiebreaks.length > 0 && (
         <p className="mt-1 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
       )}
@@ -161,6 +163,7 @@ function SwissCrosstableSheet({ sheet, labels, p }: Props) {
         </tbody>
       </table>
       <p className="mt-3 text-[8.5pt]">{t("standings.swiss.legend")}</p>
+      {sheet.header.mixedGames && <p className="text-[8.5pt]">{t("standings.checkersLegend")}</p>}
       {sheet.tiebreaks.length > 0 && (
         <p className="mt-1 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
       )}

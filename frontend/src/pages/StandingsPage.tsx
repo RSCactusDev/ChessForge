@@ -12,6 +12,7 @@ import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
 import { SwissCrosstable } from "@/features/tournaments/components/SwissCrosstable";
+import { checkersRatingsOf } from "@/features/tournaments/lib";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
 import type {
@@ -185,7 +186,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CountedRounds afterRound={counted} />
-            {view === "table" && isFideRated(tournament.settings.timeControl) && (
+            {view === "table" && isFideRated(tournament.settings) && (
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -237,6 +238,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               medals={showMedals && isFinal}
               ratingChanges={changes}
               localRatings={locals}
+              checkersRatings={checkersRatingsOf(tournament)}
               locale={INTL_LOCALE[language]}
             />
           ) : (

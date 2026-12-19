@@ -183,6 +183,10 @@ export const commands = {
 	publishRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("publish_round", { id, round }, options),
 	/** Enters (or clears, with `null`) a result in a published round. */
 	setResult: (id: TournamentId, round: number, board: number, result: GameResult | null, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_result", { id, round, board, result }, options),
+	/** Chess + checkers: sets the game one board plays (until the round is closed). */
+	setGameKind: (id: TournamentId, round: number, board: number, kind: GameKind, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_game_kind", { id, round, board, kind }, options),
+	/** Chess + checkers: sets the game every board of a round plays. */
+	setRoundGameKind: (id: TournamentId, round: number, kind: GameKind, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_round_game_kind", { id, round, kind }, options),
 	/** Closes a round once every game has a result. Its results become final. */
 	closeRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("close_round", { id, round }, options),
 	/** Corrects a result in a closed round, recording the reason and the time (UTC). */
@@ -318,6 +322,8 @@ export type BoardState_Deserialize = {
 	setByWithdrawal: boolean,
 	/**  Not played: a player withdrew with their games annulled. Needs no result. */
 	notPlayed: boolean,
+	/**  Chess or checkers (the tournament's game unless it's chess + checkers). */
+	kind: GameKind,
 };
 
 /**  One board of a round. */
@@ -334,6 +340,8 @@ export type BoardState_Serialize = {
 	setByWithdrawal: boolean,
 	/**  Not played: a player withdrew with their games annulled. Needs no result. */
 	notPlayed: boolean,
+	/**  Chess or checkers (the tournament's game unless it's chess + checkers). */
+	kind: GameKind,
 };
 
 /**  The player with a bye in a round. */
@@ -372,6 +380,8 @@ export type ColorCell = {
 	forfeit: boolean,
 	/**  Part of a run of three or more games with the same color. */
 	inLongRun: boolean,
+	/**  A checkers game in a chess + checkers tournament (marked "š"). */
+	checkers: boolean,
 };
 
 /**  Colors of every player, by start number. */
@@ -459,6 +469,8 @@ export type CrossGame = {
 	points: Points,
 	/**  Decided by forfeit (shown as `+` or `-`), not over the board. */
 	forfeit: boolean,
+	/**  A checkers game in a chess + checkers tournament (marked "š"). */
+	checkers: boolean,
 };
 
 /**  A crosstable row. */
@@ -516,6 +528,8 @@ export type CrossResult = {
 	color: Color,
 	points: Points,
 	forfeit: boolean,
+	/**  A checkers game in a chess + checkers tournament (marked "š"). */
+	checkers: boolean,
 };
 
 /**  The crosstable after a round. */
@@ -713,6 +727,12 @@ export type EntryNameDifference_Serialize = {
 	club: string | null,
 };
 
+/**  A player's rating in a list. */
+export type EntryRating = {
+	player: TournamentPlayerId,
+	rating: Rating,
+};
+
 /**  One player in one tournament, to take the player list's name into. */
 export type EntryRef = {
 	tournament: TournamentId,
@@ -829,6 +849,12 @@ export type FirstColor =
 export type Game = Game_Serialize | Game_Deserialize;
 
 /**
+ *  Which game a board plays. Only a chess + checkers tournament has both; in the
+ *  others every game is the tournament's own game (see [`crate::Tournament::game_kind`]).
+ */
+export type GameKind = "chess" | "checkers";
+
+/**
  *  The result of a game between two players.
  * 
  *  A bye is not a game result: it's a player without an opponent in a round,
@@ -857,6 +883,11 @@ export type Game_Deserialize = {
 	 *  see [`Round::result`] for the result with corrections applied.
 	 */
 	result?: GameResult | null,
+	/**
+	 *  Chess or checkers (chess + checkers tournaments; chess elsewhere). Fixed
+	 *  once the round is closed.
+	 */
+	kind: GameKind,
 };
 
 /**  A game in a round. Its board number is its position in the round (1-based). */
@@ -868,6 +899,11 @@ export type Game_Serialize = {
 	 *  see [`Round::result`] for the result with corrections applied.
 	 */
 	result: GameResult | null,
+	/**
+	 *  Chess or checkers (chess + checkers tournaments; chess elsewhere). Fixed
+	 *  once the round is closed.
+	 */
+	kind: GameKind,
 };
 
 /**
@@ -911,6 +947,11 @@ export type LocalRatingReport = LocalRatingReport_Serialize | LocalRatingReport_
 /**  A player's local rating calculation for one tournament. */
 export type LocalRatingReport_Deserialize = {
 	player: TournamentPlayerId,
+	/**
+	 *  The rating this report is for: the tournament's time control, or in a chess
+	 *  + checkers tournament its chess time control or checkers.
+	 */
+	timeControl: TimeControl,
 	playerId: PlayerId,
 	/**  The local rating before this tournament. */
 	before: Rating,
@@ -938,6 +979,11 @@ export type LocalRatingReport_Deserialize = {
 /**  A player's local rating calculation for one tournament. */
 export type LocalRatingReport_Serialize = {
 	player: TournamentPlayerId,
+	/**
+	 *  The rating this report is for: the tournament's time control, or in a chess
+	 *  + checkers tournament its chess time control or checkers.
+	 */
+	timeControl: TimeControl,
 	playerId: PlayerId,
 	/**  The local rating before this tournament. */
 	before: Rating,
@@ -1128,6 +1174,8 @@ export type PairingLine_Deserialize = {
 	notPlayed: boolean,
 	/**  Decided in advance by a withdrawal (a forfeit known before the round). */
 	decidedByWithdrawal: boolean,
+	/**  A checkers game in a chess + checkers tournament. */
+	checkers: boolean,
 };
 
 /**  One board on the pairings sheet. */
@@ -1144,6 +1192,8 @@ export type PairingLine_Serialize = {
 	notPlayed: boolean,
 	/**  Decided in advance by a withdrawal (a forfeit known before the round). */
 	decidedByWithdrawal: boolean,
+	/**  A checkers game in a chess + checkers tournament. */
+	checkers: boolean,
 };
 
 /**  How pairings are made. Swiss will be added here later. */
@@ -1334,6 +1384,8 @@ export type PrintHeader_Deserialize = {
 	endDate: Date,
 	timeControl: TimeControl,
 	timeControlText?: string | null,
+	/**  Chess + checkers: boards play chess or checkers (checkers games marked "š"). */
+	mixedGames: boolean,
 };
 
 /**  The header every printout carries. */
@@ -1344,6 +1396,8 @@ export type PrintHeader_Serialize = {
 	endDate: Date,
 	timeControl: TimeControl,
 	timeControlText: string | null,
+	/**  Chess + checkers: boards play chess or checkers (checkers games marked "š"). */
+	mixedGames: boolean,
 };
 
 /**  A player as printed. */
@@ -1356,8 +1410,13 @@ export type PrintPlayer_Deserialize = {
 	title?: Title | null,
 	surname: string,
 	firstName: string,
-	/**  The rating for the tournament's time control. */
+	/**
+	 *  The rating for the tournament's time control (chess + checkers: the chess
+	 *  rating; checkers: the local checkers rating before the tournament).
+	 */
 	rating?: Rating | null,
+	/**  Chess + checkers: the local checkers rating before the tournament. */
+	checkersRating?: Rating | null,
 	city?: string | null,
 	club?: string | null,
 };
@@ -1369,8 +1428,13 @@ export type PrintPlayer_Serialize = {
 	title: Title | null,
 	surname: string,
 	firstName: string,
-	/**  The rating for the tournament's time control. */
+	/**
+	 *  The rating for the tournament's time control (chess + checkers: the chess
+	 *  rating; checkers: the local checkers rating before the tournament).
+	 */
 	rating: Rating | null,
+	/**  Chess + checkers: the local checkers rating before the tournament. */
+	checkersRating: Rating | null,
 	city: string | null,
 	club: string | null,
 };
@@ -1565,6 +1629,8 @@ export type ResultSlip_Deserialize = {
 	board: number,
 	white: PrintPlayer_Deserialize,
 	black: PrintPlayer_Deserialize,
+	/**  A checkers game in a chess + checkers tournament. */
+	checkers: boolean,
 };
 
 /**  One slip: a board for the players to fill in and sign. */
@@ -1572,6 +1638,8 @@ export type ResultSlip_Serialize = {
 	board: number,
 	white: PrintPlayer_Serialize,
 	black: PrintPlayer_Serialize,
+	/**  A checkers game in a chess + checkers tournament. */
+	checkers: boolean,
 };
 
 /**  Result slips for a round: one per game to be played. */
@@ -1628,6 +1696,8 @@ export type RoundCell_Deserialize = {
 	color?: Color | null,
 	/**  Points the row player scored this round. */
 	points: Points,
+	/**  A checkers game in a chess + checkers tournament (marked "š"). */
+	checkers: boolean,
 };
 
 /**  One round of a crosstable row. */
@@ -1640,6 +1710,8 @@ export type RoundCell_Serialize = {
 	color: Color | null,
 	/**  Points the row player scored this round. */
 	points: Points,
+	/**  A checkers game in a chess + checkers tournament (marked "š"). */
+	checkers: boolean,
 };
 
 /**  What a player had in one round. */
@@ -1753,7 +1825,7 @@ export type SeedingRequest = { method: "byRating" } |
 { method: "random"; seed: number } | { method: "manual"; numbers: SeededPlayer[] };
 
 /**  Why tournament settings were rejected. Sent to the frontend as a code. */
-export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount" | "buchholzOnlyInSwiss";
+export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount" | "buchholzOnlyInSwiss" | "mixedGamesNeedChessTimeControl";
 
 /**  Unvalidated tournament settings, as entered in a form. */
 export type SettingsInput = SettingsInput_Serialize | SettingsInput_Deserialize;
@@ -1776,6 +1848,8 @@ export type SettingsInput_Deserialize = {
 	swiss?: SwissSettings,
 	/**  Counts for the club's local ratings once finished (spec §8a). Missing: yes. */
 	ratedLocally?: boolean,
+	/**  Chess + checkers: each board plays chess (in `time_control`) or checkers. */
+	mixedGames?: boolean,
 };
 
 /**  Unvalidated tournament settings, as entered in a form. */
@@ -1796,6 +1870,8 @@ export type SettingsInput_Serialize = {
 	swiss: SwissSettings,
 	/**  Counts for the club's local ratings once finished (spec §8a). Missing: yes. */
 	ratedLocally: boolean,
+	/**  Chess + checkers: each board plays chess (in `time_control`) or checkers. */
+	mixedGames: boolean,
 };
 
 export type Sex = "male" | "female";
@@ -2036,6 +2112,11 @@ export type TournamentDetails_Deserialize = {
 	tooManySwissRounds: boolean,
 	/**  The most rounds that comfortably suit the players entered (Swiss). */
 	recommendedMaxRounds: number,
+	/**
+	 *  Checkers and chess + checkers: each player's local checkers rating before the
+	 *  tournament (empty for chess).
+	 */
+	checkersRatings: EntryRating[],
 } & Tournament_Deserialize;
 
 /**  A tournament with its progress, as the app shows it. */
@@ -2051,10 +2132,15 @@ export type TournamentDetails_Serialize = {
 	tooManySwissRounds: boolean,
 	/**  The most rounds that comfortably suit the players entered (Swiss). */
 	recommendedMaxRounds: number,
+	/**
+	 *  Checkers and chess + checkers: each player's local checkers rating before the
+	 *  tournament (empty for chess).
+	 */
+	checkersRatings: EntryRating[],
 } & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */
-export type TournamentError = "notDraft" | "deleteNotConfirmed" | "startCannotBeUndone" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
+export type TournamentError = "notDraft" | "notMixedGames" | "mixedGamesInUse" | "deleteNotConfirmed" | "startCannotBeUndone" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
 /**  An internal error (storage gave two entries the same ID), not a user mistake. */
 "duplicateTournamentPlayerId" | 
 /**  An internal error (stored start numbers don't add up), not a user mistake. */
@@ -2143,6 +2229,7 @@ export type TournamentSettings_Deserialize = {
 	tiebreaks: TiebreakOrder,
 	swiss: SwissSettings,
 	ratedLocally: boolean,
+	mixedGames: boolean,
 };
 
 /**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
@@ -2159,6 +2246,7 @@ export type TournamentSettings_Serialize = {
 	tiebreaks: TiebreakOrder,
 	swiss: SwissSettings,
 	ratedLocally: boolean,
+	mixedGames: boolean,
 };
 
 export type TournamentStatus = 

@@ -84,6 +84,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::swap_colors,
         rounds::publish_round,
         rounds::set_result,
+        rounds::set_game_kind,
+        rounds::set_round_game_kind,
         rounds::close_round,
         rounds::correct_result,
         rounds::withdraw_player,

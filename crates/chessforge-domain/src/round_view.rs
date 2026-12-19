@@ -4,7 +4,10 @@
 use serde::Serialize;
 
 use crate::round::{Absence, Correction, RoundStatus};
-use crate::{GameResult, Points, SwissSettings, Tournament, TournamentError, TournamentPlayerId};
+use crate::{
+    GameKind, GameResult, Points, Rating, SwissSettings, Tournament, TournamentError,
+    TournamentPlayerId,
+};
 
 /// One board of a round.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -23,6 +26,8 @@ pub struct BoardState {
     pub set_by_withdrawal: bool,
     /// Not played: a player withdrew with their games annulled. Needs no result.
     pub not_played: bool,
+    /// Chess or checkers (the tournament's game unless it's chess + checkers).
+    pub kind: GameKind,
 }
 
 /// A player's score before a round.
@@ -72,6 +77,18 @@ pub struct TournamentDetails {
     pub too_many_swiss_rounds: bool,
     /// The most rounds that comfortably suit the players entered (Swiss).
     pub recommended_max_rounds: u16,
+    /// Checkers and chess + checkers: each player's local checkers rating before the
+    /// tournament (empty for chess).
+    pub checkers_ratings: Vec<EntryRating>,
+}
+
+/// A player's rating in a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct EntryRating {
+    pub player: TournamentPlayerId,
+    pub rating: Rating,
 }
 
 impl Tournament {
@@ -93,7 +110,18 @@ impl Tournament {
                 p.ratings.standard = self.rating_of(p);
             }
         }
+        let checkers_ratings = self
+            .players()
+            .iter()
+            .filter_map(|p| {
+                self.checkers_rating_of(p).map(|rating| EntryRating {
+                    player: p.id,
+                    rating,
+                })
+            })
+            .collect();
         TournamentDetails {
+            checkers_ratings,
             tournament,
             round_count: self.round_count(),
             next_round: self.next_round_number(),
@@ -117,6 +145,7 @@ impl Tournament {
                     original: game.result.filter(|&entered| Some(entered) != result),
                     set_by_withdrawal: self.set_by_withdrawal(number, game),
                     not_played: self.annulled_unplayed(number, game),
+                    kind: self.game_kind(game),
                 }
             })
             .collect();

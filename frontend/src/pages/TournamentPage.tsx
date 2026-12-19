@@ -20,7 +20,7 @@ import { SeedingSection } from "@/features/tournaments/components/SeedingSection
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
 import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
 import { WithdrawDialog } from "@/features/tournaments/components/WithdrawDialog";
-import { formatDateRange } from "@/features/tournaments/lib";
+import { checkersRatingsOf, formatDateRange } from "@/features/tournaments/lib";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useDeleteTournament,
@@ -145,7 +145,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
               })}
             />
           )}
-          {!draft && isFideRated(settings.timeControl) && (
+          {!draft && isFideRated(settings) && (
             <ExportTrfButton id={tournament.id} name={settings.name} />
           )}
           {nameDiffs.length > 0 && (
@@ -218,6 +218,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
             onWithdraw={tournament.status === "started" ? setWithdrawing : undefined}
             onEdit={(p) => setEditingPlayer(p.playerId)}
             canEdit={(p) => players.data?.some((pl) => pl.id === p.playerId) ?? false}
+            checkersRatings={checkersRatingsOf(tournament)}
           />
         )}
       </section>

@@ -22,6 +22,7 @@ const game = (round: number, points: number, forfeit = false): CrossGame => ({
   color: "white",
   points,
   forfeit,
+  checkers: false,
 });
 
 describe("standings formatting", () => {
@@ -62,6 +63,10 @@ describe("crosstable cells", () => {
     expect(crossSymbol(game(1, 0))).toBe("0");
     expect(crossSymbol(game(1, 2, true))).toBe("+");
     expect(crossSymbol(game(1, 0, true))).toBe("-");
+    // Chess + checkers: a checkers game gets the mark.
+    expect(crossSymbol({ ...game(1, 1), checkers: true }, "š")).toBe("½š");
+    expect(crossSymbol({ ...game(1, 2, true), checkers: true }, "š")).toBe("+š");
+    expect(crossSymbol(game(1, 2), "š")).toBe("1");
   });
 
   it("places double round-robin games in their cycle's slot", () => {
@@ -117,6 +122,7 @@ describe("Swiss crosstable cells", () => {
     opponent: null,
     color: null,
     points: 0,
+    checkers: false,
     ...c,
   });
   const enT = i18next.getFixedT("en");

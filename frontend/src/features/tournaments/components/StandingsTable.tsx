@@ -34,6 +34,8 @@ type Props = {
   ratingChanges?: ReadonlyMap<TournamentPlayerId, number | null>;
   /** Local rating after the tournament and its change; the columns show only when given. */
   localRatings?: LocalStandings;
+  /** Chess + checkers: local checkers ratings, shown beside the chess rating. */
+  checkersRatings?: ReadonlyMap<TournamentPlayerId, number>;
   locale: string;
 };
 
@@ -46,6 +48,7 @@ export function StandingsTable({
   withdrawn,
   ratingChanges,
   localRatings,
+  checkersRatings,
   locale,
   medals,
 }: Props) {
@@ -58,7 +61,14 @@ export function StandingsTable({
             <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
             <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
             <TableHead>{t("standings.columns.name")}</TableHead>
-            <TableHead className="text-right">{t("standings.columns.rating")}</TableHead>
+            <TableHead className="text-right">
+              {checkersRatings ? t("tournaments.ratingChess") : t("standings.columns.rating")}
+            </TableHead>
+            {checkersRatings && (
+              <TableHead className="text-right" title={t("tournaments.ratingCheckersHint")}>
+                {t("tournaments.ratingCheckers")}
+              </TableHead>
+            )}
             <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
             {tiebreaks.map((tb) => (
               <TableHead key={tb} className="text-right">
@@ -113,6 +123,11 @@ export function StandingsTable({
                 <TableCell className="text-right tabular-nums">
                   {p && ratingFor(p, timeControl)}
                 </TableCell>
+                {checkersRatings && (
+                  <TableCell className="text-right tabular-nums">
+                    {checkersRatings.get(standing.player)}
+                  </TableCell>
+                )}
                 <TableCell className="text-right font-semibold tabular-nums">
                   {formatPoints(standing.points)}
                 </TableCell>

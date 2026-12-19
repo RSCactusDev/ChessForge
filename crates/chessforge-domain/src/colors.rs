@@ -33,6 +33,8 @@ pub struct ColorCell {
     pub forfeit: bool,
     /// Part of a run of three or more games with the same color.
     pub in_long_run: bool,
+    /// A checkers game in a chess + checkers tournament (marked "š").
+    pub checkers: bool,
 }
 
 /// A player's colors in every paired round.
@@ -86,6 +88,7 @@ impl Tournament {
                     color,
                     forfeit,
                     in_long_run: false,
+                    checkers: false,
                 };
                 if round.bye() == Some(player) {
                     return cell(RoundColor::Bye, false);
@@ -121,7 +124,10 @@ impl Tournament {
                 } else {
                     RoundColor::Black
                 };
-                cell(color, forfeit)
+                ColorCell {
+                    checkers: self.is_marked_checkers(game),
+                    ..cell(color, forfeit)
+                }
             })
             .collect();
 

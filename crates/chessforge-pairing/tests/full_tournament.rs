@@ -18,6 +18,7 @@ fn tournament(
     seed: u32,
 ) -> Tournament {
     let settings = TournamentSettings::new(SettingsInput {
+        mixed_games: false,
         name: "Testas".into(),
         place: None,
         start_date: "2026-12-05".parse().unwrap(),

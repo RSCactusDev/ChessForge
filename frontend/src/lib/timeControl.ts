@@ -24,7 +24,10 @@ export function localStartRating(ratings: Ratings, timeControl: TimeControl): nu
   }
 }
 
-/** Whether FIDE rates this time control (checkers isn't: no FIDE rating changes or TRF). */
-export function isFideRated(timeControl: TimeControl): boolean {
-  return timeControl !== "checkers";
+/**
+ * Whether FIDE rates the tournament: checkers and chess + checkers aren't, so they
+ * have no FIDE rating changes or TRF export.
+ */
+export function isFideRated(settings: { timeControl: TimeControl; mixedGames?: boolean }): boolean {
+  return settings.timeControl !== "checkers" && !settings.mixedGames;
 }

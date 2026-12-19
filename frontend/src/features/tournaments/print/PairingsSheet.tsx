@@ -80,7 +80,10 @@ function PairingsTable({ sheet, withResults, p }: Props) {
         <tbody>
           {sheet.boards.map((b) => (
             <tr key={b.board}>
-              <td className={`${td} ${num}`}>{b.board}</td>
+              <td className={`${td} ${num} whitespace-nowrap`}>
+                {b.board}
+                {b.checkers && ` ${t("standings.checkersMark")}`}
+              </td>
               <td className={`${td} ${num}`}>{b.white.startNumber}</td>
               <td className={td}>
                 <PlayerName player={b.white} />
@@ -104,6 +107,9 @@ function PairingsTable({ sheet, withResults, p }: Props) {
           ))}
         </tbody>
       </table>
+      {sheet.boards.some((b) => b.checkers) && (
+        <p className="mt-1 text-[8.5pt]">{t("print.checkersBoards")}</p>
+      )}
       {sheet.bye && (
         <p className="mt-3">
           <span className="font-semibold">{t("print.bye")}:</span> {sheet.bye.player.startNumber}.{" "}

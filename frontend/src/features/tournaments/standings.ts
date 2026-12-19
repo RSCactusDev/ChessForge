@@ -23,10 +23,21 @@ export function formatTiebreak(value: TiebreakValue | null): string {
   }
 }
 
-/** A crosstable game: 1, ½, 0, or + / - when decided by forfeit. */
-export function crossSymbol(game: CrossGame): string {
-  if (game.forfeit) return game.points > 0 ? "+" : "-";
-  return formatPoints(game.points);
+/**
+ * A crosstable game: 1, ½, 0, or + / - when decided by forfeit. A checkers game in a
+ * chess + checkers tournament gets `mark` after it (e.g. `1š`).
+ */
+export function crossSymbol(
+  game: Pick<CrossGame, "forfeit" | "points" | "checkers">,
+  mark = "",
+): string {
+  const symbol = game.forfeit ? (game.points > 0 ? "+" : "-") : formatPoints(game.points);
+  return game.checkers ? `${symbol}${mark}` : symbol;
+}
+
+/** Whether any game in these cells is a marked checkers game (to show the key). */
+export function hasCheckersGames(cells: readonly { checkers: boolean }[]): boolean {
+  return cells.some((c) => c.checkers);
 }
 
 /**
@@ -41,7 +52,8 @@ export function roundCellText(t: TFunction, cell: RoundCell): string {
     case "forfeit": {
       const color = cell.color ? t(`standings.swiss.colorLetter.${cell.color}`) : "";
       const symbol = cell.kind === "forfeit" ? (cell.points > 0 ? "+" : "-") : result;
-      return `${cell.opponent ?? ""}${color}${symbol}`;
+      const mark = cell.checkers ? t("standings.checkersMark") : "";
+      return `${cell.opponent ?? ""}${color}${symbol}${mark}`;
     }
     case "pairingBye":
       return `${t("standings.swiss.bye")} ${result}`;

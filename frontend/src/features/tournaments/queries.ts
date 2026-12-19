@@ -5,6 +5,7 @@ import {
   commands,
   type EventGroup,
   type EventId,
+  type GameKind,
   type GameResult,
   type PlayerId,
   type SeedingRequest,
@@ -199,6 +200,14 @@ export const useSetResult = (id: TournamentId, round: number) =>
   useTournamentChange(({ board, result }: { board: number; result: GameResult | null }) =>
     commands.setResult(id, round, board, result),
   );
+
+export const useSetGameKind = (id: TournamentId, round: number) =>
+  useTournamentChange(({ board, kind }: { board: number; kind: GameKind }) =>
+    commands.setGameKind(id, round, board, kind),
+  );
+
+export const useSetRoundGameKind = (id: TournamentId, round: number) =>
+  useTournamentChange((kind: GameKind) => commands.setRoundGameKind(id, round, kind));
 
 export const useCloseRound = (id: TournamentId, round: number) =>
   useTournamentChange((_: undefined) => commands.closeRound(id, round));

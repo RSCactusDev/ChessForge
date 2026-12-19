@@ -1,4 +1,5 @@
 import type {
+  EntryRating,
   Date as IsoDate,
   PairingSystem,
   Tiebreak,
@@ -57,6 +58,18 @@ export { today } from "@/lib/today";
 /** A player's rating for the tournament's time control (`null` = unrated). */
 export function ratingFor(player: TournamentPlayer, timeControl: TimeControl): number | null {
   return ratingIn(player.ratings, timeControl);
+}
+
+/**
+ * Chess + checkers: each player's local checkers rating before the tournament, shown
+ * beside the chess rating; `undefined` for single-game tournaments.
+ */
+export function checkersRatingsOf(tournament: {
+  settings: { mixedGames: boolean };
+  checkersRatings: EntryRating[];
+}): ReadonlyMap<number, number> | undefined {
+  if (!tournament.settings.mixedGames) return undefined;
+  return new Map(tournament.checkersRatings.map((r) => [r.player, r.rating]));
 }
 
 /** Entered players by start number once assigned, otherwise by name. */
