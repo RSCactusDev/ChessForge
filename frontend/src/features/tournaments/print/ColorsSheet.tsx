@@ -10,6 +10,12 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
   const rounds = Array.from({ length: sheet.rounds }, (_, i) => i + 1);
   const cycleStart = (round: number) =>
     sheet.cycle > 0 && round === sheet.cycle + 1 ? "border-l-2 border-l-black" : "";
+  // Narrow, centred round columns with a line between them, like the crosstable;
+  // the name column takes the rest of the width.
+  const roundHead =
+    "w-7 border-black border-b border-l border-l-gray-400 px-0 py-1 text-center font-semibold";
+  const roundCell = "w-7 border-gray-400 border-b border-l px-0 py-0.5 text-center align-middle";
+  const countHead = "w-8 border-black border-b px-1.5 py-1 text-right font-semibold";
   return (
     <>
       <PrintHeader header={sheet.header} title={t("print.kinds.colors")} p={p} />
@@ -20,15 +26,17 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
           <table className="w-full">
             <thead>
               <tr>
-                <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
+                <th className={`${th} ${num} w-8`}>{t("print.columns.startNumber")}</th>
                 <th className={th}>{t("print.columns.name")}</th>
                 {rounds.map((r) => (
-                  <th key={r} className={`${th} text-center ${cycleStart(r)}`}>
+                  <th key={r} className={`${roundHead} ${cycleStart(r)}`}>
                     {r}
                   </th>
                 ))}
-                <th className={`${th} ${num}`}>{t("standings.colors.whites")}</th>
-                <th className={`${th} ${num}`}>{t("standings.colors.blacks")}</th>
+                <th className={`${countHead} border-l border-l-gray-400`}>
+                  {t("standings.colors.whites")}
+                </th>
+                <th className={countHead}>{t("standings.colors.blacks")}</th>
               </tr>
             </thead>
             <tbody>
@@ -42,8 +50,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                     <td
                       key={c.round}
                       className={[
-                        td,
-                        "text-center",
+                        roundCell,
                         cycleStart(c.round),
                         c.forfeit ? "opacity-40" : "",
                         c.inLongRun ? "bg-gray-300 font-bold" : "",
@@ -52,7 +59,7 @@ export function ColorsSheet({ sheet, p }: { sheet: Sheet; p: PrintT }) {
                       {colorSymbol(c.color)}
                     </td>
                   ))}
-                  <td className={`${td} ${num}`}>{l.whites}</td>
+                  <td className={`${td} ${num} border-l border-l-gray-400`}>{l.whites}</td>
                   <td className={`${td} ${num}`}>{l.blacks}</td>
                 </tr>
               ))}
