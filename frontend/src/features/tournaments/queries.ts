@@ -3,6 +3,8 @@ import {
   type Absence,
   type Color,
   commands,
+  type EventGroup,
+  type EventId,
   type GameResult,
   type PlayerId,
   type SeedingRequest,
@@ -140,6 +142,7 @@ export function useDeleteTournament() {
     onSuccess: (_, { id }) => {
       queryClient.removeQueries({ queryKey: tournamentKey(id) });
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: eventsKey });
     },
   });
 }
@@ -193,4 +196,48 @@ export function useExportTrf() {
   return useMutation({
     mutationFn: ({ id, path }: { id: TournamentId; path: string }) => commands.exportTrf(id, path),
   });
+}
+
+const eventsKey = ["events"] as const;
+
+/** Every tournament with groups. */
+export function useEvents() {
+  return useQuery({ queryKey: eventsKey, queryFn: () => commands.listEvents() });
+}
+
+/** The tournament with groups that `id` is a group of, or `null`. */
+export function useTournamentEvent(id: TournamentId) {
+  return useQuery({
+    queryKey: [...eventsKey, "of", id],
+    queryFn: () => commands.tournamentEvent(id),
+  });
+}
+
+/** Joining, renaming, adding and separating change names everywhere. */
+function useEventChange<A, R>(fn: (args: A) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => queryClient.invalidateQueries() });
+}
+
+export function useJoinTournaments() {
+  return useEventChange(({ name, groups }: { name: string; groups: EventGroup[] }) =>
+    commands.joinTournaments(name, groups),
+  );
+}
+
+export function useUpdateEvent() {
+  return useEventChange(
+    ({ id, name, groups }: { id: EventId; name: string; groups: EventGroup[] }) =>
+      commands.updateEvent(id, name, groups),
+  );
+}
+
+export function useAddEventGroup() {
+  return useEventChange(({ id, name, like }: { id: EventId; name: string; like: TournamentId }) =>
+    commands.addEventGroup(id, name, like),
+  );
+}
+
+export function useSeparateEvent() {
+  return useEventChange((id: EventId) => commands.separateEvent(id));
 }

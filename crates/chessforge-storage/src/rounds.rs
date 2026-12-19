@@ -394,6 +394,170 @@ mod tests {
         assert_eq!(&storage.tournament(mirror.id()).await.unwrap(), mirror);
     }
 
+    /// Plays and closes the first `rounds` rounds with a mix of results.
+    async fn play(storage: &Storage, t: &mut Tournament, ids: &[TournamentPlayerId], rounds: u16) {
+        use GameResult::*;
+        let results = [WhiteWin, Draw, BlackWin];
+        for r in 0..rounds {
+            let round = r + 1;
+            let p = pairings(ids, usize::from(r));
+            step(storage, t, |t, _| Ok(t.add_round(p.clone()).map(|_| ())?)).await;
+            step(storage, t, |t, _| Ok(t.publish_round(round)?)).await;
+            let boards = t.round(round).unwrap().games().len() as u16;
+            for board in 1..=boards {
+                let result = results[usize::from(board + r) % results.len()];
+                step(storage, t, |t, _| {
+                    Ok(t.set_result(round, board, Some(result))?)
+                })
+                .await;
+            }
+            step(storage, t, |t, _| Ok(t.close_round(round)?)).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn joining_tournaments_into_groups_changes_only_their_names() {
+        use chessforge_domain::{EventGroup, group_tournament_name};
+        let storage = Storage::in_memory().await.unwrap();
+        let (mut adults, ids) = started(&storage).await;
+        play(&storage, &mut adults, &ids, 5).await;
+        let (mut children, ids) = started(&storage).await;
+        play(&storage, &mut children, &ids, 2).await;
+        let before = [
+            storage.tournament(adults.id()).await.unwrap(),
+            storage.tournament(children.id()).await.unwrap(),
+        ];
+        assert_eq!(before[0].status(), TournamentStatus::Finished);
+
+        let cup = "Kalėdinis šaškių turnyras";
+        let groups = vec![
+            EventGroup {
+                tournament: adults.id(),
+                name: "Suaugusių grupė".into(),
+            },
+            EventGroup {
+                tournament: children.id(),
+                name: "Vaikų grupė".into(),
+            },
+        ];
+        let event = storage.join_into_event(cup, &groups).await.unwrap();
+        assert_eq!(event.name, cup);
+        assert_eq!(event.groups, groups);
+        assert_eq!(
+            storage.event_of(children.id()).await.unwrap(),
+            Some(event.clone())
+        );
+        assert_eq!(storage.events().await.unwrap(), vec![event.clone()]);
+
+        // Only the names changed: players, rounds, results, standings and crosstables stay.
+        for (old, group) in before.iter().zip(&groups) {
+            let now = storage.tournament(old.id()).await.unwrap();
+            assert_eq!(
+                now.settings().name(),
+                group_tournament_name(cup, &group.name)
+            );
+            assert_eq!(now.status(), old.status());
+            assert_eq!(now.players(), old.players());
+            assert_eq!(now.rounds(), old.rounds());
+            assert_eq!(now.standings().unwrap(), old.standings().unwrap());
+            assert_eq!(now.crosstable().unwrap(), old.crosstable().unwrap());
+            assert_eq!(
+                now.settings()
+                    .clone()
+                    .with_name(old.settings().name())
+                    .unwrap(),
+                *old.settings()
+            );
+        }
+
+        // A tournament can't be in two events.
+        assert!(matches!(
+            storage.join_into_event("Kitas", &groups).await,
+            Err(StorageError::TournamentInEvent)
+        ));
+
+        // Renaming and reordering.
+        let reordered = vec![
+            EventGroup {
+                tournament: children.id(),
+                name: "Vaikai".into(),
+            },
+            EventGroup {
+                tournament: adults.id(),
+                name: "Suaugusieji".into(),
+            },
+        ];
+        let event = storage
+            .update_event(event.id, "Kalėdų taurė", &reordered)
+            .await
+            .unwrap();
+        assert_eq!(event.groups, reordered);
+        assert_eq!(
+            storage
+                .tournament(adults.id())
+                .await
+                .unwrap()
+                .settings()
+                .name(),
+            "Kalėdų taurė – Suaugusieji"
+        );
+        assert!(matches!(
+            storage.update_event(event.id, "X", &reordered[..1]).await,
+            Err(StorageError::EventGroupsChanged)
+        ));
+
+        // A new group copies a group's settings and starts empty.
+        let added = storage
+            .add_event_group(event.id, "Jaunimas", adults.id())
+            .await
+            .unwrap();
+        let new = storage.tournament(added).await.unwrap();
+        assert_eq!(new.status(), TournamentStatus::Draft);
+        assert!(new.players().is_empty());
+        assert_eq!(new.settings().name(), "Kalėdų taurė – Jaunimas");
+        assert_eq!(
+            new.settings().time_control(),
+            adults.settings().time_control()
+        );
+        let event = storage.event_of(added).await.unwrap().unwrap();
+        assert_eq!(event.groups.len(), 3);
+        assert_eq!(event.groups[2].name, "Jaunimas");
+
+        // Deleting a group's tournament removes the group; the last one takes the event.
+        storage.delete_tournament(added).await.unwrap();
+        assert_eq!(
+            storage
+                .event_of(adults.id())
+                .await
+                .unwrap()
+                .unwrap()
+                .groups
+                .len(),
+            2
+        );
+
+        // Separating keeps the tournaments and their names.
+        storage.separate_event(event.id).await.unwrap();
+        assert_eq!(storage.events().await.unwrap(), vec![]);
+        assert_eq!(storage.event_of(adults.id()).await.unwrap(), None);
+        let adults_now = storage.tournament(adults.id()).await.unwrap();
+        assert_eq!(adults_now.settings().name(), "Kalėdų taurė – Suaugusieji");
+        assert_eq!(
+            adults_now.standings().unwrap(),
+            before[0].standings().unwrap()
+        );
+
+        // An event whose tournaments are all deleted goes too.
+        let event = storage.join_into_event(cup, &groups).await.unwrap();
+        storage.delete_tournament(adults.id()).await.unwrap();
+        storage.delete_tournament(children.id()).await.unwrap();
+        assert_eq!(storage.events().await.unwrap(), vec![]);
+        assert!(matches!(
+            storage.separate_event(event.id).await,
+            Err(StorageError::EventNotFound)
+        ));
+    }
+
     #[tokio::test]
     async fn a_whole_tournament_round_trips_through_storage() {
         use GameResult::*;

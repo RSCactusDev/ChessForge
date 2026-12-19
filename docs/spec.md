@@ -83,6 +83,27 @@ Scoring is always classic: win 1, draw ½, loss 0 (stored as half-points).
 3. **Rounds** — each round: published → results entered → closed.
 4. **Finished** — all rounds closed; final standings and rating changes.
 
+### 4a. Tournaments with groups (decided 2026-12-19)
+
+One tournament (an event, e.g. a Christmas cup) can have several **groups** (adults, children …).
+Each group stays its own tournament: its own players, settings, pairing, rounds, standings,
+crosstable, printouts and TRF file. There are no combined standings across groups.
+
+- **Join:** existing tournaments (any status) are joined from the Tournaments page. The app
+  suggests the shared name and the group names from the tournaments' names ("Cup (Adults)" →
+  "Cup" and "Adults"). Joining changes only names: each group's tournament is renamed
+  "tournament – group", so printouts, TRF files, marathons and local ratings show both. Players,
+  rounds and results don't change.
+- **Groups dialog:** rename the tournament and its groups, change their order, add an empty draft
+  group (copying the current group's dates, place, time control, system and tiebreaks), or
+  separate the groups again (they keep their names and everything in them).
+- A tournament is a group of at most one event. Group names are different (ignoring case), and
+  "tournament – group" fits a tournament name (200 characters). Deleting a group's tournament
+  removes the group; deleting the last one removes the event.
+- **Screens:** the list shows one row per event (dates from the earliest to the latest group,
+  players summed; finished when every group is, a draft when every group is, else in progress).
+  Its page has one tab per group; the tabs also appear on the standings, rating and round pages.
+
 ## 5. Pairing (round-robin)
 
 ### 5.1 Start numbers

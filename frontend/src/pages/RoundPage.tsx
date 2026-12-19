@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDialog";
+import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { PairRoundButton } from "@/features/tournaments/components/PairRoundButton";
 import { RoundBoards } from "@/features/tournaments/components/RoundBoards";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
@@ -44,6 +45,7 @@ export function RoundPage() {
       <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
       </BackLink>
+      <TournamentGroupTabs id={id} to={(other) => `/tournaments/${other}`} />
       {(tournament.isPending || round.isPending) && !error && (
         <p className="text-muted-foreground">{t("app.loading")}</p>
       )}

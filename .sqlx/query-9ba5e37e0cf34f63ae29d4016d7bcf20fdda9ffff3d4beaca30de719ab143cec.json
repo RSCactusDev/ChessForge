@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT tournament_id AS \"tournament!: i64\", name\n           FROM event_groups WHERE event_id = ? ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "name": "tournament!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_groups",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_groups",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9ba5e37e0cf34f63ae29d4016d7bcf20fdda9ffff3d4beaca30de719ab143cec"
+}

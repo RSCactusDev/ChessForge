@@ -83,7 +83,16 @@
     "marathonNameEmpty": "Įveskite maratono pavadinimą.",
     "marathonNameTooLong": "Pavadinimas per ilgas (daugiausia 200 simbolių).",
     "invalidPlacePoints": "Taškai už vietą – sveikieji skaičiai nuo 0 iki 1000, daugiausia 500 vietų.",
-    "placePointsMissing": "Įveskite taškus bent už 1 vietą."
+    "placePointsMissing": "Įveskite taškus bent už 1 vietą.",
+    "eventNameEmpty": "Įveskite turnyro pavadinimą.",
+    "groupNameEmpty": "Kiekviena grupė turi turėti pavadinimą.",
+    "duplicateGroupName": "Dvi grupės turi tą patį pavadinimą.",
+    "eventNameTooLong": "Turnyro ir grupės pavadinimai kartu per ilgi (daugiausia 200 simbolių).",
+    "tooFewGroups": "Pasirinkite bent du turnyrus.",
+    "tournamentListedTwice": "Turnyras pasirinktas du kartus.",
+    "alreadyInEvent": "Turnyras jau yra kito turnyro grupė.",
+    "eventNotFound": "Šio turnyro su grupėmis nebėra.",
+    "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -869,5 +878,38 @@
     "yes_few": "Taip, ištaisyti {{count}}",
     "yes_many": "Taip, ištaisyti {{count}}",
     "yes_other": "Taip, ištaisyti {{count}}"
+  },
+  "groups": {
+    "tabs": "Grupės",
+    "count_one": "{{count}} grupė",
+    "count_few": "{{count}} grupės",
+    "count_many": "{{count}} grupės",
+    "count_other": "{{count}} grupių",
+    "name": "Turnyro pavadinimas",
+    "groupNames": "Grupės",
+    "groupName": "{{number}} grupė",
+    "groupNameFor": "Grupės pavadinimas: {{name}}",
+    "join": {
+      "button": "Sujungti į vieną turnyrą",
+      "title": "Sujungti turnyrus į vieną",
+      "description": "Pasirinkti turnyrai tampa vieno turnyro grupėmis, kiekviena su savo skirtuku.",
+      "choose": "Jungiami turnyrai",
+      "unchanged": "Keičiami tik pavadinimai: kiekviena grupė išlaiko savo žaidėjus, ratus, rezultatus ir turnyrinę lentelę. Grupės turnyras pavadinamas „turnyras – grupė“.",
+      "confirm": "Sujungti"
+    },
+    "edit": {
+      "button": "Grupės",
+      "title": "Grupės",
+      "description": "Pervadinkite turnyrą ir jo grupes, pakeiskite jų tvarką, pridėkite grupę arba vėl atskirkite jas.",
+      "up": "Aukštyn",
+      "down": "Žemyn",
+      "add": "Nauja grupė",
+      "addPlaceholder": "pvz. Jaunimo grupė",
+      "addButton": "Pridėti grupę",
+      "addHint": "Pradedama tuščia, su šios grupės datomis, vieta, laiko kontrole ir sistema.",
+      "separate": "Atskirti grupes",
+      "separateConfirm": "Atskirti grupes į atskirus turnyrus? Kiekvienas išlaiko savo pavadinimą, žaidėjus, ratus ir rezultatus.",
+      "separateYes": "Taip, atskirti"
+    }
   }
 }

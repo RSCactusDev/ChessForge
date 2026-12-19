@@ -34,6 +34,16 @@ pub enum StorageError {
     #[error("marathon not found")]
     MarathonNotFound,
 
+    #[error("tournament with groups not found")]
+    EventNotFound,
+
+    #[error("a tournament is already in a tournament with groups")]
+    TournamentInEvent,
+
+    /// The groups were changed meanwhile (e.g. one was deleted in another window).
+    #[error("the groups have changed")]
+    EventGroupsChanged,
+
     /// A stored marathon doesn't pass the domain's checks.
     #[error("stored marathon {id} is invalid")]
     InvalidMarathon { id: i64 },

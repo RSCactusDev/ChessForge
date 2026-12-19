@@ -7,6 +7,7 @@ mod collation;
 mod colors;
 mod crosstable;
 mod date;
+mod event;
 mod fide_list;
 mod language;
 mod lifecycle;
@@ -32,6 +33,10 @@ pub use crosstable::{
     CrossGame, Crosstable, CrosstableRow, RoundAbsence, RoundCell, RoundCellKind,
 };
 pub use date::{Date, InvalidDate};
+pub use event::{
+    Event, EventError, EventGroup, EventId, check_event_name, check_groups, check_join,
+    group_tournament_name,
+};
 pub use fide_list::{
     FideListInfo, FideListPlayer, RatingUpdate, RatingUpdates, rating_updates, search_key,
 };

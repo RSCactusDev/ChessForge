@@ -331,6 +331,17 @@ impl TournamentSettings {
         self.rated_locally
     }
     /// The same settings, counted for the local ratings or not.
+    /// The same settings under another name (allowed in any status: the name
+    /// isn't a fixed setting).
+    pub fn with_name(mut self, name: &str) -> Result<Self, SettingsError> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(SettingsError::NameEmpty);
+        }
+        self.name = bounded(name)?;
+        Ok(self)
+    }
+
     pub fn with_rated_locally(mut self, rated_locally: bool) -> Self {
         self.rated_locally = rated_locally;
         self

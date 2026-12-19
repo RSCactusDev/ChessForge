@@ -8,6 +8,7 @@ import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
+import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { StandingsTable } from "@/features/tournaments/components/StandingsTable";
 import { SwissCrosstable } from "@/features/tournaments/components/SwissCrosstable";
@@ -34,6 +35,7 @@ export function StandingsPage() {
       <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
       </BackLink>
+      <TournamentGroupTabs id={id} to={(other) => `/tournaments/${other}/standings`} />
       {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {tournament.isError && (
         <p role="alert" className="text-destructive">

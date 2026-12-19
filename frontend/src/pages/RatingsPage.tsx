@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocalReportTable } from "@/features/local-ratings/components/LocalReportTable";
 import { useLocalRatingReports } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
+import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { RatingsTable } from "@/features/tournaments/components/RatingsTable";
 import { CountedRounds, RoundPicker } from "@/features/tournaments/components/RoundPicker";
 import { orderedPlayers } from "@/features/tournaments/lib";
@@ -26,6 +27,7 @@ export function RatingsPage() {
       <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
       </BackLink>
+      <TournamentGroupTabs id={id} to={(other) => `/tournaments/${other}/ratings`} />
       {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {tournament.isError && (
         <p role="alert" className="text-destructive">

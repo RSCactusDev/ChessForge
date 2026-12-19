@@ -3,6 +3,15 @@ import type { ErrorCode } from "@/lib/bindings";
 
 // A Record forces a compile error here when Rust adds a new ErrorCode.
 const KNOWN_CODES: Record<ErrorCode, true> = {
+  eventNameEmpty: true,
+  groupNameEmpty: true,
+  duplicateGroupName: true,
+  eventNameTooLong: true,
+  tooFewGroups: true,
+  tournamentListedTwice: true,
+  alreadyInEvent: true,
+  eventNotFound: true,
+  eventChanged: true,
   database: true,
   invalidStoredData: true,
   surnameEmpty: true,

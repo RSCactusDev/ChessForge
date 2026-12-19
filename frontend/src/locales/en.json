@@ -83,7 +83,16 @@
     "marathonNameEmpty": "Enter a marathon name.",
     "marathonNameTooLong": "The name is too long (200 characters at most).",
     "invalidPlacePoints": "Place points are whole numbers from 0 to 1000, at most 500 places.",
-    "placePointsMissing": "Enter points for at least 1st place."
+    "placePointsMissing": "Enter points for at least 1st place.",
+    "eventNameEmpty": "Enter the tournament name.",
+    "groupNameEmpty": "Every group needs a name.",
+    "duplicateGroupName": "Two groups have the same name.",
+    "eventNameTooLong": "The tournament and group names together are too long (200 characters at most).",
+    "tooFewGroups": "Choose at least two tournaments to join.",
+    "tournamentListedTwice": "A tournament is chosen twice.",
+    "alreadyInEvent": "A tournament is already a group of another tournament.",
+    "eventNotFound": "This tournament with groups no longer exists.",
+    "eventChanged": "The groups were changed meanwhile. Close and open the dialog again."
   },
   "common": {
     "save": "Save",
@@ -833,5 +842,36 @@
     "no": "No",
     "yes_one": "Yes, correct {{count}}",
     "yes_other": "Yes, correct {{count}}"
+  },
+  "groups": {
+    "tabs": "Groups",
+    "count_one": "{{count}} group",
+    "count_other": "{{count}} groups",
+    "name": "Tournament name",
+    "groupNames": "Groups",
+    "groupName": "Group {{number}}",
+    "groupNameFor": "Group name for {{name}}",
+    "join": {
+      "button": "Join into one tournament",
+      "title": "Join tournaments into one",
+      "description": "The chosen tournaments become groups of one tournament, each with its own tab.",
+      "choose": "Tournaments to join",
+      "unchanged": "Only the names change: each group keeps its players, rounds, results and standings. Each group's tournament is named \"tournament – group\".",
+      "confirm": "Join"
+    },
+    "edit": {
+      "button": "Groups",
+      "title": "Groups",
+      "description": "Rename the tournament and its groups, change their order, add a group, or separate them again.",
+      "up": "Move up",
+      "down": "Move down",
+      "add": "New group",
+      "addPlaceholder": "e.g. Jaunimo grupė",
+      "addButton": "Add group",
+      "addHint": "Starts empty, with this group's dates, place, time control and system.",
+      "separate": "Separate groups",
+      "separateConfirm": "Separate the groups into ordinary tournaments? Each keeps its name, players, rounds and results.",
+      "separateYes": "Yes, separate"
+    }
   }
 }

@@ -1,5 +1,6 @@
 //! Tauri commands: validate input → call crates → return result. No business logic here.
 
+pub mod events;
 pub mod fide_list;
 pub mod local_ratings;
 pub mod marathons;
@@ -26,6 +27,12 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         settings::set_language,
         settings::get_theme,
         settings::set_theme,
+        events::list_events,
+        events::tournament_event,
+        events::join_tournaments,
+        events::update_event,
+        events::add_event_group,
+        events::separate_event,
         players::list_players,
         players::create_player,
         players::update_player,

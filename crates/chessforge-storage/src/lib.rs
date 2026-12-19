@@ -4,6 +4,7 @@
 
 mod codes;
 mod error;
+mod events;
 mod fide_list;
 mod marathons;
 mod players;

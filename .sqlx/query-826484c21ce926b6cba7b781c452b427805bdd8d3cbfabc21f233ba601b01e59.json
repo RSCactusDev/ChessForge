@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO event_groups (tournament_id, event_id, name, position)\n            VALUES (?1, ?2, ?3, ?4)\n            ON CONFLICT (tournament_id) DO UPDATE\n                SET name = excluded.name, position = excluded.position\n                WHERE event_groups.event_id = excluded.event_id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "826484c21ce926b6cba7b781c452b427805bdd8d3cbfabc21f233ba601b01e59"
+}

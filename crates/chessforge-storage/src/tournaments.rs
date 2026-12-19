@@ -131,7 +131,10 @@ impl EntryRow {
 }
 
 /// Reads a whole tournament.
-async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournament, StorageError> {
+pub(crate) async fn load(
+    conn: &mut SqliteConnection,
+    id: TournamentId,
+) -> Result<Tournament, StorageError> {
     let row = sqlx::query_as!(
         TournamentRow,
         r#"
@@ -230,7 +233,7 @@ async fn load(conn: &mut SqliteConnection, id: TournamentId) -> Result<Tournamen
 }
 
 /// Writes a whole tournament over its stored version.
-async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), StorageError> {
+pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), StorageError> {
     let id = t.id().0;
     let s = t.settings();
     let start_date = s.start_date().to_string();
@@ -388,6 +391,32 @@ async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<(), Storage
         })?;
     }
     rounds::save(conn, t).await
+}
+
+/// Inserts a new draft tournament with no players (inside the caller's transaction).
+pub(crate) async fn insert(
+    conn: &mut SqliteConnection,
+    settings: &TournamentSettings,
+) -> Result<Tournament, StorageError> {
+    let draft = "draft";
+    let placeholder = "";
+    let id = sqlx::query_scalar!(
+        r#"
+        INSERT INTO tournaments (name, start_date, end_date, time_control, pairing_system,
+                                 double_round_robin_order, bye_points, status,
+                                 created_at, updated_at)
+        VALUES (?1, ?1, ?1, 'standard', 'singleRoundRobin', 'fideRecommended', 'zero', ?2,
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        RETURNING id
+        "#,
+        placeholder,
+        draft
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    let tournament = Tournament::new(TournamentId(id), settings.clone());
+    save(conn, &tournament).await?;
+    Ok(tournament)
 }
 
 /// Before the start a tournament follows the player list: copies `player` into
@@ -548,24 +577,7 @@ impl Storage {
         settings: &TournamentSettings,
     ) -> Result<Tournament, StorageError> {
         let mut tx = self.pool.begin().await?;
-        let draft = "draft";
-        let placeholder = "";
-        let id = sqlx::query_scalar!(
-            r#"
-            INSERT INTO tournaments (name, start_date, end_date, time_control, pairing_system,
-                                     double_round_robin_order, bye_points, status,
-                                     created_at, updated_at)
-            VALUES (?1, ?1, ?1, 'standard', 'singleRoundRobin', 'fideRecommended', 'zero', ?2,
-                    strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-            RETURNING id
-            "#,
-            placeholder,
-            draft
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        let tournament = Tournament::new(TournamentId(id), settings.clone());
-        save(&mut tx, &tournament).await?;
+        let tournament = insert(&mut tx, settings).await?;
         tx.commit().await?;
         Ok(tournament)
     }

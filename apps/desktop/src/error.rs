@@ -1,5 +1,5 @@
 use chessforge_domain::{
-    InvalidKFactor, MarathonError, PlayerError, SettingsError, TournamentError,
+    EventError, InvalidKFactor, MarathonError, PlayerError, SettingsError, TournamentError,
 };
 use chessforge_storage::StorageError;
 use serde::Serialize;
@@ -20,6 +20,8 @@ pub enum ErrorCode {
     Tournament(TournamentError),
     #[error(transparent)]
     Marathon(MarathonError),
+    #[error(transparent)]
+    Event(EventError),
 }
 
 /// Errors from the app itself and storage.
@@ -40,6 +42,10 @@ pub enum AppError {
     TournamentNotFound,
     #[error("marathon not found")]
     MarathonNotFound,
+    #[error("tournament with groups not found")]
+    EventNotFound,
+    #[error("the groups have changed")]
+    EventChanged,
     #[error("K-factor must be 1 to 40")]
     InvalidKFactor,
     #[error("only .pdf files can be saved")]
@@ -76,6 +82,9 @@ impl From<StorageError> for ErrorCode {
             StorageError::PlayerInUse => AppError::PlayerInUse,
             StorageError::TournamentNotFound => AppError::TournamentNotFound,
             StorageError::MarathonNotFound => AppError::MarathonNotFound,
+            StorageError::EventNotFound => AppError::EventNotFound,
+            StorageError::EventGroupsChanged => AppError::EventChanged,
+            StorageError::TournamentInEvent => return ErrorCode::Event(EventError::AlreadyInEvent),
             StorageError::Database(_) | StorageError::Migration(_) => {
                 // The details stay in the log; the frontend only gets the code.
                 eprintln!("storage error: {err}");
@@ -145,6 +154,12 @@ impl From<PlayerError> for ErrorCode {
 impl From<SettingsError> for ErrorCode {
     fn from(err: SettingsError) -> Self {
         ErrorCode::Settings(err)
+    }
+}
+
+impl From<EventError> for ErrorCode {
+    fn from(err: EventError) -> Self {
+        ErrorCode::Event(err)
     }
 }
 

@@ -15,6 +15,27 @@ export const commands = {
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	/** Saves the color theme. */
 	setTheme: (theme: Theme, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_theme", { theme }, options),
+	/** Every tournament with groups, with its groups in tab order. */
+	listEvents: (options?: InvokeOptions) => __TAURI_INVOKE<Event[]>("list_events", undefined, options),
+	/** The tournament with groups that `tournament` is a group of, if any. */
+	tournamentEvent: (tournament: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<Event | null>("tournament_event", { tournament }, options),
+	/**
+	 * Joins tournaments into one, as its groups (in this order). Their players,
+	 * rounds and results don't change; each is renamed "name – group".
+	 */
+	joinTournaments: (name: string, groups: EventGroup[], options?: InvokeOptions) => __TAURI_INVOKE<Event>("join_tournaments", { name, groups }, options),
+	/** Renames a tournament with groups and its groups, and sets their order. */
+	updateEvent: (id: EventId, name: string, groups: EventGroup[], options?: InvokeOptions) => __TAURI_INVOKE<Event>("update_event", { id, name, groups }, options),
+	/**
+	 * Adds an empty group with the settings of the group `like`. Returns its
+	 * tournament.
+	 */
+	addEventGroup: (id: EventId, name: string, like: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentId>("add_event_group", { id, name, like }, options),
+	/**
+	 * Separates the groups back into ordinary tournaments (they keep their names
+	 * and everything in them).
+	 */
+	separateEvent: (id: EventId, options?: InvokeOptions) => __TAURI_INVOKE<null>("separate_event", { id }, options),
 	/** All players in the shared player database. */
 	listPlayers: (options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize[]>("list_players", undefined, options),
 	/** Adds a player after checking the details. */
@@ -230,7 +251,7 @@ export type AbsenceLine_Serialize = {
 };
 
 /**  Errors from the app itself and storage. */
-export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
+export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
 
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;
@@ -551,7 +572,26 @@ export type EntryRef = {
  *  each code via its `errors.<code>` i18n key. Serialized as the bare code string
  *  (e.g. `"notDraft"`), whichever group it comes from.
  */
-export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError | MarathonError;
+export type ErrorCode = AppError | PlayerError | SettingsError | TournamentError | MarathonError | EventError;
+
+/**  An event and its groups, in tab order. */
+export type Event = {
+	id: EventId,
+	name: string,
+	groups: EventGroup[],
+};
+
+/**  Why an event or a group name was rejected. Sent to the frontend as a code. */
+export type EventError = "eventNameEmpty" | "groupNameEmpty" | "duplicateGroupName" | "eventNameTooLong" | "tooFewGroups" | "tournamentListedTwice" | "alreadyInEvent";
+
+/**  One group: its tournament and its name within the event. */
+export type EventGroup = {
+	tournament: TournamentId,
+	name: string,
+};
+
+/**  ID of an event. Assigned by storage. */
+export type EventId = number;
 
 /**  FIDE ID: a positive number of at most 9 digits. */
 export type FideId = number;

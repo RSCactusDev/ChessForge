@@ -1,4 +1,4 @@
-import { Play, Plus, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { Layers, Play, Plus, RefreshCw, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -10,7 +10,9 @@ import { useLanguage } from "@/features/settings/queries";
 import { AddPlayersDialog } from "@/features/tournaments/components/AddPlayersDialog";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { EntriesTable } from "@/features/tournaments/components/EntriesTable";
+import { EventGroupsDialog } from "@/features/tournaments/components/EventGroupsDialog";
 import { ExportTrfButton } from "@/features/tournaments/components/ExportTrfButton";
+import { GroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { RoundsStrip } from "@/features/tournaments/components/RoundsStrip";
 import { SeedingSection } from "@/features/tournaments/components/SeedingSection";
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
@@ -22,6 +24,7 @@ import {
   useRemovePlayer,
   useStartTournament,
   useTournament,
+  useTournamentEvent,
 } from "@/features/tournaments/queries";
 import type {
   TournamentDetails_Serialize as Tournament,
@@ -60,6 +63,8 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
   const start = useStartTournament(tournament.id);
   const del = useDeleteTournament();
   const [syncOpen, setSyncOpen] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const event = useTournamentEvent(tournament.id).data ?? null;
   // Drafts follow the player list from now on; older differences show here too.
   const names = useEntryNameDifferences(null, tournament.id);
   const nameDiffs = names.data ?? [];
@@ -90,12 +95,18 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <div className="flex items-center gap-3">
-            <h1 className="font-semibold text-2xl">{settings.name}</h1>
+            <h1 className="font-semibold text-2xl">{event ? event.name : settings.name}</h1>
             <StatusBadge status={tournament.status} />
           </div>
           <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
+          {event && (
+            <Button variant="outline" onClick={() => setGroupsOpen(true)}>
+              <Layers />
+              {t("groups.edit.button")}
+            </Button>
+          )}
           {!draft && <ExportTrfButton id={tournament.id} name={settings.name} />}
           {nameDiffs.length > 0 && (
             <Button variant="outline" onClick={() => setSyncOpen(true)}>
@@ -119,6 +130,9 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
           </Button>
         </div>
       </header>
+      {event && (
+        <GroupTabs event={event} current={tournament.id} to={(id) => `/tournaments/${id}`} />
+      )}
 
       {draft && roundsWarning && (
         <p
@@ -198,6 +212,14 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
         player={withdrawing}
         onClose={() => setWithdrawing(null)}
       />
+      {event && (
+        <EventGroupsDialog
+          open={groupsOpen}
+          onOpenChange={setGroupsOpen}
+          event={event}
+          current={tournament.id}
+        />
+      )}
       <SyncNamesDialog
         open={syncOpen}
         onOpenChange={setSyncOpen}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO tournaments (name, start_date, end_date, time_control, pairing_system,\n                                 double_round_robin_order, bye_points, status,\n                                 created_at, updated_at)\n        VALUES (?1, ?1, ?1, 'standard', 'singleRoundRobin', 'fideRecommended', 'zero', ?2,\n                strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))\n        RETURNING id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "879ae1eacd27c53ee5976f9bf4084a2a8abfcdf874ea8bca542128bff8c8c599"
+}
