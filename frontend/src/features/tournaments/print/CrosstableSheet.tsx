@@ -1,7 +1,7 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { CrossResult, CrosstableSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { formatTiebreak, roundCellText, unpairedNote } from "../standings";
+import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 import { AnnulledList, afterRoundTitle } from "./StandingsSheet";
@@ -92,6 +92,9 @@ export function CrosstableSheet({ sheet, labels, p }: Props) {
         </tbody>
       </table>
       <p className="mt-3 text-[8.5pt]">{t("print.legend")}</p>
+      {sheet.tiebreaks.length > 0 && (
+        <p className="mt-1 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
+      )}
       <AnnulledList players={sheet.annulled} p={p} />
     </>
   );
@@ -155,6 +158,9 @@ function SwissCrosstableSheet({ sheet, labels, p }: Props) {
         </tbody>
       </table>
       <p className="mt-3 text-[8.5pt]">{t("standings.swiss.legend")}</p>
+      {sheet.tiebreaks.length > 0 && (
+        <p className="mt-1 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
+      )}
       <AnnulledList players={sheet.annulled} p={p} />
     </>
   );

@@ -19,7 +19,7 @@ import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { ratingFor } from "../lib";
 import { formatChange } from "../ratings";
-import { formatTiebreak } from "../standings";
+import { formatTiebreak, tiebreakKey } from "../standings";
 
 type Props = {
   crosstable: Crosstable;
@@ -48,85 +48,90 @@ export function StandingsTable({
 }: Props) {
   const { t } = useTranslation();
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
-          <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
-          <TableHead>{t("standings.columns.title")}</TableHead>
-          <TableHead>{t("standings.columns.name")}</TableHead>
-          <TableHead className="text-right">{t("standings.columns.rating")}</TableHead>
-          <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
-          {tiebreaks.map((tb) => (
-            <TableHead key={tb} className="text-right">
-              <abbr title={t(`tournaments.tiebreak.${tb}`)} className="no-underline">
-                {t(`standings.tiebreakShort.${tb}`)}
-              </abbr>
-            </TableHead>
-          ))}
-          {ratingChanges && (
-            <TableHead className="text-right">{t("ratings.changeColumn")}</TableHead>
-          )}
-          {localRatings && (
-            <>
-              <TableHead className="text-right">
-                <abbr title={t("localRatings.standingsHint")} className="no-underline">
-                  {t("localRatings.ratingColumn")}
+    <div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
+            <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
+            <TableHead>{t("standings.columns.title")}</TableHead>
+            <TableHead>{t("standings.columns.name")}</TableHead>
+            <TableHead className="text-right">{t("standings.columns.rating")}</TableHead>
+            <TableHead className="text-right">{t("standings.columns.points")}</TableHead>
+            {tiebreaks.map((tb) => (
+              <TableHead key={tb} className="text-right">
+                <abbr title={t(`tournaments.tiebreak.${tb}`)} className="no-underline">
+                  {t(`standings.tiebreakShort.${tb}`)}
                 </abbr>
               </TableHead>
-              <TableHead className="text-right">{t("localRatings.changeColumn")}</TableHead>
-            </>
-          )}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {crosstable.rows.map(({ standing }) => {
-          const p = players.get(standing.player);
-          const change = ratingChanges?.get(standing.player);
-          const local = localRatings?.get(standing.player);
-          return (
-            <TableRow key={standing.player}>
-              <TableCell className="text-right tabular-nums">
-                {formatPlace(standing.place, standing.placeTo)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>
-              <TableCell>{p?.title}</TableCell>
-              <TableCell className="font-medium">
-                {p && displayName(p)}
-                {withdrawn.has(standing.player) && (
-                  <span className="ml-2 font-normal text-muted-foreground text-xs">
-                    ({t("standings.withdrawn")})
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {p && ratingFor(p, timeControl)}
-              </TableCell>
-              <TableCell className="text-right font-semibold tabular-nums">
-                {formatPoints(standing.points)}
-              </TableCell>
-              {standing.tiebreaks.map((score) => (
-                <TableCell key={score.tiebreak} className="text-right tabular-nums">
-                  {formatTiebreak(score.value)}
-                </TableCell>
-              ))}
-              {ratingChanges && (
+            ))}
+            {ratingChanges && (
+              <TableHead className="text-right">{t("ratings.changeColumn")}</TableHead>
+            )}
+            {localRatings && (
+              <>
+                <TableHead className="text-right">
+                  <abbr title={t("localRatings.standingsHint")} className="no-underline">
+                    {t("localRatings.ratingColumn")}
+                  </abbr>
+                </TableHead>
+                <TableHead className="text-right">{t("localRatings.changeColumn")}</TableHead>
+              </>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {crosstable.rows.map(({ standing }) => {
+            const p = players.get(standing.player);
+            const change = ratingChanges?.get(standing.player);
+            const local = localRatings?.get(standing.player);
+            return (
+              <TableRow key={standing.player}>
                 <TableCell className="text-right tabular-nums">
-                  {change == null ? "—" : formatChange(change, locale)}
+                  {formatPlace(standing.place, standing.placeTo)}
                 </TableCell>
-              )}
-              {localRatings && (
-                <>
-                  <TableCell className="text-right tabular-nums">{local?.after ?? "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {local ? formatChange(local.change, locale) : "—"}
+                <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>
+                <TableCell>{p?.title}</TableCell>
+                <TableCell className="font-medium">
+                  {p && displayName(p)}
+                  {withdrawn.has(standing.player) && (
+                    <span className="ml-2 font-normal text-muted-foreground text-xs">
+                      ({t("standings.withdrawn")})
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {p && ratingFor(p, timeControl)}
+                </TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">
+                  {formatPoints(standing.points)}
+                </TableCell>
+                {standing.tiebreaks.map((score) => (
+                  <TableCell key={score.tiebreak} className="text-right tabular-nums">
+                    {formatTiebreak(score.value)}
                   </TableCell>
-                </>
-              )}
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+                ))}
+                {ratingChanges && (
+                  <TableCell className="text-right tabular-nums">
+                    {change == null ? "—" : formatChange(change, locale)}
+                  </TableCell>
+                )}
+                {localRatings && (
+                  <>
+                    <TableCell className="text-right tabular-nums">{local?.after ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {local ? formatChange(local.change, locale) : "—"}
+                    </TableCell>
+                  </>
+                )}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {tiebreaks.length > 0 && (
+        <p className="mt-2 text-muted-foreground text-xs">{tiebreakKey(t, tiebreaks)}</p>
+      )}
+    </div>
   );
 }

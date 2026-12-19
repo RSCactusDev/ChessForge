@@ -13,7 +13,7 @@ import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../../ratings";
 import { NOTATION } from "../../results";
-import { formatTiebreak, roundCellText, unpairedNote } from "../../standings";
+import { formatTiebreak, roundCellText, tiebreakKey, unpairedNote } from "../../standings";
 import { chunk, SLIPS_PER_PAGE, sheetNeedsLandscape, showsResult } from "../lib";
 import { afterRoundTitle } from "../StandingsSheet";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
@@ -259,6 +259,9 @@ export function StandingsPdf({
             </View>
           );
         })}
+        {sheet.tiebreaks.length > 0 && (
+          <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>
+        )}
         <Annulled players={sheet.annulled} p={p} />
         {localRatings && <Text style={s.note}>{t("localRatings.standingsHint")}</Text>}
         <PdfPageNumbers />
@@ -365,6 +368,9 @@ export function CrosstablePdf({ sheet, labels, p }: CrosstablePdfProps) {
           </View>
         ))}
         <Text style={s.note}>{t("print.legend")}</Text>
+        {sheet.tiebreaks.length > 0 && (
+          <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>
+        )}
         <Annulled players={sheet.annulled} p={p} />
         <PdfPageNumbers />
       </Page>
@@ -434,6 +440,9 @@ function SwissCrosstablePdf({ sheet, labels, p }: CrosstablePdfProps) {
           </View>
         ))}
         <Text style={s.note}>{t("standings.swiss.legend")}</Text>
+        {sheet.tiebreaks.length > 0 && (
+          <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>
+        )}
         <Annulled players={sheet.annulled} p={p} />
         <PdfPageNumbers />
       </Page>

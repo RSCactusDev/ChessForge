@@ -12,6 +12,7 @@ import {
   crossSymbol,
   formatTiebreak,
   roundCellText,
+  tiebreakKey,
   unpairedNote,
 } from "./standings";
 
@@ -141,5 +142,18 @@ describe("Swiss crosstable cells", () => {
     expect(roundCellText(enT, cell({ kind: "halfPointBye", points: 1 }))).toBe("–½");
     expect(roundCellText(enT, cell({ kind: "zeroPointBye", points: 0 }))).toBe("–0");
     expect(roundCellText(enT, cell({ kind: "notPaired" }))).toBe("");
+  });
+});
+
+describe("tiebreak key", () => {
+  it("explains each tiebreak column in the language, in the tournament's order", () => {
+    const enT = i18next.getFixedT("en");
+    const ltT = i18next.getFixedT("lt");
+    const tbs = ["directEncounter", "sonnebornBerger", "wins", "koya"] as const;
+    expect(tiebreakKey(ltT, tbs)).toBe(
+      "DE – Tarpusavio susitikimas · SB – Sonneborno-Bergerio koeficientas · WIN – Pergalių skaičius · KS – Koya sistema",
+    );
+    expect(tiebreakKey(enT, ["buchholzCut1"])).toBe("BH-C1 – Buchholz Cut-1");
+    expect(tiebreakKey(enT, [])).toBe("");
   });
 });

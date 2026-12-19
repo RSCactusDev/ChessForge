@@ -5,6 +5,7 @@ import type {
   RoundAbsence,
   RoundCell,
   RoundColor,
+  Tiebreak,
   TiebreakValue,
 } from "@/lib/bindings";
 import { formatPoints, formatQuarterPoints } from "@/lib/score";
@@ -126,4 +127,11 @@ export function unpairedNote(
     .filter(([, rounds]) => rounds.length > 0)
     .map(([key, rounds]) => t(key, { rounds: rounds.join(", ") }))
     .join("; ");
+}
+
+/** What the tiebreak columns mean: "DE – Direct encounter · SB – Sonneborn-Berger". */
+export function tiebreakKey(t: TFunction, tiebreaks: readonly Tiebreak[]): string {
+  return tiebreaks
+    .map((tb) => `${t(`standings.tiebreakShort.${tb}`)} – ${t(`tournaments.tiebreak.${tb}`)}`)
+    .join(" · ");
 }

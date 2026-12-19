@@ -3,7 +3,7 @@ import type { StandingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { formatChange } from "../ratings";
-import { formatTiebreak } from "../standings";
+import { formatTiebreak, tiebreakKey } from "../standings";
 import { num, PlayerName, td, th } from "./cells";
 import { PrintHeader } from "./PrintHeader";
 
@@ -90,6 +90,9 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
           ))}
         </tbody>
       </table>
+      {sheet.tiebreaks.length > 0 && (
+        <p className="mt-3 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
+      )}
       <AnnulledList players={sheet.annulled} p={p} />
       {localRatings && <p className="mt-4 text-[9pt]">{t("localRatings.standingsHint")}</p>}
     </>

@@ -7,7 +7,7 @@ import type {
 } from "@/lib/bindings";
 import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
-import { formatTiebreak, roundCellText, roundCellTitle } from "../standings";
+import { formatTiebreak, roundCellText, roundCellTitle, tiebreakKey } from "../standings";
 
 type Props = {
   crosstable: Crosstable;
@@ -90,6 +90,9 @@ export function SwissCrosstable({ crosstable, players, labels }: Props) {
         </tbody>
       </table>
       <p className="mt-2 text-muted-foreground text-xs">{t("standings.swiss.legend")}</p>
+      {tiebreaks.length > 0 && (
+        <p className="mt-1 text-muted-foreground text-xs">{tiebreakKey(t, tiebreaks)}</p>
+      )}
     </div>
   );
 }
