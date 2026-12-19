@@ -13,6 +13,7 @@ import { PlayersPage } from "@/pages/PlayersPage";
 import { PrintPage } from "@/pages/PrintPage";
 import { RatingsPage } from "@/pages/RatingsPage";
 import { RoundPage } from "@/pages/RoundPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { StandingsPage } from "@/pages/StandingsPage";
 import { TournamentPage } from "@/pages/TournamentPage";
 import { TournamentsPage } from "@/pages/TournamentsPage";
@@ -39,6 +40,7 @@ const router = createHashRouter([
       { path: "marathons/:id", element: <MarathonPage /> },
       { path: "players", element: <PlayersPage /> },
       { path: "local-ratings", element: <LocalRatingsPage /> },
+      { path: "settings", element: <SettingsPage /> },
     ],
   },
   // Printouts: outside the app layout, so only the sheet is printed.

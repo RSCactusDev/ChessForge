@@ -5,7 +5,7 @@ import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localRatingShown, localStandings } from "@/features/local-ratings/lib";
 import { useLocalRatingReports } from "@/features/local-ratings/queries";
-import { useLanguage } from "@/features/settings/queries";
+import { useLanguage, useShowMedals } from "@/features/settings/queries";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
@@ -64,6 +64,10 @@ function Standings({ tournament }: { tournament: Tournament }) {
   const [showChange, setShowChange] = useState(false);
   const [showLocal, setShowLocal] = useState(false);
   const [crossOrder, setCrossOrder] = useState<CrosstableOrder>("place");
+  const { data: showMedals = false } = useShowMedals();
+  const isFinal =
+    tournament.status === "finished" &&
+    (afterRound === null || afterRound === tournament.roundCount);
   const localAvailable = localRatingShown({
     finished: tournament.status === "finished",
     ratedLocally: tournament.settings.ratedLocally,
@@ -223,6 +227,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               tiebreaks={tournament.settings.tiebreaks}
               timeControl={tournament.settings.timeControl}
               withdrawn={forfeitWithdrawn}
+              medals={showMedals && isFinal}
               ratingChanges={changes}
               localRatings={locals}
               locale={INTL_LOCALE[language]}

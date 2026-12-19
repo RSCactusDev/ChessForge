@@ -135,3 +135,8 @@ export function tiebreakKey(t: TFunction, tiebreaks: readonly Tiebreak[]): strin
     .map((tb) => `${t(`standings.tiebreakShort.${tb}`)} – ${t(`tournaments.tiebreak.${tb}`)}`)
     .join(" · ");
 }
+
+/** The medal for a final place (a shared place counts by its first place), or none past third. */
+export function medalFor(place: number): string | null {
+  return ["🥇", "🥈", "🥉"][place - 1] ?? null;
+}

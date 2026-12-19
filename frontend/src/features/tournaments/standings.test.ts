@@ -11,6 +11,7 @@ import {
   colorSymbol,
   crossSymbol,
   formatTiebreak,
+  medalFor,
   roundCellText,
   tiebreakKey,
   unpairedNote,
@@ -155,5 +156,11 @@ describe("tiebreak key", () => {
     );
     expect(tiebreakKey(enT, ["buchholzCut1"])).toBe("BH-C1 – Buchholz Cut-1");
     expect(tiebreakKey(enT, [])).toBe("");
+  });
+});
+
+describe("medalFor", () => {
+  it("gives gold, silver and bronze to the first three places only", () => {
+    expect([1, 2, 3, 4, 10].map(medalFor)).toEqual(["🥇", "🥈", "🥉", null, null]);
   });
 });

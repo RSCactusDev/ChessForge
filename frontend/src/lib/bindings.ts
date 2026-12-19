@@ -15,6 +15,10 @@ export const commands = {
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	/** Saves the color theme. */
 	setTheme: (theme: Theme, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_theme", { theme }, options),
+	/** Whether the final standings show medals for the first three places. */
+	getShowMedals: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_show_medals", undefined, options),
+	/** Turns the medals in the final standings on or off. */
+	setShowMedals: (show: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_show_medals", { show }, options),
 	/** Every tournament with groups, with its groups in tab order. */
 	listEvents: (options?: InvokeOptions) => __TAURI_INVOKE<Event[]>("list_events", undefined, options),
 	/** The tournament with groups that `tournament` is a group of, if any. */

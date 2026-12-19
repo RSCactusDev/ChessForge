@@ -28,6 +28,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         settings::set_language,
         settings::get_theme,
         settings::set_theme,
+        settings::get_show_medals,
+        settings::set_show_medals,
         events::list_events,
         events::tournament_event,
         events::join_tournaments,

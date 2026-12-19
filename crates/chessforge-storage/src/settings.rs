@@ -5,6 +5,7 @@ use crate::{Storage, StorageError};
 const LANGUAGE_KEY: &str = "language";
 const THEME_KEY: &str = "theme";
 const LOCAL_START_RATING_KEY: &str = "local_start_rating";
+const SHOW_MEDALS_KEY: &str = "show_medals";
 
 /// The local starting rating for players without a FIDE rating, until changed.
 pub const DEFAULT_LOCAL_START_RATING: u16 = 1200;
@@ -73,6 +74,23 @@ impl Storage {
             .await
     }
 
+    /// Whether the final standings show medals for the first three places; off until turned on.
+    pub async fn show_medals(&self) -> Result<bool, StorageError> {
+        match self.get_setting(SHOW_MEDALS_KEY).await?.as_deref() {
+            None | Some("false") => Ok(false),
+            Some("true") => Ok(true),
+            Some(value) => Err(StorageError::InvalidSetting {
+                key: SHOW_MEDALS_KEY,
+                value: value.to_owned(),
+            }),
+        }
+    }
+
+    pub async fn set_show_medals(&self, show: bool) -> Result<(), StorageError> {
+        self.set_setting(SHOW_MEDALS_KEY, if show { "true" } else { "false" })
+            .await
+    }
+
     async fn get_setting(&self, key: &str) -> Result<Option<String>, StorageError> {
         let value = sqlx::query_scalar!("SELECT value FROM settings WHERE key = ?", key)
             .fetch_optional(&self.pool)
@@ -116,6 +134,18 @@ mod tests {
             .await
             .unwrap();
         assert!(storage.local_start_rating().await.is_err());
+    }
+
+    #[tokio::test]
+    async fn show_medals_is_off_until_turned_on() {
+        let storage = Storage::in_memory().await.unwrap();
+        assert!(!storage.show_medals().await.unwrap());
+        storage.set_show_medals(true).await.unwrap();
+        assert!(storage.show_medals().await.unwrap());
+        storage.set_show_medals(false).await.unwrap();
+        assert!(!storage.show_medals().await.unwrap());
+        storage.set_setting(SHOW_MEDALS_KEY, "yes").await.unwrap();
+        assert!(storage.show_medals().await.is_err());
     }
 
     #[tokio::test]

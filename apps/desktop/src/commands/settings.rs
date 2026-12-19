@@ -27,3 +27,15 @@ pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
 pub async fn set_theme(state: State<'_, AppState>, theme: Theme) -> Result<(), ErrorCode> {
     Ok(state.storage.set_theme(theme).await?)
 }
+
+/// Whether the final standings show medals for the first three places.
+#[tauri::command]
+pub async fn get_show_medals(state: State<'_, AppState>) -> Result<bool, ErrorCode> {
+    Ok(state.storage.show_medals().await?)
+}
+
+/// Turns the medals in the final standings on or off.
+#[tauri::command]
+pub async fn set_show_medals(state: State<'_, AppState>, show: bool) -> Result<(), ErrorCode> {
+    Ok(state.storage.set_show_medals(show).await?)
+}

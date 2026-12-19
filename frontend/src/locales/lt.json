@@ -105,7 +105,8 @@
     "label": "Pagrindinis meniu",
     "tournaments": "Turnyrai",
     "players": "Žaidėjai",
-    "marathons": "Maratonai"
+    "marathons": "Maratonai",
+    "settings": "Nustatymai"
   },
   "players": {
     "title": "Žaidėjai",
@@ -1022,5 +1023,14 @@
       "safety": "Dabartiniai duomenys pirma išsaugomi kaip atsarginė kopija programos duomenų aplanke (backups).",
       "yes": "Taip, pakeisti"
     }
+  },
+  "settings": {
+    "title": "Nustatymai",
+    "appearance": "Išvaizda",
+    "showMedals": "Rodyti medalius galutinėje turnyrinėje lentelėje",
+    "showMedalsHint": "Pirmos trys vietos pažymimos 🥇 🥈 🥉, kai turnyras baigtas.",
+    "medal1": "Aukso medalis",
+    "medal2": "Sidabro medalis",
+    "medal3": "Bronzos medalis"
   }
 }

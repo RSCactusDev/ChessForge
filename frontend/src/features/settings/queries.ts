@@ -74,3 +74,25 @@ export function useSetTheme() {
     },
   });
 }
+
+const showMedalsKey = ["settings", "showMedals"] as const;
+
+/** Whether the final standings show medals for the first three places (off by default). */
+export function useShowMedals() {
+  return useQuery({
+    queryKey: showMedalsKey,
+    queryFn: () => commands.getShowMedals(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSetShowMedals() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (show: boolean) => {
+      await commands.setShowMedals(show);
+      return show;
+    },
+    onSuccess: (show) => queryClient.setQueryData(showMedalsKey, show),
+  });
+}

@@ -19,13 +19,15 @@ import { displayName } from "@/lib/names";
 import { formatPlace, formatPoints } from "@/lib/score";
 import { ratingFor } from "../lib";
 import { formatChange } from "../ratings";
-import { formatTiebreak, tiebreakKey } from "../standings";
+import { formatTiebreak, medalFor, tiebreakKey } from "../standings";
 
 type Props = {
   crosstable: Crosstable;
   players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
   tiebreaks: readonly Tiebreak[];
   timeControl: TimeControl;
+  /** Final standings with medals on: 🥇🥈🥉 next to the first three places. */
+  medals?: boolean;
   /** Players withdrawn with their remaining games forfeited (still ranked). */
   withdrawn: ReadonlySet<TournamentPlayerId>;
   /** Rating change per player (`null` = unrated); the column shows only when given. */
@@ -45,6 +47,7 @@ export function StandingsTable({
   ratingChanges,
   localRatings,
   locale,
+  medals,
 }: Props) {
   const { t } = useTranslation();
   return (
@@ -87,7 +90,16 @@ export function StandingsTable({
             const local = localRatings?.get(standing.player);
             return (
               <TableRow key={standing.player}>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="whitespace-nowrap text-right tabular-nums">
+                  {medals && medalFor(standing.place) && (
+                    <span
+                      className="mr-1"
+                      role="img"
+                      aria-label={t(`settings.medal${standing.place}`)}
+                    >
+                      {medalFor(standing.place)}
+                    </span>
+                  )}
                   {formatPlace(standing.place, standing.placeTo)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>

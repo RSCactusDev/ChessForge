@@ -105,7 +105,8 @@
     "label": "Main",
     "tournaments": "Tournaments",
     "players": "Players",
-    "marathons": "Marathons"
+    "marathons": "Marathons",
+    "settings": "Settings"
   },
   "players": {
     "title": "Players",
@@ -970,5 +971,14 @@
       "safety": "The current data is first saved as a safety copy in the app's data folder (backups).",
       "yes": "Yes, replace"
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "showMedals": "Show medals in the final standings",
+    "showMedalsHint": "The first three places get 🥇 🥈 🥉 once the tournament is finished.",
+    "medal1": "Gold medal",
+    "medal2": "Silver medal",
+    "medal3": "Bronze medal"
   }
 }

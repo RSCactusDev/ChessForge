@@ -19,6 +19,7 @@ export function MainLayout() {
                 ["/tournaments", "nav.tournaments"],
                 ["/marathons", "nav.marathons"],
                 ["/players", "nav.players"],
+                ["/settings", "nav.settings"],
               ] as const
             ).map(([to, key]) => (
               <NavLink
