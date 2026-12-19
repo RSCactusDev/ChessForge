@@ -10,12 +10,13 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum MenuLayout {
-    /// Tabs in the header across the top — the default.
-    #[default]
+    /// Tabs in the header across the top.
     Horizontal,
     /// A sidebar down the left, with the menu's names.
     Vertical,
-    /// A narrow sidebar down the left: the app icon and the menu as icons only.
+    /// A narrow sidebar down the left: the app icon and the menu as icons only —
+    /// the default.
+    #[default]
     VerticalIcons,
 }
 
@@ -67,7 +68,7 @@ mod tests {
         for layout in MenuLayout::ALL {
             assert_eq!(layout.code().parse::<MenuLayout>(), Ok(layout));
         }
-        assert_eq!(MenuLayout::default(), MenuLayout::Horizontal);
+        assert_eq!(MenuLayout::default(), MenuLayout::VerticalIcons);
         assert!("diagonal".parse::<MenuLayout>().is_err());
     }
 }

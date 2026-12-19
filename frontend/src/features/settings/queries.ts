@@ -55,7 +55,7 @@ export function useSetLanguage() {
   });
 }
 
-/** The color theme: the saved one, dark until one is chosen. */
+/** The color theme: the saved one, light until one is chosen. */
 export function useTheme() {
   return useQuery({
     queryKey: themeKey,

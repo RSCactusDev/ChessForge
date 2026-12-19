@@ -19,7 +19,7 @@ function fakeRoot(initial: string[] = []) {
 
 describe("theme", () => {
   it("starts dark, as the app always looked", () => {
-    expect(DEFAULT_THEME).toBe("dark");
+    expect(DEFAULT_THEME).toBe("light");
   });
 
   it("toggles between dark and light", () => {

@@ -18,7 +18,7 @@ const NAV: readonly (readonly [string, string, LucideIcon])[] = [
 
 /** The app frame: the main menu across the top, or down the left (a setting). */
 export function MainLayout() {
-  const { data: layout = "horizontal" } = useMenuLayout();
+  const { data: layout = "verticalIcons" } = useMenuLayout();
   if (layout === "vertical") return <VerticalLayout />;
   if (layout === "verticalIcons") return <IconsLayout />;
   return <HorizontalLayout />;

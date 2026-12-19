@@ -11,7 +11,7 @@ export const commands = {
 	getLanguage: (options?: InvokeOptions) => __TAURI_INVOKE<Language | null>("get_language", undefined, options),
 	/** Saves the UI language. */
 	setLanguage: (language: Language, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_language", { language }, options),
-	/** The saved color theme; dark until one is chosen. */
+	/** The saved color theme; light until one is chosen. */
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	/** Saves the color theme. */
 	setTheme: (theme: Theme, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_theme", { theme }, options),
@@ -23,7 +23,7 @@ export const commands = {
 	getHighlightColor: (options?: InvokeOptions) => __TAURI_INVOKE<HighlightColor>("get_highlight_color", undefined, options),
 	/** Saves the color of what is selected. */
 	setHighlightColor: (color: HighlightColor, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_highlight_color", { color }, options),
-	/** Where the main menu sits; across the top until changed. */
+	/** Where the main menu sits; the icon sidebar until changed. */
 	getMenuLayout: (options?: InvokeOptions) => __TAURI_INVOKE<MenuLayout>("get_menu_layout", undefined, options),
 	/** Saves where the main menu sits. */
 	setMenuLayout: (layout: MenuLayout, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_menu_layout", { layout }, options),
@@ -1169,11 +1169,14 @@ export type MarathonStandings = {
 
 /**  The main menu: tabs across the top, or a sidebar down the left. */
 export type MenuLayout = 
-/**  Tabs in the header across the top — the default. */
+/**  Tabs in the header across the top. */
 "horizontal" | 
 /**  A sidebar down the left, with the menu's names. */
 "vertical" | 
-/**  A narrow sidebar down the left: the app icon and the menu as icons only. */
+/**
+ *  A narrow sidebar down the left: the app icon and the menu as icons only —
+ *  the default.
+ */
 "verticalIcons";
 
 /**  A player without a FIDE ID and the list entries with the same name. */
@@ -2047,9 +2050,9 @@ export type SwissSettings = {
 };
 
 /**  The app's color theme. Printouts are always black on white. */
-export type Theme = 
-/**  Dark — the default. */
-"dark" | "light";
+export type Theme = "dark" | 
+/**  Light — the default. */
+"light";
 
 /**
  *  A tiebreak (FIDE Tiebreak Regulations, Handbook C.07, version of 1 March 2026).

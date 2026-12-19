@@ -1,6 +1,6 @@
 import type { HighlightColor, Theme } from "@/lib/bindings";
 
-export const DEFAULT_THEME: Theme = "dark";
+export const DEFAULT_THEME: Theme = "light";
 
 /** The other theme, for the toggle button. */
 export function otherTheme(theme: Theme): Theme {

@@ -23,7 +23,7 @@ export function SettingsPage() {
   const current = template.data ?? "classical";
   const menu = useMenuLayout();
   const setMenu = useSetMenuLayout();
-  const menuLayout = menu.data ?? "horizontal";
+  const menuLayout = menu.data ?? "verticalIcons";
   const highlight = useHighlightColor();
   const setHighlight = useSetHighlightColor();
 

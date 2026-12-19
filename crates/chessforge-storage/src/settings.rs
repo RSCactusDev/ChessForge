@@ -84,7 +84,7 @@ impl Storage {
         self.set_setting(HIGHLIGHT_COLOR_KEY, color.code()).await
     }
 
-    /// Where the main menu sits; across the top until changed.
+    /// Where the main menu sits; the icon sidebar until changed.
     pub async fn menu_layout(&self) -> Result<MenuLayout, StorageError> {
         let Some(value) = self.get_setting(MENU_LAYOUT_KEY).await? else {
             return Ok(MenuLayout::default());
@@ -262,9 +262,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn menu_layout_defaults_to_horizontal_then_round_trips() {
+    async fn menu_layout_defaults_to_the_icon_sidebar_then_round_trips() {
         let storage = Storage::in_memory().await.unwrap();
-        assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Horizontal);
+        assert_eq!(
+            storage.menu_layout().await.unwrap(),
+            MenuLayout::VerticalIcons
+        );
         storage.set_menu_layout(MenuLayout::Vertical).await.unwrap();
         assert_eq!(storage.menu_layout().await.unwrap(), MenuLayout::Vertical);
     }

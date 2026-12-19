@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    /// Dark — the default.
-    #[default]
     Dark,
+    /// Light — the default.
+    #[default]
     Light,
 }
 
@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn default_is_dark() {
-        assert_eq!(Theme::default(), Theme::Dark);
+        assert_eq!(Theme::default(), Theme::Light);
     }
 
     #[test]

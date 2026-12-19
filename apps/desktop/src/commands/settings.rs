@@ -16,7 +16,7 @@ pub async fn set_language(state: State<'_, AppState>, language: Language) -> Res
     Ok(state.storage().set_language(language).await?)
 }
 
-/// The saved color theme; dark until one is chosen.
+/// The saved color theme; light until one is chosen.
 #[tauri::command]
 pub async fn get_theme(state: State<'_, AppState>) -> Result<Theme, ErrorCode> {
     Ok(state.storage().theme().await?.unwrap_or_default())
@@ -43,7 +43,7 @@ pub async fn set_highlight_color(
     Ok(state.storage().set_highlight_color(color).await?)
 }
 
-/// Where the main menu sits; across the top until changed.
+/// Where the main menu sits; the icon sidebar until changed.
 #[tauri::command]
 pub async fn get_menu_layout(state: State<'_, AppState>) -> Result<MenuLayout, ErrorCode> {
     Ok(state.storage().menu_layout().await?)
