@@ -45,4 +45,4 @@ export const TROPHY = {
 export const STAR = "M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z";
 
 /** The charming template's star colours, left and right of a title. */
-export const STAR_COLORS = ["#f472b6", "#38bdf8"] as const;
+export const STAR_COLORS = ["#4ade80", "#38bdf8"] as const;

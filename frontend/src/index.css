@@ -166,18 +166,18 @@
   font-family: "Nunito", ui-rounded, system-ui, sans-serif;
 }
 .print-sheet[data-template="charming"] header {
-  border: 2px solid #f9a8d4;
+  border: 2px solid #86efac;
   border-radius: 14px;
   background: #fff7e6;
   padding: 10px 14px;
 }
 .print-sheet[data-template="charming"] header h1 {
-  color: #be185d;
+  color: #15803d;
 }
 .print-sheet[data-template="charming"] thead th {
-  background: #fde7f1;
-  border-bottom: 2px solid #f9a8d4;
-  color: #831843;
+  background: #dcfce7;
+  border-bottom: 2px solid #86efac;
+  color: #14532d;
 }
 .print-sheet[data-template="charming"] tbody td {
   border-bottom-color: #f5dcc0;

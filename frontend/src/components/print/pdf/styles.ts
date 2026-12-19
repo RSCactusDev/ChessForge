@@ -39,27 +39,27 @@ const modern: Sheet = {
   row: { ...classical.row, borderBottomColor: "#cbd5e1" },
 };
 
-/** Charming: Nunito, a rounded pastel heading box, pink column header. */
+/** Charming: Nunito, a rounded pastel heading box, green column header. */
 const charming: Sheet = {
   ...classical,
   page: { ...classical.page, fontFamily: PDF_FONT_CHARMING },
   header: {
     borderWidth: 1.5,
-    borderColor: "#f9a8d4",
+    borderColor: "#86efac",
     borderRadius: 10,
     backgroundColor: "#fff7e6",
     paddingVertical: 8,
     paddingHorizontal: 11,
     marginBottom: 10,
   },
-  title: { ...classical.title, color: "#be185d" },
+  title: { ...classical.title, color: "#15803d" },
   headRow: {
     flexDirection: "row",
-    backgroundColor: "#fde7f1",
+    backgroundColor: "#dcfce7",
     borderBottomWidth: 1.5,
-    borderBottomColor: "#f9a8d4",
+    borderBottomColor: "#86efac",
   },
-  th: { ...classical.th, color: "#831843" },
+  th: { ...classical.th, color: "#14532d" },
   row: { ...classical.row, borderBottomColor: "#f5dcc0" },
 };
 
