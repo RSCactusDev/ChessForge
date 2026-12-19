@@ -28,13 +28,17 @@ const cell = (col: Col) => [
   col.align === "right" ? s.right : col.align === "center" ? s.center : {},
 ];
 
-export function PairingsPdf({
+/** A round's boards, bye and absences (the body of a pairings page). */
+function PairingsRows({
   sheet,
   withResults,
+  fixedHead,
   p,
 }: {
   sheet: PairingsSheet;
   withResults: boolean;
+  /** Repeat the column heads on each page (a single round's own printout). */
+  fixedHead: boolean;
   p: PrintT;
 }) {
   const { t } = p;
@@ -50,70 +54,116 @@ export function PairingsPdf({
     [t("print.columns.black"), { flex: 1 }],
     [t("print.columns.rating"), { width: 32, align: "right" }],
   ];
+  return (
+    <>
+      <View style={s.headRow} fixed={fixedHead}>
+        {cols.map(([label, col], i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+          <Text key={i} style={[s.th, ...cell(col)]}>
+            {label}
+          </Text>
+        ))}
+      </View>
+      {sheet.boards.map((b) => {
+        const result = b.notPlayed
+          ? t("print.notPlayed")
+          : b.result !== null && showsResult(b, withResults)
+            ? NOTATION[b.result]
+            : "";
+        const values = [
+          String(b.board),
+          n(b.white.startNumber),
+          playerName(b.white),
+          n(b.white.rating),
+          score(b.whitePoints),
+          result,
+          score(b.blackPoints),
+          n(b.black.startNumber),
+          playerName(b.black),
+          n(b.black.rating),
+        ];
+        return (
+          <View key={b.board} style={s.row} wrap={false}>
+            {cols.map(([, col], i) => (
+              <Text
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+                key={i}
+                style={[s.td, ...cell(col), i === 5 ? s.bold : {}]}
+              >
+                {values[i]}
+              </Text>
+            ))}
+          </View>
+        );
+      })}
+      {sheet.bye && (
+        <Text style={{ marginTop: 8 }}>
+          <Text style={s.bold}>{t("print.bye")}: </Text>
+          {`${n(sheet.bye.player.startNumber)}. ${playerName(sheet.bye.player)}`}
+          {sheet.bye.pointsBefore !== null ? ` (${formatPoints(sheet.bye.pointsBefore)})` : ""}
+          {` +${formatPoints(sheet.bye.byePoints)}`}
+        </Text>
+      )}
+      {sheet.absences.map((a) => (
+        <Text key={a.player.id}>
+          <Text style={s.bold}>{t(`print.${a.kind}`)}: </Text>
+          {`${n(a.player.startNumber)}. ${playerName(a.player)}`}
+          {a.pointsBefore !== null ? ` (${formatPoints(a.pointsBefore)})` : ""}
+          {a.kind === "halfPointBye" ? " +½" : ""}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+export function PairingsPdf({
+  sheet,
+  withResults,
+  p,
+}: {
+  sheet: PairingsSheet;
+  withResults: boolean;
+  p: PrintT;
+}) {
+  const { t } = p;
   const title = t("print.roundOf", { number: sheet.round, count: sheet.roundCount });
   return (
     <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
       <Page size="A4" style={s.page}>
         <PdfHeader header={sheet.header} title={title} p={p} />
-        <View style={s.headRow} fixed>
-          {cols.map(([label, col], i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-            <Text key={i} style={[s.th, ...cell(col)]}>
-              {label}
-            </Text>
-          ))}
-        </View>
-        {sheet.boards.map((b) => {
-          const result = b.notPlayed
-            ? t("print.notPlayed")
-            : b.result !== null && showsResult(b, withResults)
-              ? NOTATION[b.result]
-              : "";
-          const values = [
-            String(b.board),
-            n(b.white.startNumber),
-            playerName(b.white),
-            n(b.white.rating),
-            score(b.whitePoints),
-            result,
-            score(b.blackPoints),
-            n(b.black.startNumber),
-            playerName(b.black),
-            n(b.black.rating),
-          ];
-          return (
-            <View key={b.board} style={s.row} wrap={false}>
-              {cols.map(([, col], i) => (
-                <Text
-                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-                  key={i}
-                  style={[s.td, ...cell(col), i === 5 ? s.bold : {}]}
-                >
-                  {values[i]}
-                </Text>
-              ))}
-            </View>
-          );
-        })}
-        {sheet.bye && (
-          <Text style={{ marginTop: 8 }}>
-            <Text style={s.bold}>{t("print.bye")}: </Text>
-            {`${n(sheet.bye.player.startNumber)}. ${playerName(sheet.bye.player)}`}
-            {sheet.bye.pointsBefore !== null ? ` (${formatPoints(sheet.bye.pointsBefore)})` : ""}
-            {` +${formatPoints(sheet.bye.byePoints)}`}
-          </Text>
-        )}
-        {sheet.absences.map((a) => (
-          <Text key={a.player.id}>
-            <Text style={s.bold}>{t(`print.${a.kind}`)}: </Text>
-            {`${n(a.player.startNumber)}. ${playerName(a.player)}`}
-            {a.pointsBefore !== null ? ` (${formatPoints(a.pointsBefore)})` : ""}
-            {a.kind === "halfPointBye" ? " +½" : ""}
-          </Text>
-        ))}
+        <PairingsRows sheet={sheet} withResults={withResults} fixedHead p={p} />
         <PdfPageNumbers />
       </Page>
     </Document>
+  );
+}
+
+/** Board rows that fit on one A4 page under a round heading. */
+const ROUND_ROWS_PER_PAGE = 30;
+
+/** Every round's pairings with results, one after another (a report part). */
+export function AllPairingsPage({ sheets, p }: { sheets: readonly PairingsSheet[]; p: PrintT }) {
+  const { t } = p;
+  const first = sheets[0];
+  if (!first) return null;
+  return (
+    <Page size="A4" style={s.page}>
+      <PdfHeader header={first.header} title={t("print.kinds.allPairings")} p={p} />
+      {sheets.map((sheet) => (
+        // A round stays on one page unless it is longer than a page.
+        <View
+          key={sheet.round}
+          style={{ marginBottom: 12 }}
+          wrap={sheet.boards.length + sheet.absences.length > ROUND_ROWS_PER_PAGE}
+        >
+          <Text style={[s.bold, { fontSize: 11, marginBottom: 3 }]} minPresenceAhead={60}>
+            {t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
+          </Text>
+          <PairingsRows sheet={sheet} withResults fixedHead={false} p={p} />
+        </View>
+      ))}
+      <PdfPageNumbers />
+    </Page>
   );
 }
 

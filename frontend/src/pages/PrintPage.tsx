@@ -15,11 +15,12 @@ import {
   parsePrintOptions,
   sheetNeedsLandscape,
 } from "@/features/tournaments/print/lib";
-import { PairingsSheet } from "@/features/tournaments/print/PairingsSheet";
+import { AllPairingsSheet, PairingsSheet } from "@/features/tournaments/print/PairingsSheet";
 import { PlayerListSheet } from "@/features/tournaments/print/PlayerListSheet";
 import { SlipsSheet } from "@/features/tournaments/print/SlipsSheet";
 import { afterRoundTitle, StandingsSheet } from "@/features/tournaments/print/StandingsSheet";
 import {
+  usePrintAllPairings,
   usePrintColors,
   usePrintCrosstable,
   usePrintPairings,
@@ -243,6 +244,7 @@ function Colors({ id, options, p }: Props) {
 function Report({ id, options, p }: Props) {
   const has = (part: (typeof options.parts)[number]) => options.parts.includes(part);
   const players = usePrintPlayerList(id, has("playerList"));
+  const pairingsQ = usePrintAllPairings(id, options.round, has("allPairings"));
   const standingsQ = usePrintStandings(id, options.round, has("standings"));
   const crossQ = usePrintCrosstable(id, options.round, has("crosstable"));
   const colorsQ = usePrintColors(id, has("colors"));
@@ -251,6 +253,7 @@ function Report({ id, options, p }: Props) {
   const localRatings = withLocal && local.data ? localStandings(local.data) : undefined;
   const parts = [
     has("playerList") ? players : null,
+    has("allPairings") ? pairingsQ : null,
     has("standings") ? standingsQ : null,
     has("crosstable") ? crossQ : null,
     has("colors") ? colorsQ : null,
@@ -264,6 +267,7 @@ function Report({ id, options, p }: Props) {
   const { sheet: cross, labels } = ordered(crossQ.data, options.byStartNumber);
   const name =
     players.data?.header.name ??
+    pairingsQ.data?.[0]?.header.name ??
     standingsQ.data?.header.name ??
     crossQ.data?.header.name ??
     colorsQ.data?.header.name ??
@@ -278,6 +282,9 @@ function Report({ id, options, p }: Props) {
         return m.saveAsPdf(
           <m.ReportPdf name={name} p={p}>
             {has("playerList") && players.data && <m.PlayerListPage sheet={players.data} p={p} />}
+            {has("allPairings") && pairingsQ.data && pairingsQ.data.length > 0 && (
+              <m.AllPairingsPage sheets={pairingsQ.data} p={p} />
+            )}
             {has("standings") && standingsQ.data && (
               <m.StandingsPage
                 sheet={standingsQ.data}
@@ -298,6 +305,12 @@ function Report({ id, options, p }: Props) {
   const sections: { key: string; node: ReactNode }[] = [];
   if (has("playerList") && players.data) {
     sections.push({ key: "playerList", node: <PlayerListSheet sheet={players.data} p={p} /> });
+  }
+  if (has("allPairings") && pairingsQ.data && pairingsQ.data.length > 0) {
+    sections.push({
+      key: "allPairings",
+      node: <AllPairingsSheet sheets={pairingsQ.data} p={p} />,
+    });
   }
   if (has("standings") && standingsQ.data) {
     sections.push({

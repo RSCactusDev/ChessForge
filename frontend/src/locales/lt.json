@@ -687,7 +687,8 @@
       "crosstable": "Kryžminė lentelė",
       "playerList": "Žaidėjų sąrašas",
       "colors": "Spalvos",
-      "report": "Turnyro ataskaita (viskas viename faile)"
+      "report": "Turnyro ataskaita (viskas viename faile)",
+      "allPairings": "Visų ratų poros su rezultatais"
     },
     "withResults": "Su rezultatais",
     "withRatingChange": "Su reitingo pokyčiu",

@@ -20,6 +20,35 @@ export function PairingsSheet({ sheet, withResults, p }: Props) {
         title={t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
         p={p}
       />
+      <PairingsTable sheet={sheet} withResults={withResults} p={p} />
+    </>
+  );
+}
+
+/** Every round's pairings with results, one after another (a report part). */
+export function AllPairingsSheet({ sheets, p }: { sheets: readonly Sheet[]; p: PrintT }) {
+  const first = sheets[0];
+  if (!first) return null;
+  return (
+    <>
+      <PrintHeader header={first.header} title={p.t("print.kinds.allPairings")} p={p} />
+      {sheets.map((sheet) => (
+        <div key={sheet.round} className="mb-6 break-inside-avoid">
+          <h2 className="mb-1 font-semibold text-[11pt]">
+            {p.t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
+          </h2>
+          <PairingsTable sheet={sheet} withResults p={p} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** A round's boards, bye and absences. */
+function PairingsTable({ sheet, withResults, p }: Props) {
+  const { t } = p;
+  return (
+    <>
       <table className="w-full">
         <thead>
           <tr>

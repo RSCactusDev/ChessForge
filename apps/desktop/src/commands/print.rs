@@ -19,6 +19,17 @@ pub async fn print_pairings(
     Ok(chessforge_reports::pairings(&t, round)?)
 }
 
+/// Every published or closed round's pairings; `up_to`: only up to that round.
+#[tauri::command]
+pub async fn print_all_pairings(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    up_to: Option<u16>,
+) -> Result<Vec<PairingsSheet>, ErrorCode> {
+    let t = state.storage.tournament(id).await?;
+    Ok(chessforge_reports::all_pairings(&t, up_to)?)
+}
+
 #[tauri::command]
 pub async fn print_result_slips(
     state: State<'_, AppState>,

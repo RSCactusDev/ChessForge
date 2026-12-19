@@ -95,6 +95,14 @@ export function usePrintPlayerList(id: TournamentId, enabled = true) {
   });
 }
 
+export function usePrintAllPairings(id: TournamentId, upTo: number | null, enabled = true) {
+  return useQuery({
+    queryKey: [...roundsKey(id), "print", "allPairings", upTo],
+    queryFn: () => commands.printAllPairings(id, upTo),
+    enabled,
+  });
+}
+
 export function usePrintColors(id: TournamentId, enabled = true) {
   return useQuery({
     queryKey: [...roundsKey(id), "print", "colors"],

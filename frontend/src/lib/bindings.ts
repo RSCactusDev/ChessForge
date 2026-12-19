@@ -197,6 +197,8 @@ export const commands = {
 	printResultSlips: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<ResultSlips_Serialize>("print_result_slips", { id, round }, options),
 	printPlayerList: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<PlayerListSheet_Serialize>("print_player_list", { id }, options),
 	printColors: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<ColorsSheet_Serialize>("print_colors", { id }, options),
+	/** Every published or closed round's pairings; `up_to`: only up to that round. */
+	printAllPairings: (id: TournamentId, upTo: number | null, options?: InvokeOptions) => __TAURI_INVOKE<PairingsSheet_Serialize[]>("print_all_pairings", { id, upTo }, options),
 	/** `after_round`: `null` = after the last closed round. */
 	printStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound }, options),
 	/** `after_round`: `null` = after the last closed round. */

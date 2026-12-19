@@ -17,6 +17,7 @@ import { pdfFileName } from "@/lib/fileName";
 import i18n from "@/lib/i18n";
 import { INTL_LOCALE } from "@/lib/language";
 import {
+  AllPairingsPage,
   CrosstablePage,
   CrosstablePdf,
   PairingsPdf,
@@ -361,6 +362,25 @@ describe("PDF file names", () => {
       })),
       annulled: [],
     };
+    const results = ["whiteWin", "draw", "blackWin", "whiteForfeitWin"] as const;
+    const allPairings: PairingsSheet[] = Array.from({ length: 13 }, (_, r) => ({
+      header,
+      round: r + 1,
+      roundCount: 13,
+      status: r < 12 ? ("closed" as const) : ("published" as const),
+      boards: Array.from({ length: 7 }, (_, b) => ({
+        board: b + 1,
+        white: player(((b + r) % 14) + 1),
+        whitePoints: b,
+        black: player(((13 - b + r) % 14) + 1),
+        blackPoints: b,
+        result: r === 12 && b > 3 ? null : (results[(b + r) % 4] ?? null),
+        notPlayed: false,
+        decidedByWithdrawal: false,
+      })),
+      bye: null,
+      absences: [],
+    }));
     for (const p of [lt, en]) {
       const single = await renderToBuffer(<PlayerListPdf sheet={playerList} p={p} />);
       expectPdf(single);
@@ -370,14 +390,18 @@ describe("PDF file names", () => {
       const report = await renderToBuffer(
         <ReportPdf name={header.name} p={p}>
           <PlayerListPage sheet={playerList} p={p} />
+          <AllPairingsPage sheets={allPairings} p={p} />
           <StandingsPage sheet={standings} withRatingChange={false} p={p} />
           <CrosstablePage sheet={wide} p={p} />
           <ColorsPage sheet={colors} p={p} />
         </ReportPdf>,
       );
       expectPdf(report);
-      // One page each; only the wide crosstable is landscape.
-      expect(orientations(report)).toEqual([false, false, true, false]);
+      // The 13 rounds take several pages; only the wide crosstable is landscape.
+      const pageOrientations = orientations(report);
+      expect(pageOrientations.length).toBeGreaterThan(5);
+      expect(pageOrientations.filter(Boolean)).toHaveLength(1);
+      expect(pageOrientations.at(-2)).toBe(true);
       if (process.env.REPORT_PDF_OUT && p === lt) writeFileSync(process.env.REPORT_PDF_OUT, report);
     }
   });

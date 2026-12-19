@@ -645,3 +645,24 @@ fn club_event_colors() {
         &chessforge_reports::colors(&club_event()).unwrap()
     ));
 }
+
+#[test]
+fn all_pairings_cover_published_and_closed_rounds() {
+    let t = club_event();
+    let rounds = |up_to| -> Vec<u16> {
+        chessforge_reports::all_pairings(&t, up_to)
+            .unwrap()
+            .iter()
+            .map(|s| s.round)
+            .collect()
+    };
+    // Rounds 1-4 are closed and round 5 is published.
+    assert_eq!(rounds(None), [1, 2, 3, 4, 5]);
+    assert_eq!(rounds(Some(3)), [1, 2, 3]);
+    let sheets = chessforge_reports::all_pairings(&t, None).unwrap();
+    assert_eq!(
+        sheets[0],
+        chessforge_reports::pairings(&t, 1).unwrap(),
+        "each round is the same as its own printout"
+    );
+}

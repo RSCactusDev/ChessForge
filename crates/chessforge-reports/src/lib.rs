@@ -104,6 +104,21 @@ pub struct ResultSlip {
     pub black: PrintPlayer,
 }
 
+/// Pairings with results of every published or closed round, in order; with
+/// `up_to`, only rounds up to that one.
+pub fn all_pairings(
+    t: &Tournament,
+    up_to: Option<u16>,
+) -> Result<Vec<PairingsSheet>, TournamentError> {
+    t.rounds()
+        .iter()
+        .filter(|r| r.status() != RoundStatus::Pending)
+        .map(|r| r.number())
+        .filter(|&n| up_to.is_none_or(|last| n <= last))
+        .map(|n| pairings(t, n))
+        .collect()
+}
+
 /// Result slips for a round: one per game to be played.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

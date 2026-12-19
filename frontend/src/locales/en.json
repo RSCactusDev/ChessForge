@@ -653,7 +653,8 @@
       "crosstable": "Crosstable",
       "playerList": "Player list",
       "colors": "Colors",
-      "report": "Tournament report (all in one file)"
+      "report": "Tournament report (all in one file)",
+      "allPairings": "All rounds' pairings with results"
     },
     "withResults": "Include results",
     "withRatingChange": "Include rating change",

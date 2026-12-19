@@ -2,6 +2,7 @@
 
 export { saveAsPdf } from "@/components/print/pdf/save";
 export {
+  AllPairingsPage,
   CrosstablePage,
   CrosstablePdf,
   PairingsPdf,

@@ -63,8 +63,18 @@ describe("print routes", () => {
     expect(printPath(4, "report", options)).toBe(
       "/print/tournaments/4/report?lang=lt&rating=1&order=start&parts=standings%2Ccolors",
     );
-    expect(parseParts("colors,playerList,nonsense")).toEqual(["playerList", "colors"]);
-    expect(parseParts(null)).toEqual(["playerList", "standings", "crosstable", "colors"]);
+    expect(parseParts("colors,allPairings,playerList,nonsense")).toEqual([
+      "playerList",
+      "allPairings",
+      "colors",
+    ]);
+    expect(parseParts(null)).toEqual([
+      "playerList",
+      "allPairings",
+      "standings",
+      "crosstable",
+      "colors",
+    ]);
     expect(parseParts("")).toEqual([]);
   });
 

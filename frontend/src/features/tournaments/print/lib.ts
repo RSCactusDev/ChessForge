@@ -13,7 +13,13 @@ export const PRINT_KINDS = [
 export type PrintKind = (typeof PRINT_KINDS)[number];
 
 /** The parts of a tournament report, in print order. */
-export const REPORT_PARTS = ["playerList", "standings", "crosstable", "colors"] as const;
+export const REPORT_PARTS = [
+  "playerList",
+  "allPairings",
+  "standings",
+  "crosstable",
+  "colors",
+] as const;
 export type ReportPart = (typeof REPORT_PARTS)[number];
 
 export type PrintOptions = {
