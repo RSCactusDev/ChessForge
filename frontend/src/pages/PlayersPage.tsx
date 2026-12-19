@@ -34,6 +34,7 @@ export function PlayersPage() {
     if (!localRatings.data) return undefined;
     const byPlayer = localRatingByPlayer(localRatings.data, localControl);
     return {
+      id: `local-${localControl}`,
       header: t("players.columns.local", {
         timeControl: t(`tournaments.timeControl.${localControl}`),
       }),
