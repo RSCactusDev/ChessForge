@@ -105,7 +105,7 @@ player's history and performance rating.
   (rounded font, trophy and medals, for children's events), chosen in Settings or
   the Print window.
 - **TRF export:** the **Export TRF** button on a tournament's page saves a FIDE
-  TRF file, the format used for FIDE rating reports and chess-results uploads.
+  TRF file, the format used for FIDE rating reports.
 
 ### Everywhere
 - Lithuanian and English, switchable at any time.
