@@ -418,6 +418,30 @@ export type ByeLine_Serialize = {
  */
 export type ByePoints = "zero" | "half" | "one";
 
+/**
+ *  Where the king and rook go when castling, as files 0 (a) to 7 (h). They may already
+ *  stand on their final squares.
+ */
+export type Castling = {
+	kingFrom: number,
+	kingTo: number,
+	rookFrom: number,
+	rookTo: number,
+	/**
+	 *  Files whose squares must have no other piece: every square the king or the rook
+	 *  crosses or lands on.
+	 */
+	mustBeEmpty: number[],
+};
+
+/**  Both ways to castle from a starting position. */
+export type CastlingMoves = {
+	/**  O-O, with the rook on the king's h-file side: king to g, rook to f. */
+	short: Castling,
+	/**  O-O-O, with the rook on the king's a-file side: king to c, rook to d. */
+	long: Castling,
+};
+
 /**  Which players to show. Every given part must match; none given: everyone. */
 export type CategoryFilter = CategoryFilter_Serialize | CategoryFilter_Deserialize;
 
@@ -2349,6 +2373,7 @@ export type StartPositionBoard = {
 	number: StartPosition,
 	/**  The pieces from the a-file to the h-file, the same for White and Black. */
 	backRank: BackRankPiece[],
+	castling: CastlingMoves,
 };
 
 /**  Swiss settings. Ignored for round-robin. */

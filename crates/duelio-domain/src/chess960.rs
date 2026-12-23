@@ -35,6 +35,49 @@ pub struct StartPositionBoard {
     pub number: StartPosition,
     /// The pieces from the a-file to the h-file, the same for White and Black.
     pub back_rank: Vec<BackRankPiece>,
+    pub castling: CastlingMoves,
+}
+
+/// Both ways to castle from a starting position.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct CastlingMoves {
+    /// O-O, with the rook on the king's h-file side: king to g, rook to f.
+    pub short: Castling,
+    /// O-O-O, with the rook on the king's a-file side: king to c, rook to d.
+    pub long: Castling,
+}
+
+/// Where the king and rook go when castling, as files 0 (a) to 7 (h). They may already
+/// stand on their final squares.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct Castling {
+    pub king_from: u8,
+    pub king_to: u8,
+    pub rook_from: u8,
+    pub rook_to: u8,
+    /// Files whose squares must have no other piece: every square the king or the rook
+    /// crosses or lands on.
+    pub must_be_empty: Vec<u8>,
+}
+
+impl Castling {
+    fn new(king_from: u8, king_to: u8, rook_from: u8, rook_to: u8) -> Self {
+        let on_path = |file: u8, a: u8, b: u8| (a.min(b)..=a.max(b)).contains(&file);
+        Castling {
+            king_from,
+            king_to,
+            rook_from,
+            rook_to,
+            must_be_empty: (0..8)
+                .filter(|&f| f != king_from && f != rook_from)
+                .filter(|&f| on_path(f, king_from, king_to) || on_path(f, rook_from, rook_to))
+                .collect(),
+        }
+    }
 }
 
 /// How a Chess960 tournament chooses its starting positions.
@@ -105,6 +148,28 @@ impl StartPosition {
         StartPositionBoard {
             number: self,
             back_rank: self.back_rank().to_vec(),
+            castling: self.castling(),
+        }
+    }
+
+    pub fn castling(self) -> CastlingMoves {
+        const C: u8 = 2;
+        const D: u8 = 3;
+        const F: u8 = 5;
+        const G: u8 = 6;
+        // The king always starts between the rooks.
+        let (mut king, mut left_rook, mut right_rook) = (0, None, 0);
+        for (file, piece) in (0u8..).zip(self.back_rank()) {
+            match piece {
+                BackRankPiece::King => king = file,
+                BackRankPiece::Rook if left_rook.is_none() => left_rook = Some(file),
+                BackRankPiece::Rook => right_rook = file,
+                _ => {}
+            }
+        }
+        CastlingMoves {
+            short: Castling::new(king, G, right_rook, F),
+            long: Castling::new(king, C, left_rook.unwrap_or(0), D),
         }
     }
 }
@@ -149,6 +214,75 @@ mod tests {
         assert_eq!(letters(0), "BBQNNRKR");
         assert_eq!(letters(959), "RKRNNQBB");
         assert_eq!(StartPosition::new(960), Err(InvalidStartPosition));
+    }
+
+    /// "e1g1 h1f1, empty f g": the king's move, the rook's, and the files to clear.
+    fn castles(c: &Castling) -> String {
+        let file = |f: u8| char::from(b'a' + f);
+        let empty: String = c.must_be_empty.iter().map(|&f| file(f)).collect();
+        format!(
+            "K{}{} R{}{} [{empty}]",
+            file(c.king_from),
+            file(c.king_to),
+            file(c.rook_from),
+            file(c.rook_to)
+        )
+    }
+
+    #[test]
+    fn castling_from_known_positions() {
+        let both = |number| {
+            let moves = StartPosition::new(number).unwrap().castling();
+            (castles(&moves.short), castles(&moves.long))
+        };
+        // Ordinary chess.
+        assert_eq!(
+            both(518),
+            ("Keg Rhf [fg]".to_owned(), "Kec Rad [bcd]".to_owned())
+        );
+        // BBQNNRKR: the king already stands on g1; the rook on f1 crosses to d1.
+        assert_eq!(
+            both(0),
+            ("Kgg Rhf [f]".to_owned(), "Kgc Rfd [cde]".to_owned())
+        );
+        // RKRNNQBB: for O-O-O the other rook stands on c1, where the king goes.
+        assert_eq!(
+            both(959),
+            ("Kbg Rcf [defg]".to_owned(), "Kbc Rad [cd]".to_owned())
+        );
+    }
+
+    #[test]
+    fn castling_is_consistent_in_all_960() {
+        for number in 0..=StartPosition::MAX {
+            let position = StartPosition::new(number).unwrap();
+            let rank = position.back_rank();
+            let moves = position.castling();
+            for (c, king_to, rook_to) in [(&moves.short, 6, 5), (&moves.long, 2, 3)] {
+                assert_eq!((c.king_to, c.rook_to), (king_to, rook_to));
+                assert_eq!(rank[usize::from(c.king_from)], BackRankPiece::King);
+                assert_eq!(rank[usize::from(c.rook_from)], BackRankPiece::Rook);
+                // The final squares are the pieces' own or must be empty, and so is
+                // everything between the king and the rook.
+                let (low, high) = (
+                    c.king_from.min(c.rook_from).min(king_to).min(rook_to),
+                    c.king_from.max(c.rook_from).max(king_to).max(rook_to),
+                );
+                let own = [c.king_from, c.rook_from];
+                for file in [king_to, rook_to] {
+                    assert!(own.contains(&file) || c.must_be_empty.contains(&file));
+                }
+                let between = c.king_from.min(c.rook_from) + 1..c.king_from.max(c.rook_from);
+                assert!(between.into_iter().all(|f| c.must_be_empty.contains(&f)));
+                assert!(
+                    c.must_be_empty
+                        .iter()
+                        .all(|f| !own.contains(f) && (low..=high).contains(f))
+                );
+            }
+            assert!(moves.short.rook_from > moves.short.king_from);
+            assert!(moves.long.rook_from < moves.long.king_from);
+        }
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import type { BackRankPiece } from "./bindings";
+import type { BackRankPiece, Castling } from "./bindings";
 
 /**
  * The mini board's drawing, shared by the screen, the print views and the PDF. The
@@ -88,4 +88,34 @@ export function drawStartPosition(
   let n = random();
   while (n >= limit) n = random();
   return n % 960;
+}
+
+export type CastlingSide = "short" | "long";
+
+/** White's square on the first rank: 0 is "a1". */
+export const squareName = (file: number) => `${"abcdefgh"[file]}1`;
+
+/** Where a piece ends up after castling, and whether it has to leave first. */
+export type CastlingPiece = PlacedPiece & { toX: number; inTheWay: boolean };
+
+/** White's pieces for the castling animation; the king is last, so it's drawn on top. */
+export function castlingPieces(
+  backRank: readonly BackRankPiece[],
+  { kingFrom, kingTo, rookFrom, rookTo, mustBeEmpty }: Castling,
+): CastlingPiece[] {
+  const pieces = startingPieces(backRank)
+    .filter((p) => p.white)
+    .map((p) => {
+      const file = p.x / SQUARE;
+      const onBackRank = p.piece !== "pawn";
+      const to = !onBackRank
+        ? file
+        : file === kingFrom
+          ? kingTo
+          : file === rookFrom
+            ? rookTo
+            : file;
+      return { ...p, toX: to * SQUARE, inTheWay: onBackRank && mustBeEmpty.includes(file) };
+    });
+  return [...pieces.filter((p) => p.piece !== "king"), ...pieces.filter((p) => p.piece === "king")];
 }

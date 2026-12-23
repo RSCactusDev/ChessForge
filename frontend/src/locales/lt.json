@@ -1260,6 +1260,20 @@
     },
     "allRoundsHint": "Visuose ratuose žaidžiama iš šios pozicijos.",
     "hideBoard": "Slėpti lentą",
-    "showBoard": "Rodyti lentą"
+    "showBoard": "Rodyti lentą",
+    "castling": {
+      "title": "Kaip atlikti rokiruotę",
+      "hide": "Slėpti rokiruotę",
+      "short": "Trumpoji (O-O)",
+      "long": "Ilgoji (O-O-O)",
+      "play": "Leisti",
+      "pause": "Pauzė",
+      "kingMoves": "Karalius {{from}} → {{to}}.",
+      "kingStays": "Karalius lieka {{square}}.",
+      "rookMoves": "Bokštas {{from}} → {{to}}.",
+      "rookStays": "Bokštas lieka {{square}}.",
+      "mustBeEmpty": "Turi būti tušti laukai: {{squares}}.",
+      "rules": "Karalius ir šis bokštas dar neturi būti ėję. Karaliui negali būti šachas, jis negali pereiti per kertamą lauką ar į jį atsistoti. Juodieji rokiruojasi taip pat, 8-oje eilėje."
+    }
   }
 }

@@ -371,6 +371,9 @@ Decided 2026-12-24. A tournament whose games all start from Chess960 positions.
 - **Display:** a small board on the round page and the pairings printout, and on the
   tournament page when one position is used all tournament (it can be hidden there); the number and
   the piece letters on result slips and in the report's round headings.
+- **How to castle:** beside the board on screen, an animation for that position (short and
+  long): the pieces in the way leave, then the king goes to g1/c1 and the rook to f1/d1.
+  The squares come from Rust (`StartPosition::castling`). Not printed.
 
 ## 8c. Statistics
 

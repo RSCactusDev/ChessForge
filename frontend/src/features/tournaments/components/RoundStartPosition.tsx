@@ -1,6 +1,7 @@
 import { Dices } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CastlingGuide } from "@/components/CastlingGuide";
 import { MiniBoard, pieceLetters } from "@/components/MiniBoard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import type { StartPositionBoard } from "@/lib/bindings";
 import { drawStartPosition, isStartPosition, MAX_START_POSITION } from "@/lib/chessPieces";
 import { errorMessage } from "@/lib/errors";
 import { useSetStartPosition } from "../queries";
+import { CastlingButton } from "./CastlingButton";
 
 type Props = {
   tournament: number;
@@ -24,6 +26,7 @@ export function RoundStartPosition({ tournament, round, position, editable }: Pr
   const [typed, setTyped] = useState("");
   const number = typed.trim() === "" ? Number.NaN : Number(typed);
   const invalid = typed.trim() !== "" && !isStartPosition(number);
+  const [castling, setCastling] = useState(false);
   const save = (n: number) => change.mutate(n, { onSuccess: () => setTyped("") });
 
   return (
@@ -84,7 +87,13 @@ export function RoundStartPosition({ tournament, round, position, editable }: Pr
             {errorMessage(t, change.error)}
           </p>
         )}
+        <CastlingButton open={castling} onToggle={() => setCastling(!castling)} />
       </div>
+      {castling && (
+        <div className="basis-full">
+          <CastlingGuide key={position.number} position={position} />
+        </div>
+      )}
     </section>
   );
 }

@@ -1204,6 +1204,20 @@
     },
     "allRoundsHint": "Every round is played from this position.",
     "hideBoard": "Hide board",
-    "showBoard": "Show board"
+    "showBoard": "Show board",
+    "castling": {
+      "title": "How to castle",
+      "hide": "Hide castling",
+      "short": "Short (O-O)",
+      "long": "Long (O-O-O)",
+      "play": "Play",
+      "pause": "Pause",
+      "kingMoves": "King {{from}} → {{to}}.",
+      "kingStays": "The king stays on {{square}}.",
+      "rookMoves": "Rook {{from}} → {{to}}.",
+      "rookStays": "The rook stays on {{square}}.",
+      "mustBeEmpty": "These squares must be empty: {{squares}}.",
+      "rules": "Neither the king nor this rook may have moved before. The king can't be in check, or cross or land on an attacked square. Black castles the same way, on the 8th rank."
+    }
   }
 }

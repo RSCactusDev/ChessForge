@@ -1,9 +1,11 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CastlingGuide } from "@/components/CastlingGuide";
 import { MiniBoard, pieceLetters } from "@/components/MiniBoard";
 import { Button } from "@/components/ui/button";
 import { useStartPosition } from "../queries";
+import { CastlingButton } from "./CastlingButton";
 
 const hiddenKey = (tournament: number) => `chess960.boardHidden.${tournament}`;
 
@@ -22,6 +24,7 @@ export function TournamentStartPosition({
   const { t } = useTranslation();
   const position = useStartPosition(number).data;
   const [hidden, setHidden] = useState(() => localStorage.getItem(hiddenKey(tournament)) !== null);
+  const [castling, setCastling] = useState(false);
   const toggle = () => {
     if (hidden) localStorage.removeItem(hiddenKey(tournament));
     else localStorage.setItem(hiddenKey(tournament), "1");
@@ -40,12 +43,22 @@ export function TournamentStartPosition({
           {t("chess960.position", { number: position.number })}
         </h2>
         <p className="tracking-widest">{pieceLetters(position.backRank, t)}</p>
-        {!hidden && <p className="text-muted-foreground text-sm">{t("chess960.allRoundsHint")}</p>}
+        {!hidden && (
+          <>
+            <p className="text-muted-foreground text-sm">{t("chess960.allRoundsHint")}</p>
+            <CastlingButton open={castling} onToggle={() => setCastling(!castling)} />
+          </>
+        )}
       </div>
       <Button variant="outline" className="ml-auto" aria-expanded={!hidden} onClick={toggle}>
         {hidden ? <Eye /> : <EyeOff />}
         {t(hidden ? "chess960.showBoard" : "chess960.hideBoard")}
       </Button>
+      {!hidden && castling && (
+        <div className="basis-full">
+          <CastlingGuide position={position} />
+        </div>
+      )}
     </section>
   );
 }

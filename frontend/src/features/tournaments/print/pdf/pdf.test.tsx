@@ -172,6 +172,10 @@ describe("PDF printouts", () => {
     const startPosition: StartPositionBoard = {
       number: 0,
       backRank: ["bishop", "bishop", "queen", "knight", "knight", "rook", "king", "rook"],
+      castling: {
+        short: { kingFrom: 6, kingTo: 6, rookFrom: 7, rookTo: 5, mustBeEmpty: [5] },
+        long: { kingFrom: 6, kingTo: 2, rookFrom: 5, rookTo: 3, mustBeEmpty: [2, 3, 4] },
+      },
     };
     const chess960 = { ...header, chess960: true };
     const board = {

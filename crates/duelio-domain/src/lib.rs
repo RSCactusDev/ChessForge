@@ -36,7 +36,8 @@ mod tournament;
 
 pub use category::{CategoryFilter, CategoryPlace, CategoryStandings};
 pub use chess960::{
-    BackRankPiece, Chess960Settings, InvalidStartPosition, StartPosition, StartPositionBoard,
+    BackRankPiece, Castling, CastlingMoves, Chess960Settings, InvalidStartPosition, StartPosition,
+    StartPositionBoard,
 };
 pub use collation::compare_lt;
 pub use colors::{ColorCell, ColorHistory, ColorRow, LONG_RUN, RoundColor};
