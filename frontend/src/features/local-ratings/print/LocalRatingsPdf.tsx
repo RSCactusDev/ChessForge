@@ -3,10 +3,11 @@ import { PdfPageNumbers } from "@/components/print/pdf/PdfPageNumbers";
 import { pdfStyles } from "@/components/print/pdf/styles";
 import type { PrintT } from "@/components/print/usePrintT";
 import type { LocalRating_Serialize as LocalRating, TimeControl } from "@/lib/bindings";
+import { formatDay } from "@/lib/formatDay";
 import { displayName } from "@/lib/names";
 import { formatChange } from "@/lib/ratingFormat";
 import { formatPoints } from "@/lib/score";
-import { formatDay, lastChange } from "../lib";
+import { lastChange } from "../lib";
 
 type Props = {
   lines: LocalRating[];

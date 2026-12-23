@@ -111,7 +111,8 @@
     "tournaments": "Turnyrai",
     "players": "Žaidėjai",
     "marathons": "Maratonai",
-    "settings": "Nustatymai"
+    "settings": "Nustatymai",
+    "statistics": "Statistika"
   },
   "players": {
     "title": "Žaidėjai",
@@ -1108,5 +1109,57 @@
     "highlightHint": "Pasirinkti mygtukai (rezultatai, žaidimas, šablonas), uždaryti ratai ir panašūs žymėjimai.",
     "language": "Kalba",
     "languageHint": "Programos kalba. Spaudiniai spausdinami šia kalba, nebent spausdinimo lange pasirinksite kitą."
+  },
+  "statistics": {
+    "title": "Statistika",
+    "intro": "Visų turnyrų rezultatai kartu. Skaičiuojamos tik uždarytų ratų sužaistos partijos: pralaimėjimai be žaidimo, laisvi ratai ir anuliuotos partijos neįtraukiami. Kiekviena grupė laikoma atskiru turnyru.",
+    "back": "Visa statistika",
+    "year": "Metai",
+    "allYears": "Visi metai",
+    "game": "Žaidimas",
+    "bothGames": "Visi žaidimai",
+    "empty": "Kol kas nėra uždarytų ratų su sužaistomis partijomis.",
+    "playerEmpty": "Šis žaidėjas nesužaidė partijų pagal pasirinktus metus ir žaidimą.",
+    "forfeits": "Be žaidimo",
+    "results": "Kaip baigėsi partijos",
+    "whiteWins": "Laimėjo baltieji",
+    "draws": "Lygiosios",
+    "blackWins": "Laimėjo juodieji",
+    "top": {
+      "wins": "Daugiausia laimėtų turnyrų",
+      "score": "Geriausias taškų procentas",
+      "games": "Daugiausia partijų",
+      "tournaments": "Daugiausia turnyrų",
+      "scoreHint": "Mažiausiai sužaistų partijų: {{min}}.",
+      "none": "Kol kas nėra."
+    },
+    "players": "Žaidėjai",
+    "search": "Ieškoti žaidėjo",
+    "noMatch": "Žaidėjų nerasta.",
+    "columns": {
+      "player": "Žaidėjas",
+      "tournaments": "Turnyrai",
+      "games": "Partijos",
+      "wins": "Pergalės",
+      "draws": "Lygiosios",
+      "losses": "Pralaimėjimai",
+      "score": "Taškai, %",
+      "medals": "Medaliai"
+    },
+    "byColor": "Rezultatai pagal spalvą",
+    "color": "Spalva",
+    "white": "Baltaisiais",
+    "black": "Juodaisiais",
+    "total": "Iš viso",
+    "rating": "Vietinis reitingas",
+    "ratingHint": "Po kiekvieno baigto turnyro, visų metų. Užveskite pelę ant taško.",
+    "ratingStart": "Pradinis reitingas",
+    "opponents": "Prieš kiekvieną varžovą",
+    "opponent": "Varžovas",
+    "date": "Data",
+    "tournament": "Turnyras",
+    "place": "Vieta",
+    "points": "Taškai",
+    "running": "vyksta"
   }
 }

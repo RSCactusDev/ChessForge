@@ -34,13 +34,6 @@ export function localRatingByPlayer(
   return new Map(ratings[timeControl].map((l) => [l.player, l.rating]));
 }
 
-/** A tournament's end date as "12 Dec 2026" / "2026-12-12" in the language. */
-export function formatDay(isoDate: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(`${isoDate}T00:00:00Z`),
-  );
-}
-
 /** Each rated player's local rating after the tournament and its change. */
 export function localStandings(reports: readonly LocalRatingReport[]): LocalStandings {
   // A chess + checkers tournament has a chess and a checkers report per player: the

@@ -5,6 +5,9 @@ into the GitHub release, under "What's Changed".
 
 ## Unreleased
 
+### Added
+- **Statistics.** A new page in the main menu adds up all tournaments: totals, how games ended, top lists, and for each player their results by color, medals, local rating over time and record against every opponent. Filter by year and by chess or checkers.
+
 ### Changed
 - **New name: ChessForge is now Duelio.** Your tournaments, players and settings are
   kept. Exported data files now end in `.duelio`; old `.chessforge` files can still be

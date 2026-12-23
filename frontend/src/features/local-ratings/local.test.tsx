@@ -7,10 +7,10 @@ import type {
   LocalRating_Serialize as LocalRating,
   LocalRatings_Serialize as LocalRatings,
 } from "@/lib/bindings";
+import { formatDay } from "@/lib/formatDay";
 import i18n from "@/lib/i18n";
 import { INTL_LOCALE } from "@/lib/language";
 import {
-  formatDay,
   lastChange,
   localRatingByPlayer,
   localRatingShown,

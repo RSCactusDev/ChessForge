@@ -339,6 +339,23 @@ Decided 2026-12-19. A tournament whose boards play chess or checkers.
   Checkers games are marked "š" (English "c") in the crosstable and colors table, and
   pairings and slips show each board's game.
 
+## 8c. Statistics
+
+Decided 2026-12-23. A main-menu page over all tournaments, always computed from results.
+
+- **Counted:** games played over the board in closed rounds, corrections applied. Forfeits
+  are only totalled; byes and annulled games aren't counted. A tournament counts for a
+  player once one of their games in it does. Each group is its own tournament.
+- **Filters:** the year of the tournament's end date; chess, checkers or both. In a chess +
+  checkers tournament each board counts for the game it played.
+- **Club:** tournaments, players, games, how games ended, and top lists (tournaments won,
+  score %, games, tournaments; ten players each). Score % needs at least 5 games.
+- **Medals:** places 1–3 of finished tournaments; a shared place gets the medal of its first
+  place. A chess + checkers tournament's medals count only with both games shown.
+- **Player:** totals, results by color, record against each opponent, tournaments, and the
+  local rating (§8a) after each tournament.
+- **Names** come from the player list.
+
 ## 9. Printouts
 
 All printouts are HTML print views + `window.print()` (save as PDF from the print dialog).

@@ -2,10 +2,11 @@ import { Fragment } from "react";
 import { num, td, th } from "@/components/print/cells";
 import type { PrintT } from "@/components/print/usePrintT";
 import type { LocalRating_Serialize as LocalRating, TimeControl } from "@/lib/bindings";
+import { formatDay } from "@/lib/formatDay";
 import { displayName } from "@/lib/names";
 import { formatChange } from "@/lib/ratingFormat";
 import { formatPoints } from "@/lib/score";
-import { formatDay, lastChange } from "../lib";
+import { lastChange } from "../lib";
 
 type Props = {
   lines: LocalRating[];

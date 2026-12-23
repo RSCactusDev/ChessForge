@@ -111,7 +111,8 @@
     "tournaments": "Tournaments",
     "players": "Players",
     "marathons": "Marathons",
-    "settings": "Settings"
+    "settings": "Settings",
+    "statistics": "Statistics"
   },
   "players": {
     "title": "Players",
@@ -1054,5 +1055,57 @@
     "highlightHint": "Selected buttons (results, game, template), closed rounds and similar marks.",
     "language": "Language",
     "languageHint": "The app's language. Printouts use it unless you pick another in the Print window."
+  },
+  "statistics": {
+    "title": "Statistics",
+    "intro": "The results of all tournaments together. Only games played in closed rounds count: forfeits, byes and annulled games are left out. Each group counts as its own tournament.",
+    "back": "All statistics",
+    "year": "Year",
+    "allYears": "All years",
+    "game": "Game",
+    "bothGames": "All games",
+    "empty": "No closed rounds with played games yet.",
+    "playerEmpty": "This player has no games for the chosen year and game.",
+    "forfeits": "Forfeits",
+    "results": "How games ended",
+    "whiteWins": "White won",
+    "draws": "Draws",
+    "blackWins": "Black won",
+    "top": {
+      "wins": "Most tournaments won",
+      "score": "Best score %",
+      "games": "Most games",
+      "tournaments": "Most tournaments",
+      "scoreHint": "Minimum games played: {{min}}.",
+      "none": "None yet."
+    },
+    "players": "Players",
+    "search": "Search for a player",
+    "noMatch": "No players found.",
+    "columns": {
+      "player": "Player",
+      "tournaments": "Tournaments",
+      "games": "Games",
+      "wins": "Wins",
+      "draws": "Draws",
+      "losses": "Losses",
+      "score": "Score %",
+      "medals": "Medals"
+    },
+    "byColor": "Results by color",
+    "color": "Color",
+    "white": "With White",
+    "black": "With Black",
+    "total": "Total",
+    "rating": "Local rating",
+    "ratingHint": "After each finished tournament, all years. Hover over a point to read it.",
+    "ratingStart": "Starting rating",
+    "opponents": "Against each opponent",
+    "opponent": "Opponent",
+    "date": "Date",
+    "tournament": "Tournament",
+    "place": "Place",
+    "points": "Points",
+    "running": "running"
   }
 }

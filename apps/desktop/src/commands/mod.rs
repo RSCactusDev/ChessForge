@@ -9,6 +9,7 @@ pub mod players;
 pub mod print;
 pub mod rounds;
 pub mod settings;
+pub mod statistics;
 pub mod tournaments;
 pub mod trf;
 
@@ -36,6 +37,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         settings::set_menu_layout,
         settings::get_print_template,
         settings::set_print_template,
+        statistics::get_club_statistics,
+        statistics::get_player_statistics,
         events::list_events,
         events::tournament_event,
         events::join_tournaments,

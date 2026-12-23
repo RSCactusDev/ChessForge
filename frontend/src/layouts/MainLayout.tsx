@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Flag, type LucideIcon, Settings, Trophy, Users } from "lucide-react";
+import { ChartColumn, Flag, type LucideIcon, Settings, Trophy, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
 import appIcon from "@/assets/app-icon.png";
@@ -13,6 +13,7 @@ const NAV: readonly (readonly [string, string, LucideIcon])[] = [
   ["/tournaments", "nav.tournaments", Trophy],
   ["/marathons", "nav.marathons", Flag],
   ["/players", "nav.players", Users],
+  ["/statistics", "nav.statistics", ChartColumn],
   ["/settings", "nav.settings", Settings],
 ];
 

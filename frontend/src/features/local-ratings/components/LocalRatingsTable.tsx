@@ -12,10 +12,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { LocalRating_Serialize as LocalRating, PlayerId } from "@/lib/bindings";
+import { formatDay } from "@/lib/formatDay";
 import { displayName } from "@/lib/names";
 import { formatChange, formatHundredths } from "@/lib/ratingFormat";
 import { formatPoints } from "@/lib/score";
-import { formatDay, lastChange } from "../lib";
+import { lastChange } from "../lib";
 
 type Props = { lines: LocalRating[]; locale: string };
 

@@ -27,6 +27,7 @@ mod score;
 mod seeding;
 mod settings;
 mod standings;
+mod statistics;
 mod theme;
 mod timestamp;
 mod tournament;
@@ -82,6 +83,10 @@ pub use settings::{
     Tiebreak, TiebreakOrder, TimeControl, TournamentSettings,
 };
 pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
+pub use statistics::{
+    ClubStatistics, MIN_GAMES_FOR_BEST_SCORE, OpponentRecord, PlayedTournament, PlayerStatistics,
+    PlayerTotals, StatisticsFilter, TopLists, WinDrawLoss, club_statistics, player_statistics,
+};
 pub use theme::{Theme, UnknownTheme};
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};
 pub use tournament::{

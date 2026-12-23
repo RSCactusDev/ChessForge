@@ -15,6 +15,7 @@ import { RatingsPage } from "@/pages/RatingsPage";
 import { RoundPage } from "@/pages/RoundPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StandingsPage } from "@/pages/StandingsPage";
+import { StatisticsPage } from "@/pages/StatisticsPage";
 import { TournamentPage } from "@/pages/TournamentPage";
 import { TournamentsPage } from "@/pages/TournamentsPage";
 
@@ -40,6 +41,7 @@ const router = createHashRouter([
       { path: "marathons/:id", element: <MarathonPage /> },
       { path: "players", element: <PlayersPage /> },
       { path: "local-ratings", element: <LocalRatingsPage /> },
+      { path: "statistics", element: <StatisticsPage /> },
       { path: "settings", element: <SettingsPage /> },
     ],
   },

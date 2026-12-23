@@ -31,6 +31,10 @@ export const commands = {
 	getPrintTemplate: (options?: InvokeOptions) => __TAURI_INVOKE<PrintTemplate>("get_print_template", undefined, options),
 	/** Saves the printout template. */
 	setPrintTemplate: (template: PrintTemplate, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_print_template", { template }, options),
+	/** The club's totals and top lists: all years or one, both games or one. */
+	getClubStatistics: (year: number | null, game: GameKind | null, options?: InvokeOptions) => __TAURI_INVOKE<ClubStatistics>("get_club_statistics", { year, game }, options),
+	/** One player's statistics; `None` if none of their games count. */
+	getPlayerStatistics: (player: PlayerId, year: number | null, game: GameKind | null, options?: InvokeOptions) => __TAURI_INVOKE<PlayerStatistics_Serialize | null>("get_player_statistics", { player, year, game }, options),
 	/** Every tournament with groups, with its groups in tab order. */
 	listEvents: (options?: InvokeOptions) => __TAURI_INVOKE<Event[]>("list_events", undefined, options),
 	/** The tournament with groups that `tournament` is a group of, if any. */
@@ -390,6 +394,23 @@ export type ByeLine_Serialize = {
  *  Set per tournament.
  */
 export type ByePoints = "zero" | "half" | "one";
+
+/**  The club's statistics. */
+export type ClubStatistics = {
+	/**  Years with counted games (whatever the filter's year), latest first. */
+	years: number[],
+	tournaments: number,
+	games: number,
+	whiteWins: number,
+	draws: number,
+	blackWins: number,
+	/**  Games decided by forfeit, not among `games`. */
+	forfeits: number,
+	/**  Everyone with a counted game, by name. */
+	players: PlayerTotals[],
+	top: TopLists,
+	minGamesForScore: number,
+};
 
 /**  Which side of the board. */
 export type Color = "white" | "black";
@@ -1198,6 +1219,15 @@ export type NameMatch_Serialize = {
 	candidates: FideListPlayer_Serialize[],
 };
 
+/**  A player's record against one opponent. */
+export type OpponentRecord = {
+	opponent: PlayerId,
+	surname: string,
+	firstName: string,
+	games: number,
+	record: WinDrawLoss,
+};
+
 /**  One board on the pairings sheet. */
 export type PairingLine = PairingLine_Serialize | PairingLine_Deserialize;
 
@@ -1271,6 +1301,35 @@ export type PairingsSheet_Serialize = {
 	bye: ByeLine_Serialize | null,
 	/**  In start-number order. */
 	absences: AbsenceLine_Serialize[],
+};
+
+/**  A player's result in one tournament. */
+export type PlayedTournament = PlayedTournament_Serialize | PlayedTournament_Deserialize;
+
+/**  A player's result in one tournament. */
+export type PlayedTournament_Deserialize = {
+	tournament: TournamentId,
+	name: string,
+	endDate: Date,
+	finished: boolean,
+	/**  The place after the last closed round (`place_to` differs when it's shared). */
+	place?: number | null,
+	placeTo?: number | null,
+	/**  The counted games. */
+	record: WinDrawLoss,
+};
+
+/**  A player's result in one tournament. */
+export type PlayedTournament_Serialize = {
+	tournament: TournamentId,
+	name: string,
+	endDate: Date,
+	finished: boolean,
+	/**  The place after the last closed round (`place_to` differs when it's shared). */
+	place: number | null,
+	placeTo: number | null,
+	/**  The counted games. */
+	record: WinDrawLoss,
 };
 
 /**  A player in the shared player database. */
@@ -1393,6 +1452,44 @@ export type PlayerListWithdrawal = {
 export type PlayerScore = {
 	player: TournamentPlayerId,
 	points: Points,
+};
+
+/**  One player's statistics. */
+export type PlayerStatistics = PlayerStatistics_Serialize | PlayerStatistics_Deserialize;
+
+/**  One player's statistics. */
+export type PlayerStatistics_Deserialize = {
+	totals: PlayerTotals,
+	/**  Most games first, then by name. */
+	opponents: OpponentRecord[],
+	/**  Latest first. */
+	tournaments: PlayedTournament_Deserialize[],
+};
+
+/**  One player's statistics. */
+export type PlayerStatistics_Serialize = {
+	totals: PlayerTotals,
+	/**  Most games first, then by name. */
+	opponents: OpponentRecord[],
+	/**  Latest first. */
+	tournaments: PlayedTournament_Serialize[],
+};
+
+/**  One player's totals. */
+export type PlayerTotals = {
+	player: PlayerId,
+	surname: string,
+	firstName: string,
+	tournaments: number,
+	games: number,
+	total: WinDrawLoss,
+	white: WinDrawLoss,
+	black: WinDrawLoss,
+	/**  Points as a percentage of the games played. */
+	scorePercent: number,
+	gold: number,
+	silver: number,
+	bronze: number,
 };
 
 /**  A player in the shared player database. */
@@ -2131,6 +2228,16 @@ export type TimeControl = "standard" | "rapid" | "blitz" |
 /**  FIDE titles. */
 export type Title = "GM" | "IM" | "FM" | "CM" | "WGM" | "WIM" | "WFM" | "WCM";
 
+/**  Players by some measure, best first; at most ten in each list. */
+export type TopLists = {
+	tournaments: PlayerId[],
+	games: PlayerId[],
+	/**  Tournaments won (gold medals). */
+	wins: PlayerId[],
+	/**  Best score percentage, with at least `min_games_for_score` games. */
+	score: PlayerId[],
+};
+
 /**
  *  A tournament: settings, status and the list of players.
  *  Fields are private so the rules below can't be bypassed.
@@ -2366,6 +2473,13 @@ export type Tournament_Serialize = {
  *  Kept as text so it round-trips exactly through storage.
  */
 export type UtcTimestamp = string;
+
+/**  Games won, drawn and lost. */
+export type WinDrawLoss = {
+	wins: number,
+	draws: number,
+	losses: number,
+};
 
 /**  A player who left the tournament. */
 export type Withdrawal = {
