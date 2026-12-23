@@ -1,4 +1,4 @@
-//! ChessForge domain model.
+//! Duelio domain model.
 //!
 //! Pure logic only: no database, filesystem, clock, randomness or network.
 //! Anything like that is passed in as an argument.

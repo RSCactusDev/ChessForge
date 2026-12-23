@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "ChessForge",
+    "name": "Duelio",
     "loading": "Loading…"
   },
   "header": {
@@ -64,7 +64,7 @@
     "deleteNotConfirmed": "Deleting a started tournament needs a second confirmation.",
     "notPdfFile": "Only .pdf files can be saved.",
     "notTrfFile": "Only .trf or .txt files can be saved.",
-    "pairingProgramMissing": "The pairing program (bbpPairings) is missing from the app. Reinstall ChessForge.",
+    "pairingProgramMissing": "The pairing program (bbpPairings) is missing from the app. Reinstall Duelio.",
     "pairingProgramFailed": "The pairing program couldn't pair this round. Nothing was saved.",
     "noValidPairing": "No valid pairing exists for this round under the FIDE rules. Check the byes and withdrawals.",
     "fileNotSaved": "The file couldn't be saved. Check that the folder is writable and try again.",
@@ -93,13 +93,13 @@
     "alreadyInEvent": "A tournament is already a group of another tournament.",
     "eventNotFound": "This tournament with groups no longer exists.",
     "eventChanged": "The groups were changed meanwhile. Close and open the dialog again.",
-    "notDataFile": "This isn't a ChessForge data file (.chessforge).",
-    "dataFromNewerVersion": "This file comes from a newer version of ChessForge. Update the app first.",
+    "notDataFile": "This isn't a Duelio data file (.chessforge).",
+    "dataFromNewerVersion": "This file comes from a newer version of Duelio. Update the app first.",
     "startCannotBeUndone": "A round is closed, so the start can no longer be undone.",
     "notMixedGames": "Only a chess + checkers tournament chooses the game per board.",
     "mixedGamesInUse": "Some boards already play the other game, so the tournament's game can't change.",
     "mixedGamesNeedChessTimeControl": "A chess + checkers tournament needs a chess time control.",
-    "dataInUse": "The data file is still in use, so it couldn't be replaced. Close other ChessForge windows and try again."
+    "dataInUse": "The data file is still in use, so it couldn't be replaced. Close other Duelio windows and try again."
   },
   "common": {
     "save": "Save",
@@ -768,7 +768,7 @@
     "checkersBoards": "c – this board plays checkers (the others play chess)."
   },
   "about": {
-    "open": "About ChessForge",
+    "open": "About Duelio",
     "description": "A free, open-source chess tournament manager.",
     "source": "Source code on GitHub",
     "copy": "Copy",
@@ -1016,7 +1016,7 @@
     },
     "import": {
       "title": "Import",
-      "description": "Replaces all data on this computer with a file exported from ChessForge. Nothing is merged.",
+      "description": "Replaces all data on this computer with a file exported from Duelio. Nothing is merged.",
       "button": "Import data…",
       "reading": "Reading…",
       "dialogTitle": "Import data",

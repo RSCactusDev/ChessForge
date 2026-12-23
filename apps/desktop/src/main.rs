@@ -85,7 +85,7 @@ fn main() {
         .run(tauri::generate_context!());
 
     if let Err(err) = result {
-        eprintln!("ChessForge failed to run: {err}");
+        eprintln!("Duelio failed to run: {err}");
         std::process::exit(1);
     }
 }

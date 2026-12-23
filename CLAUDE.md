@@ -1,4 +1,9 @@
-# ChessForge
+# Duelio
+
+Renamed from ChessForge. The old name stays on purpose in the crate names, the binary, the
+app identifier `lt.chessforge.app` (it decides the data folder), `chessforge.db`, the
+`.chessforge` export type and the MSI upgrade code: changing them would lose users' data
+or break updates.
 
 Desktop app for managing chess tournaments at the ChessForge club.
 Primary user: the tournament arbiter, running it on a laptop, often offline at the venue.

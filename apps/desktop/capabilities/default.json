@@ -14,7 +14,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://github.com/RSCactusDev/ChessForge"
+          "url": "https://github.com/RSCactusDev/Duelio"
         }
       ]
     }

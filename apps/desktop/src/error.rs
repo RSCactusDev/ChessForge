@@ -54,9 +54,9 @@ pub enum AppError {
     NotTrfFile,
     #[error("the file could not be saved")]
     FileNotSaved,
-    #[error("not a ChessForge data file")]
+    #[error("not a Duelio data file")]
     NotDataFile,
-    #[error("the data comes from a newer version of ChessForge")]
+    #[error("the data comes from a newer version of Duelio")]
     DataFromNewerVersion,
     /// The database file couldn't be replaced (another program still holds it).
     #[error("the data file is in use")]

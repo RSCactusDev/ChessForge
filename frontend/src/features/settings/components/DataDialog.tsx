@@ -60,8 +60,8 @@ export function DataDialog() {
     reset();
     const path = await save({
       title: t("data.export.dialogTitle"),
-      defaultPath: `ChessForge-${today()}.${EXTENSION}`,
-      filters: [{ name: "ChessForge", extensions: [EXTENSION] }],
+      defaultPath: `Duelio-${today()}.${EXTENSION}`,
+      filters: [{ name: "Duelio", extensions: [EXTENSION] }],
     });
     if (path !== null) exporting.mutate({ path, fide: includeFide });
   }
@@ -72,7 +72,7 @@ export function DataDialog() {
       title: t("data.import.dialogTitle"),
       multiple: false,
       directory: false,
-      filters: [{ name: "ChessForge", extensions: [EXTENSION] }],
+      filters: [{ name: "Duelio", extensions: [EXTENSION] }],
     });
     if (typeof path !== "string") return;
     try {

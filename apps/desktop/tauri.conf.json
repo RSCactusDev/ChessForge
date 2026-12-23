@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ChessForge",
+  "productName": "Duelio",
   "version": "2.0.4",
   "identifier": "lt.chessforge.app",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "ChessForge",
+        "title": "Duelio",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -39,6 +39,11 @@
     ],
     "macOS": {
       "signingIdentity": "-"
+    },
+    "windows": {
+      "wix": {
+        "upgradeCode": "549019c6-5ddc-52ba-b5b2-b79b260cc052"
+      }
     }
   }
 }

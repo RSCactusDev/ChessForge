@@ -1,12 +1,12 @@
-ChessForge – portable version
+Duelio – portable version
 =============================
 
-Unzip this folder anywhere, for example onto a USB stick, and run ChessForge.
+Unzip this folder anywhere, for example onto a USB stick, and run Duelio.
 Nothing is installed.
 
 Your tournaments and players are saved in the "data" folder next to the app,
 created on first start. Keep the "portable" file next to the app: without it,
-ChessForge saves to the computer's usual app-data folder instead.
+Duelio saves to the computer's usual app-data folder instead.
 
 To move to another computer, copy the whole folder, including "data".
 Make a copy of the "data" folder from time to time as a backup.
@@ -14,9 +14,9 @@ Make a copy of the "data" folder from time to time as a backup.
 First start
 - Windows: if "Windows protected your PC" appears, click "More info" then
   "Run anyway". Needs WebView2, which Windows 10 and 11 already have.
-- macOS: open ChessForge.app; when macOS says it can't be verified, go to
+- macOS: open Duelio.app; when macOS says it can't be verified, go to
   System Settings > Privacy & Security and click "Open Anyway". If it says the
   app "is damaged", run this in Terminal (with the folder's real path):
-      xattr -dr com.apple.quarantine ~/Downloads/ChessForge-portable
+      xattr -dr com.apple.quarantine ~/Downloads/Duelio-portable
 
-ChessForge is free and open-source (MIT): https://github.com/RSCactusDev/ChessForge
+Duelio is free and open-source (MIT): https://github.com/RSCactusDev/Duelio

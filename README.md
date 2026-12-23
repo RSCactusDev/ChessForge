@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="apps/desktop/icons/128x128.png" width="96" alt="ChessForge logo">
+  <img src="apps/desktop/icons/128x128.png" width="96" alt="Duelio logo">
 </p>
 
-<h1 align="center">ChessForge</h1>
+<h1 align="center">Duelio</h1>
 
 <p align="center">
   A free, open-source desktop app for running chess tournaments.<br>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RSCactusDev/ChessForge/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/RSCactusDev/Duelio/releases/latest"><b>Download</b></a> ·
   <a href="#features">Features</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="#building-from-source">Build from source</a> ·
@@ -20,12 +20,12 @@
 ---
 
 > **Tested at a live event:** a real club round-robin tournament was run start to
-> finish with ChessForge, including pairing, results, standings, crosstable and
+> finish with Duelio, including pairing, results, standings, crosstable and
 > printed reports.
 
 ## Download
 
-Get the latest version from the **[Releases page](https://github.com/RSCactusDev/ChessForge/releases/latest)**.
+Get the latest version from the **[Releases page](https://github.com/RSCactusDev/Duelio/releases/latest)**.
 
 | System | Install | Portable (no install) |
 |---|---|---|
@@ -120,8 +120,8 @@ You need:
 - The [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your system
 
 ```bash
-git clone https://github.com/RSCactusDev/ChessForge.git
-cd ChessForge
+git clone https://github.com/RSCactusDev/Duelio.git
+cd Duelio
 pnpm --dir frontend install
 ```
 

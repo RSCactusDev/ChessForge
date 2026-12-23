@@ -8,7 +8,7 @@
 # Upstream's Makefile turns every warning into an error with a flag set made for
 # older Clang, so the sources are compiled directly with its release settings
 # (C++20, -O3, -DNDEBUG, LTO). Burstein stays compiled in: leaving it out doesn't
-# build in 6.0.0. ChessForge only ever runs it with --dutch.
+# build in 6.0.0. Duelio only ever runs it with --dutch.
 set -euo pipefail
 
 VERSION="6.0.0"

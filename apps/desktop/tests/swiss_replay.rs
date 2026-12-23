@@ -2,7 +2,7 @@
 //!
 //! bbpPairings' random tournament generator plays whole Swiss events with its own
 //! pairings (draws, forfeits and pairing byes included). Each one is replayed in
-//! ChessForge round by round: the round is paired the way the app pairs it (our
+//! Duelio round by round: the round is paired the way the app pairs it (our
 //! TRF file → bundled bbpPairings → the domain's checks), compared with the
 //! generated round, then the generated results are entered and the round closed.
 //! A detail lost in our TRF file (a color, a forfeit, a bye, a score) would make

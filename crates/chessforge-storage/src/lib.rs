@@ -1,4 +1,4 @@
-//! SQLite storage for ChessForge.
+//! SQLite storage for Duelio.
 //!
 //! Owns the connection pool and migrations, and maps database rows to domain types.
 

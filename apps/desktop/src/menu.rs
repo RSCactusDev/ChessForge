@@ -1,4 +1,4 @@
-//! The app menu. Tauri's default menu, except that on macOS "About ChessForge"
+//! The app menu. Tauri's default menu, except that on macOS "About Duelio"
 //! shows the app icon (the default passes none, so a dev build shows a generic one).
 
 use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};

@@ -52,11 +52,11 @@ pub enum StorageError {
     #[error("stored FIDE list is invalid")]
     InvalidFideList,
 
-    /// The file isn't a ChessForge database (or export).
-    #[error("not ChessForge data")]
+    /// The file isn't a Duelio database (or export).
+    #[error("not Duelio data")]
     NotChessForgeData,
 
     /// The data comes from a newer version of the app.
-    #[error("the data comes from a newer version of ChessForge")]
+    #[error("the data comes from a newer version of Duelio")]
     DataFromNewerVersion,
 }

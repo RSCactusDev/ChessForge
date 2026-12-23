@@ -1,4 +1,4 @@
-# Releasing ChessForge
+# Releasing Duelio
 
 GitHub builds every platform from a version tag (`.github/workflows/release.yml`)
 and puts the files on a **draft** release. Nothing is public until you publish it.
@@ -9,7 +9,8 @@ and puts the files on a **draft** release. Nothing is public until you publish i
    - `Cargo.toml` → `[workspace.package] version`
    - `apps/desktop/tauri.conf.json` → `version`
    - `frontend/package.json` → `version`
-2. Add a `## vX.Y.Z` section to `CHANGELOG.md` with what changed. The release
+2. Add a `## vX.Y.Z` section to `CHANGELOG.md` with what changed (rename
+   `## Unreleased` if there is one). The release
    build copies it into the release under "What's Changed".
 3. Run the checks (see `CLAUDE.md`), commit, and push `main`.
 4. Tag and push the tag:
@@ -20,7 +21,7 @@ and puts the files on a **draft** release. Nothing is public until you publish i
    ```
 
 5. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
-6. On GitHub → Releases, open the draft **ChessForge v2.0.4**, check the files
+6. On GitHub → Releases, open the draft **Duelio v2.0.4**, check the files
    and the notes, and click **Publish release**.
 
 If a build fails, fix it, delete the draft release and the tag
@@ -38,7 +39,7 @@ If a build fails, fix it, delete the draft release and the tag
 
 When a file named `portable` (or a folder named `data`) is next to the app, the
 database is kept in that `data` folder instead of the system's app-data folder.
-"Next to the app" means beside `ChessForge.exe` (Windows), beside `ChessForge.app`
+"Next to the app" means beside `Duelio.exe` (Windows), beside `Duelio.app`
 (macOS), or beside the `.AppImage` file (Linux). The portable zips include the
 `portable` file; for the AppImage, create an empty `portable` file beside it.
 

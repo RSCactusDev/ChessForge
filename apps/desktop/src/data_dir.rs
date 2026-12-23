@@ -3,7 +3,7 @@
 //!
 //! Portable mode is on when a file named `portable` or a folder named `data` sits
 //! next to the app. "Next to the app" means beside the executable on Windows, beside
-//! `ChessForge.app` on macOS, and beside the `.AppImage` file on Linux.
+//! `Duelio.app` on macOS, and beside the `.AppImage` file on Linux.
 
 use std::path::{Path, PathBuf};
 
@@ -21,7 +21,7 @@ pub fn app_location(exe: &Path, appimage: Option<&Path>) -> Option<PathBuf> {
         return image.parent().map(Path::to_path_buf);
     }
     let dir = exe.parent()?;
-    // macOS: …/ChessForge.app/Contents/MacOS/chessforge → the folder holding ChessForge.app.
+    // macOS: …/Duelio.app/Contents/MacOS/chessforge → the folder holding Duelio.app.
     let bundle = dir
         .ancestors()
         .find(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")));
@@ -52,13 +52,13 @@ mod tests {
     fn the_app_is_where_the_user_put_it() {
         // Windows / plain executable: its own folder.
         assert_eq!(
-            app_location(Path::new("/usb/ChessForge/chessforge.exe"), None),
-            Some(PathBuf::from("/usb/ChessForge"))
+            app_location(Path::new("/usb/Duelio/chessforge.exe"), None),
+            Some(PathBuf::from("/usb/Duelio"))
         );
         // macOS: the folder holding the .app bundle, not the bundle's insides.
         assert_eq!(
             app_location(
-                Path::new("/Volumes/USB/ChessForge.app/Contents/MacOS/chessforge"),
+                Path::new("/Volumes/USB/Duelio.app/Contents/MacOS/chessforge"),
                 None
             ),
             Some(PathBuf::from("/Volumes/USB"))
@@ -67,7 +67,7 @@ mod tests {
         assert_eq!(
             app_location(
                 Path::new("/tmp/.mount_Chess123/usr/bin/chessforge"),
-                Some(Path::new("/media/usb/ChessForge.AppImage"))
+                Some(Path::new("/media/usb/Duelio.AppImage"))
             ),
             Some(PathBuf::from("/media/usb"))
         );
@@ -75,15 +75,15 @@ mod tests {
 
     #[test]
     fn portable_mode_needs_the_marker_or_the_data_folder() {
-        let here = Path::new("/usb/ChessForge");
+        let here = Path::new("/usb/Duelio");
         assert_eq!(portable_data_dir(here, exists_in(&[])), None);
         assert_eq!(
-            portable_data_dir(here, exists_in(&["/usb/ChessForge/portable"])),
-            Some(PathBuf::from("/usb/ChessForge/data"))
+            portable_data_dir(here, exists_in(&["/usb/Duelio/portable"])),
+            Some(PathBuf::from("/usb/Duelio/data"))
         );
         assert_eq!(
-            portable_data_dir(here, exists_in(&["/usb/ChessForge/data"])),
-            Some(PathBuf::from("/usb/ChessForge/data"))
+            portable_data_dir(here, exists_in(&["/usb/Duelio/data"])),
+            Some(PathBuf::from("/usb/Duelio/data"))
         );
         // A marker somewhere else doesn't count.
         assert_eq!(portable_data_dir(here, exists_in(&["/usb/portable"])), None);

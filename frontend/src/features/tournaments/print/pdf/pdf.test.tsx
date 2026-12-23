@@ -308,7 +308,7 @@ describe("PDF file names", () => {
     expect(pdfFileName(['A/B: "C"?', " Final  standings "])).toBe(
       "A-B- -C-- - Final standings.pdf",
     );
-    expect(pdfFileName(["", "  "])).toBe("ChessForge.pdf");
+    expect(pdfFileName(["", "  "])).toBe("Duelio.pdf");
   });
 
   it("puts the player list, standings, crosstable and colors in one file", async () => {

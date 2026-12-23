@@ -1,4 +1,4 @@
-# ChessForge — Specification (v1)
+# Duelio — Specification (v1)
 
 Status: draft, from arbiter interview on 2026-12-12.
 Technical rules (stack, architecture, i18n, testing) are in `CLAUDE.md`; this file says **what** the app does.
@@ -122,7 +122,7 @@ Start numbers must be a permutation of 1..n.
     rounds of the first cycle are swapped, to avoid three consecutive games with the same color.
     From 5 players up nobody gets three same colors in a row; with 3–4 players it can't be avoided.
   - **Plain Berger:** the table as printed. Used by real events (e.g. FIDE Candidates 2026,
-    `fixtures/candidates-2026/`), so ChessForge can match pairings published elsewhere. With an
+    `fixtures/candidates-2026/`), so Duelio can match pairings published elsewhere. With an
     even player count some players get three same colors in a row.
   - Either way, the second cycle repeats the first cycle's rounds in the same order with colors
     reversed.
@@ -215,7 +215,7 @@ Standings count closed rounds only, with corrections applied.
 - **Decided 2026-12-12 where C.07 needs reading:** "the number of rounds" in 16.4.2 and "the
   last round" in 16.2.5 are the rounds counted, so standings after round 5 of 9 treat round 5 as
   the last. Final standings are unaffected. Art. 16.6 lets tournament rules choose otherwise;
-  ChessForge doesn't offer that yet.
+  Duelio doesn't offer that yet.
 
 **Default order (decided 2026-12-12):** Direct encounter → Sonneborn-Berger → Number of wins → Koya.
 **Swiss default order:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Number of wins.

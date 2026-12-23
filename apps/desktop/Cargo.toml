@@ -1,6 +1,6 @@
 [package]
 name = "chessforge-desktop"
-description = "ChessForge desktop app (Tauri). Thin layer: validate input, call crates, return results."
+description = "Duelio desktop app (Tauri). Thin layer: validate input, call crates, return results."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "ChessForge",
+    "name": "Duelio",
     "loading": "Įkeliama…"
   },
   "header": {
@@ -64,7 +64,7 @@
     "deleteNotConfirmed": "Pradėtam turnyrui ištrinti reikia antro patvirtinimo.",
     "notPdfFile": "Galima išsaugoti tik .pdf failus.",
     "notTrfFile": "Galima išsaugoti tik .trf arba .txt failus.",
-    "pairingProgramMissing": "Programoje trūksta poravimo programos (bbpPairings). Įdiekite ChessForge iš naujo.",
+    "pairingProgramMissing": "Programoje trūksta poravimo programos (bbpPairings). Įdiekite „Duelio“ iš naujo.",
     "pairingProgramFailed": "Poravimo programai nepavyko suporuoti šio rato. Niekas neišsaugota.",
     "noValidPairing": "Pagal FIDE taisykles šio rato suporuoti neįmanoma. Patikrinkite laisvus ratus ir pasitraukusius žaidėjus.",
     "fileNotSaved": "Failo išsaugoti nepavyko. Patikrinkite, ar į aplanką galima rašyti, ir bandykite dar kartą.",
@@ -93,13 +93,13 @@
     "alreadyInEvent": "Turnyras jau yra kito turnyro grupė.",
     "eventNotFound": "Šio turnyro su grupėmis nebėra.",
     "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą.",
-    "notDataFile": "Tai ne ChessForge duomenų failas (.chessforge).",
-    "dataFromNewerVersion": "Šis failas sukurtas naujesne ChessForge versija. Pirma atnaujinkite programą.",
+    "notDataFile": "Tai ne „Duelio“ duomenų failas (.chessforge).",
+    "dataFromNewerVersion": "Šis failas sukurtas naujesne „Duelio“ versija. Pirma atnaujinkite programą.",
     "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima.",
     "notMixedGames": "Žaidimą kiekvienai lentai galima rinktis tik turnyre „Šachmatai + šaškės“.",
     "mixedGamesInUse": "Kai kuriose lentose jau žaidžiamas kitas žaidimas, todėl turnyro žaidimo pakeisti negalima.",
     "mixedGamesNeedChessTimeControl": "Turnyrui „Šachmatai + šaškės“ reikia šachmatų laiko kontrolės.",
-    "dataInUse": "Duomenų failas dar naudojamas, todėl jo nepavyko pakeisti. Uždarykite kitus ChessForge langus ir bandykite dar kartą."
+    "dataInUse": "Duomenų failas dar naudojamas, todėl jo nepavyko pakeisti. Uždarykite kitus „Duelio“ langus ir bandykite dar kartą."
   },
   "common": {
     "save": "Išsaugoti",
@@ -806,7 +806,7 @@
     "checkersBoards": "š – šioje lentoje žaidžiamos šaškės (kitose – šachmatai)."
   },
   "about": {
-    "open": "Apie ChessForge",
+    "open": "Apie „Duelio“",
     "description": "Nemokama atvirojo kodo šachmatų turnyrų valdymo programa.",
     "source": "Programos kodas „GitHub“ svetainėje",
     "copy": "Kopijuoti",
@@ -1070,7 +1070,7 @@
     },
     "import": {
       "title": "Importas",
-      "description": "Pakeičia visus šio kompiuterio duomenis ChessForge eksportuotu failu. Duomenys nesujungiami.",
+      "description": "Pakeičia visus šio kompiuterio duomenis „Duelio“ eksportuotu failu. Duomenys nesujungiami.",
       "button": "Importuoti duomenis…",
       "reading": "Skaitoma…",
       "dialogTitle": "Importuoti duomenis",

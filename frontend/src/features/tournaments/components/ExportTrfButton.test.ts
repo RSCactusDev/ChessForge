@@ -6,7 +6,7 @@ describe("TRF file names", () => {
   it("uses the tournament name with a .trf extension", () => {
     expect(safeFileName(["Vilniaus žiemos taurė"], "trf")).toBe("Vilniaus žiemos taurė.trf");
     expect(safeFileName(["Open: A/B"], "trf")).toBe("Open- A-B.trf");
-    expect(safeFileName([" "], "trf")).toBe("ChessForge.trf");
+    expect(safeFileName([" "], "trf")).toBe("Duelio.trf");
   });
 
   it("shows only the file's own name after saving", () => {

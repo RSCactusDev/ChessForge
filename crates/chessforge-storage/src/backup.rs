@@ -46,7 +46,7 @@ impl Storage {
         summary_of(&mut conn).await
     }
 
-    /// Checks that `path` is a ChessForge database this version can open (an
+    /// Checks that `path` is a Duelio database this version can open (an
     /// older one is upgraded when opened), and says what it holds. Opened read-only.
     pub async fn inspect(path: &Path) -> Result<DataSummary, StorageError> {
         let options = SqliteConnectOptions::new().filename(path).read_only(true);

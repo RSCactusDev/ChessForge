@@ -8,7 +8,7 @@ export function safeFileName(parts: readonly string[], extension: string): strin
     .replace(/[/\\:*?"<>|]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
-  return `${name || "ChessForge"}.${extension}`;
+  return `${name || "Duelio"}.${extension}`;
 }
 
 /** A safe PDF file name: "Vilniaus taurė - Rato poros - 3 ratas.pdf". */

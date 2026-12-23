@@ -3,6 +3,16 @@
 Each release's notes. The release build copies the section for its tag (`## v…`)
 into the GitHub release, under "What's Changed".
 
+## Unreleased
+
+### Changed
+- **New name: ChessForge is now Duelio.** Your tournaments, players and settings are
+  kept, and `.chessforge` export files still open.
+- **If ChessForge is already installed,** you may see both apps after updating. Open
+  Duelio and check that your data is there, then remove ChessForge. On Windows, leave
+  "Delete the application data" unticked when uninstalling: both use the same data.
+- **Portable version:** copy the "data" folder from the old folder into the new one.
+
 ## v2.0.4
 
 ### Added

@@ -1,4 +1,4 @@
-# Builds ChessForge for macOS, Windows and Linux when a version tag (v1.2.3) is
+# Builds Duelio for macOS, Windows and Linux when a version tag (v1.2.3) is
 # pushed, and attaches everything to a DRAFT GitHub release. Check it, then click
 # Publish on GitHub. Steps: docs/releasing.md
 name: Release
@@ -103,7 +103,7 @@ jobs:
           tauriScript: pnpm dlx @tauri-apps/cli@2
           args: --target ${{ matrix.target }}
           tagName: ${{ github.ref_name }}
-          releaseName: ChessForge ${{ github.ref_name }}
+          releaseName: Duelio ${{ github.ref_name }}
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
@@ -114,14 +114,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $dir = "ChessForge-portable"
+          $dir = "Duelio-portable"
           $release = "target/${{ matrix.target }}/release"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item "$release/chessforge.exe" "$dir/ChessForge.exe"
+          Copy-Item "$release/chessforge.exe" "$dir/Duelio.exe"
           Copy-Item "$release/bbpPairings.exe" "$dir/bbpPairings.exe"
           New-Item -ItemType File "$dir/portable" | Out-Null
           Copy-Item "docs/portable.txt" "$dir/README.txt"
-          Compress-Archive -Path $dir -DestinationPath "ChessForge_${{ github.ref_name }}_windows_x64_portable.zip"
+          Compress-Archive -Path $dir -DestinationPath "Duelio_${{ github.ref_name }}_windows_x64_portable.zip"
 
       - name: Portable zip (macOS)
         if: runner.os == 'macOS'
@@ -129,15 +129,15 @@ jobs:
         run: |
           app="$(find target/${{ matrix.target }}/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)"
           arch="${{ matrix.target == 'aarch64-apple-darwin' && 'apple-silicon' || 'intel' }}"
-          mkdir ChessForge-portable
-          cp -R "$app" ChessForge-portable/
-          touch ChessForge-portable/portable
-          cp docs/portable.txt ChessForge-portable/README.txt
-          ditto -c -k --keepParent ChessForge-portable "ChessForge_${{ github.ref_name }}_macos_${arch}_portable.zip"
+          mkdir Duelio-portable
+          cp -R "$app" Duelio-portable/
+          touch Duelio-portable/portable
+          cp docs/portable.txt Duelio-portable/README.txt
+          ditto -c -k --keepParent Duelio-portable "Duelio_${{ github.ref_name }}_macos_${arch}_portable.zip"
 
       - name: Upload the portable zip
         if: runner.os != 'Linux'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" ChessForge_*_portable.zip --clobber
+        run: gh release upload "${{ github.ref_name }}" Duelio_*_portable.zip --clobber
