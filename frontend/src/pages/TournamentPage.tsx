@@ -111,6 +111,7 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
     formatDateRange(settings.startDate, settings.endDate, locale),
     settings.place,
     t(`tournaments.pairingSystem.${settings.pairingSystem}`),
+    settings.chess960 && t("tournaments.game.chess960"),
     settings.timeControlText ?? t(`tournaments.timeControl.${settings.timeControl}`),
   ].filter(Boolean);
 

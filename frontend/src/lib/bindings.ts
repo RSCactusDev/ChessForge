@@ -138,7 +138,7 @@ export const commands = {
 	getLocalRatingReports: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<LocalRatingReport_Serialize[]>("get_local_rating_reports", { id }, options),
 	/**
 	 * Each player's local rating going into a tournament, in its time control (a chess
-	 * + checkers tournament: its chess one), to show beside the FIDE rating.
+	 * + checkers tournament: its chess one; Chess960: its own), to show beside the FIDE rating.
 	 */
 	getLocalRatingsBefore: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<EntryRating[]>("get_local_ratings_before", { id }, options),
 	/** The local rating players without a FIDE rating start with. */
@@ -199,8 +199,11 @@ export const commands = {
 	 *   absences) and withdrawn players. `lot` is a color drawn by lot in the
 	 *   frontend; it decides the top seed's color in round 1 when the settings say
 	 *   to draw, and is ignored otherwise and in later rounds.
+	 * 
+	 * `drawn_position` is a Chess960 position drawn by lot in the frontend, used only
+	 * when the tournament has a new one each round.
 	 */
-	pairNextRound: (id: TournamentId, absences: Absence[], lot: Color, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("pair_next_round", { id, absences, lot }, options),
+	pairNextRound: (id: TournamentId, absences: Absence[], lot: Color, drawnPosition: StartPosition, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("pair_next_round", { id, absences, lot, drawnPosition }, options),
 	/** Moves a game to another board (pending rounds only). */
 	moveBoard: (id: TournamentId, round: number, from: number, to: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("move_board", { id, round, from, to }, options),
 	/** Swaps the colors of a game (pending rounds only). */
@@ -213,6 +216,10 @@ export const commands = {
 	setGameKind: (id: TournamentId, round: number, board: number, kind: GameKind, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_game_kind", { id, round, board, kind }, options),
 	/** Chess + checkers: sets the game every board of a round plays. */
 	setRoundGameKind: (id: TournamentId, round: number, kind: GameKind, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_round_game_kind", { id, round, kind }, options),
+	/** Chess960: changes a round's starting position (until its first result). */
+	setStartPosition: (id: TournamentId, round: number, position: StartPosition, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("set_start_position", { id, round, position }, options),
+	/** The pieces of a Chess960 starting position, to show it on a board. */
+	getStartPosition: (position: StartPosition, options?: InvokeOptions) => __TAURI_INVOKE<StartPositionBoard>("get_start_position", { position }, options),
 	/** Closes a round once every game has a result. Its results become final. */
 	closeRound: (id: TournamentId, round: number, options?: InvokeOptions) => __TAURI_INVOKE<TournamentDetails_Serialize>("close_round", { id, round }, options),
 	/** Corrects a result in a closed round, recording the reason and the time (UTC). */
@@ -344,6 +351,9 @@ export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "p
 /**  The database file couldn't be replaced (another program still holds it). */
 "dataInUse" | "pairingProgramMissing" | "pairingProgramFailed" | "noValidPairing" | "notFideListFile" | "fileNotRead" | "notFideList";
 
+/**  A piece on the back rank. */
+export type BackRankPiece = "king" | "queen" | "rook" | "bishop" | "knight";
+
 /**  One board of a round. */
 export type BoardState = BoardState_Serialize | BoardState_Deserialize;
 
@@ -361,7 +371,7 @@ export type BoardState_Deserialize = {
 	setByWithdrawal: boolean,
 	/**  Not played: a player withdrew with their games annulled. Needs no result. */
 	notPlayed: boolean,
-	/**  Chess or checkers (the tournament's game unless it's chess + checkers). */
+	/**  Chess, checkers or Chess960 (the tournament's game unless it's chess + checkers). */
 	kind: GameKind,
 };
 
@@ -379,7 +389,7 @@ export type BoardState_Serialize = {
 	setByWithdrawal: boolean,
 	/**  Not played: a player withdrew with their games annulled. Needs no result. */
 	notPlayed: boolean,
-	/**  Chess or checkers (the tournament's game unless it's chess + checkers). */
+	/**  Chess, checkers or Chess960 (the tournament's game unless it's chess + checkers). */
 	kind: GameKind,
 };
 
@@ -474,6 +484,21 @@ export type CategoryStandings_Serialize = {
 	 *  needs isn't filled in, so they might belong here.
 	 */
 	notFilledIn: number,
+};
+
+/**  How a Chess960 tournament chooses its starting positions. */
+export type Chess960Settings = Chess960Settings_Serialize | Chess960Settings_Deserialize;
+
+/**  How a Chess960 tournament chooses its starting positions. */
+export type Chess960Settings_Deserialize = {
+	/**  The one position of every round; `None`: a new one is drawn for each round. */
+	samePosition?: StartPosition | null,
+};
+
+/**  How a Chess960 tournament chooses its starting positions. */
+export type Chess960Settings_Serialize = {
+	/**  The one position of every round; `None`: a new one is drawn for each round. */
+	samePosition: StartPosition | null,
 };
 
 /**  The club's statistics. */
@@ -984,7 +1009,9 @@ export type Game = Game_Serialize | Game_Deserialize;
  *  Which game a board plays. Only a chess + checkers tournament has both; in the
  *  others every game is the tournament's own game (see [`crate::Tournament::game_kind`]).
  */
-export type GameKind = "chess" | "checkers";
+export type GameKind = "chess" | "checkers" | 
+/**  Every game of a Chess960 tournament; never set on a single board. */
+"chess960";
 
 /**
  *  The result of a game between two players.
@@ -1088,9 +1115,9 @@ export type LocalRatingReport_Deserialize = {
 	player: TournamentPlayerId,
 	/**
 	 *  The rating this report is for: the tournament's time control, or in a chess
-	 *  + checkers tournament its chess time control or checkers.
+	 *  + checkers tournament its chess time control or checkers, or Chess960.
 	 */
-	timeControl: TimeControl,
+	timeControl: RatingPool,
 	playerId: PlayerId,
 	/**  The local rating before this tournament. */
 	before: Rating,
@@ -1120,9 +1147,9 @@ export type LocalRatingReport_Serialize = {
 	player: TournamentPlayerId,
 	/**
 	 *  The rating this report is for: the tournament's time control, or in a chess
-	 *  + checkers tournament its chess time control or checkers.
+	 *  + checkers tournament its chess time control or checkers, or Chess960.
 	 */
-	timeControl: TimeControl,
+	timeControl: RatingPool,
 	playerId: PlayerId,
 	/**  The local rating before this tournament. */
 	before: Rating,
@@ -1153,7 +1180,7 @@ export type LocalRating_Deserialize = {
 	/**  The name as entered in the player's latest tournament. */
 	surname: string,
 	firstName: string,
-	timeControl: TimeControl,
+	timeControl: RatingPool,
 	rating: Rating,
 	start: Rating,
 	startFromFide: boolean,
@@ -1167,7 +1194,7 @@ export type LocalRating_Serialize = {
 	/**  The name as entered in the player's latest tournament. */
 	surname: string,
 	firstName: string,
-	timeControl: TimeControl,
+	timeControl: RatingPool,
 	rating: Rating,
 	start: Rating,
 	startFromFide: boolean,
@@ -1190,6 +1217,7 @@ export type LocalRatings_Deserialize = {
 	rapid: LocalRating_Deserialize[],
 	blitz: LocalRating_Deserialize[],
 	checkers: LocalRating_Deserialize[],
+	chess960: LocalRating_Deserialize[],
 };
 
 /**
@@ -1201,6 +1229,7 @@ export type LocalRatings_Serialize = {
 	rapid: LocalRating_Serialize[],
 	blitz: LocalRating_Serialize[],
 	checkers: LocalRating_Serialize[],
+	chess960: LocalRating_Serialize[],
 };
 
 /**  A marathon and its stages, in the order they were added. */
@@ -1384,6 +1413,8 @@ export type PairingsSheet_Deserialize = {
 	bye?: ByeLine_Deserialize | null,
 	/**  In start-number order. */
 	absences: AbsenceLine_Deserialize[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition?: StartPositionBoard | null,
 };
 
 /**  Round pairings. */
@@ -1396,6 +1427,8 @@ export type PairingsSheet_Serialize = {
 	bye: ByeLine_Serialize | null,
 	/**  In start-number order. */
 	absences: AbsenceLine_Serialize[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition: StartPositionBoard | null,
 };
 
 /**  A player's performance rating. */
@@ -1640,6 +1673,7 @@ export type PrintHeader_Deserialize = {
 	timeControlText?: string | null,
 	/**  Chess + checkers: boards play chess or checkers (checkers games marked "š"). */
 	mixedGames: boolean,
+	chess960: boolean,
 };
 
 /**  The header every printout carries. */
@@ -1652,6 +1686,7 @@ export type PrintHeader_Serialize = {
 	timeControlText: string | null,
 	/**  Chess + checkers: boards play chess or checkers (checkers games marked "š"). */
 	mixedGames: boolean,
+	chess960: boolean,
 };
 
 /**  A player as printed. */
@@ -1742,6 +1777,12 @@ export type RatedGame_Serialize = {
  *  not a FIDE rule such as the rating floor.
  */
 export type Rating = number;
+
+/**
+ *  Which local rating a game counts for: chess has one per time control; checkers
+ *  and Chess960 have one each, whatever the time control.
+ */
+export type RatingPool = "standard" | "rapid" | "blitz" | "checkers" | "chess960";
 
 /**  A player's rating calculation for the tournament. */
 export type RatingReport = RatingReport_Serialize | RatingReport_Deserialize;
@@ -1904,6 +1945,8 @@ export type ResultSlips_Deserialize = {
 	header: PrintHeader_Deserialize,
 	round: number,
 	slips: ResultSlip_Deserialize[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition?: StartPositionBoard | null,
 };
 
 /**  Result slips for a round: one per game to be played. */
@@ -1911,6 +1954,8 @@ export type ResultSlips_Serialize = {
 	header: PrintHeader_Serialize,
 	round: number,
 	slips: ResultSlip_Serialize[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition: StartPositionBoard | null,
 };
 
 /**  How a tournament's (or a round's) games ended. */
@@ -2012,6 +2057,10 @@ export type RoundDetails_Deserialize = {
 	scoresBefore: PlayerScore[],
 	/**  Games that still need a result before the round can close. */
 	missingResults: number,
+	/**  Chess960: the starting position every board plays. */
+	startPosition?: StartPositionBoard | null,
+	/**  The position can still change ([`Tournament::start_position_editable`]). */
+	startPositionEditable: boolean,
 };
 
 /**  A round with everything its screen shows. */
@@ -2033,6 +2082,10 @@ export type RoundDetails_Serialize = {
 	scoresBefore: PlayerScore[],
 	/**  Games that still need a result before the round can close. */
 	missingResults: number,
+	/**  Chess960: the starting position every board plays. */
+	startPosition: StartPositionBoard | null,
+	/**  The position can still change ([`Tournament::start_position_editable`]). */
+	startPositionEditable: boolean,
 };
 
 export type RoundStatus = 
@@ -2060,6 +2113,8 @@ export type Round_Deserialize = {
 	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition?: StartPosition | null,
 };
 
 /**  One round of a tournament. */
@@ -2073,6 +2128,8 @@ export type Round_Serialize = {
 	absences: Absence[],
 	/**  In the order they were made. */
 	corrections: Correction[],
+	/**  Chess960: the starting position every board plays. */
+	startPosition: StartPosition | null,
 };
 
 /**  A player with their start number, as input to pairing. */
@@ -2096,7 +2153,7 @@ export type SeedingRequest = { method: "byRating" } |
 { method: "random"; seed: number } | { method: "manual"; numbers: SeededPlayer[] };
 
 /**  Why tournament settings were rejected. Sent to the frontend as a code. */
-export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount" | "buchholzOnlyInSwiss" | "mixedGamesNeedChessTimeControl";
+export type SettingsError = "nameEmpty" | "textTooLong" | "endBeforeStart" | "duplicateTiebreak" | "invalidRoundCount" | "buchholzOnlyInSwiss" | "mixedGamesNeedChessTimeControl" | "chess960NotWithCheckers";
 
 /**  Unvalidated tournament settings, as entered in a form. */
 export type SettingsInput = SettingsInput_Serialize | SettingsInput_Deserialize;
@@ -2121,6 +2178,8 @@ export type SettingsInput_Deserialize = {
 	ratedLocally?: boolean,
 	/**  Chess + checkers: each board plays chess (in `time_control`) or checkers. */
 	mixedGames?: boolean,
+	/**  Chess960 in the chess `time_control`; `None`: another game. */
+	chess960?: Chess960Settings_Deserialize | null,
 };
 
 /**  Unvalidated tournament settings, as entered in a form. */
@@ -2143,6 +2202,8 @@ export type SettingsInput_Serialize = {
 	ratedLocally: boolean,
 	/**  Chess + checkers: each board plays chess (in `time_control`) or checkers. */
 	mixedGames: boolean,
+	/**  Chess960 in the chess `time_control`; `None`: another game. */
+	chess960: Chess960Settings_Serialize | null,
 };
 
 export type Sex = "male" | "female";
@@ -2279,6 +2340,16 @@ export type Standings_Serialize = {
 
 /**  A player's start number (1-based). In round-robin it picks their row in the Berger table. */
 export type StartNumber = number;
+
+/**  A Chess960 starting position's number, 0–959. */
+export type StartPosition = number;
+
+/**  A starting position as shown on a board. */
+export type StartPositionBoard = {
+	number: StartPosition,
+	/**  The pieces from the a-file to the h-file, the same for White and Black. */
+	backRank: BackRankPiece[],
+};
 
 /**  Swiss settings. Ignored for round-robin. */
 export type SwissSettings = {
@@ -2431,7 +2502,7 @@ export type TournamentDetails_Serialize = {
 } & Tournament_Serialize;
 
 /**  Why a tournament change was rejected. Sent to the frontend as a code. */
-export type TournamentError = "notDraft" | "notMixedGames" | "mixedGamesInUse" | "deleteNotConfirmed" | "startCannotBeUndone" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
+export type TournamentError = "notDraft" | "notMixedGames" | "notChess960" | "startPositionFixed" | "mixedGamesInUse" | "deleteNotConfirmed" | "startCannotBeUndone" | "settingsFixedAfterStart" | "playerAlreadyEntered" | "playerNotInTournament" | "noPlayers" | "invalidStartNumbers" | 
 /**  An internal error (storage gave two entries the same ID), not a user mistake. */
 "duplicateTournamentPlayerId" | 
 /**  An internal error (stored start numbers don't add up), not a user mistake. */
@@ -2521,6 +2592,7 @@ export type TournamentSettings_Deserialize = {
 	swiss: SwissSettings,
 	ratedLocally: boolean,
 	mixedGames: boolean,
+	chess960?: Chess960Settings_Deserialize | null,
 };
 
 /**  Validated tournament settings. Only constructed through [`TournamentSettings::new`]. */
@@ -2538,6 +2610,7 @@ export type TournamentSettings_Serialize = {
 	swiss: SwissSettings,
 	ratedLocally: boolean,
 	mixedGames: boolean,
+	chess960: Chess960Settings_Serialize | null,
 };
 
 /**  One tournament's statistics. The highlights list everyone who shares the best. */

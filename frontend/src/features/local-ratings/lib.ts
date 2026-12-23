@@ -2,16 +2,17 @@ import type {
   LocalRating_Serialize as LocalRating,
   LocalRatingReport_Serialize as LocalRatingReport,
   LocalRatings_Serialize as LocalRatings,
-  TimeControl,
+  RatingPool,
 } from "@/lib/bindings";
 import type { LocalStandings } from "@/lib/localStanding";
 
-export const TIME_CONTROLS = [
+export const RATING_POOLS = [
   "standard",
   "rapid",
   "blitz",
   "checkers",
-] as const satisfies readonly TimeControl[];
+  "chess960",
+] as const satisfies readonly RatingPool[];
 
 /** A rating typed in a form: a whole number from 1 to 3500, else `null`. */
 export function parseRating(text: string): number | null {
@@ -29,7 +30,7 @@ export function lastChange(line: LocalRating): number | null {
 /** Each player's local rating in `timeControl`, by shared player ID. */
 export function localRatingByPlayer(
   ratings: LocalRatings,
-  timeControl: TimeControl,
+  timeControl: RatingPool,
 ): Map<number, number> {
   return new Map(ratings[timeControl].map((l) => [l.player, l.rating]));
 }

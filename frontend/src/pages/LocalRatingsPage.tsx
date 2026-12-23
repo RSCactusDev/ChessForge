@@ -5,10 +5,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocalPrintButton } from "@/features/local-ratings/components/LocalPrintButton";
 import { LocalRatingsTable } from "@/features/local-ratings/components/LocalRatingsTable";
 import { StartRatingSetting } from "@/features/local-ratings/components/StartRatingSetting";
-import { TIME_CONTROLS } from "@/features/local-ratings/lib";
+import { RATING_POOLS } from "@/features/local-ratings/lib";
 import { useLocalRatings } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
-import type { TimeControl } from "@/lib/bindings";
+import type { RatingPool } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 
@@ -16,7 +16,7 @@ export function LocalRatingsPage() {
   const { t } = useTranslation();
   const { data: language = "lt" } = useLanguage();
   const ratings = useLocalRatings();
-  const [timeControl, setTimeControl] = useState<TimeControl>("standard");
+  const [timeControl, setTimeControl] = useState<RatingPool>("standard");
   const lines = ratings.data?.[timeControl] ?? [];
 
   return (
@@ -34,11 +34,11 @@ export function LocalRatingsPage() {
           aria-label={t("localRatings.timeControl")}
           value={timeControl}
           onValueChange={(value) => {
-            const found = TIME_CONTROLS.find((tc) => tc === value);
+            const found = RATING_POOLS.find((tc) => tc === value);
             if (found) setTimeControl(found);
           }}
         >
-          {TIME_CONTROLS.map((tc) => (
+          {RATING_POOLS.map((tc) => (
             <ToggleGroupItem key={tc} value={tc} className="px-3">
               {t(`tournaments.timeControl.${tc}`)}
             </ToggleGroupItem>

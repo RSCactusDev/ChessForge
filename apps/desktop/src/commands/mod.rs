@@ -96,6 +96,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         rounds::set_result,
         rounds::set_game_kind,
         rounds::set_round_game_kind,
+        rounds::set_start_position,
+        rounds::get_start_position,
         rounds::close_round,
         rounds::correct_result,
         rounds::withdraw_player,

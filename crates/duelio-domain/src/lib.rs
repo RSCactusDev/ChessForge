@@ -4,6 +4,7 @@
 //! Anything like that is passed in as an argument.
 
 mod category;
+mod chess960;
 mod collation;
 mod colors;
 mod crosstable;
@@ -34,6 +35,9 @@ mod timestamp;
 mod tournament;
 
 pub use category::{CategoryFilter, CategoryPlace, CategoryStandings};
+pub use chess960::{
+    BackRankPiece, Chess960Settings, InvalidStartPosition, StartPosition, StartPositionBoard,
+};
 pub use collation::compare_lt;
 pub use colors::{ColorCell, ColorHistory, ColorRow, LONG_RUN, RoundColor};
 pub use crosstable::{
@@ -53,7 +57,7 @@ pub use highlight_color::{HighlightColor, UnknownHighlightColor};
 pub use language::{Language, UnknownLanguage};
 pub use lifecycle::MAX_CORRECTION_REASON_LEN;
 pub use local_rating::{
-    LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, LocalStart,
+    LocalRating, LocalRatingEvent, LocalRatingReport, LocalRatings, LocalStart, RatingPool,
     local_rating_reports, local_ratings, local_ratings_before,
 };
 pub use marathon::{

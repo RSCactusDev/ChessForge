@@ -10,7 +10,11 @@ export function PrintHeader({ header, title, p: { t, locale, template } }: Props
   const details = [
     header.place,
     formatDateRange(header.startDate, header.endDate, locale),
-    [t(`tournaments.timeControl.${header.timeControl}`), header.timeControlText]
+    [
+      header.chess960 && t("tournaments.game.chess960"),
+      t(`tournaments.timeControl.${header.timeControl}`),
+      header.timeControlText,
+    ]
       .filter(Boolean)
       .join(", "),
   ].filter(Boolean);

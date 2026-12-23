@@ -99,7 +99,10 @@
     "notMixedGames": "Only a chess + checkers tournament chooses the game per board.",
     "mixedGamesInUse": "Some boards already play the other game, so the tournament's game can't change.",
     "mixedGamesNeedChessTimeControl": "A chess + checkers tournament needs a chess time control.",
-    "dataInUse": "The data file is still in use, so it couldn't be replaced. Close other Duelio windows and try again."
+    "dataInUse": "The data file is still in use, so it couldn't be replaced. Close other Duelio windows and try again.",
+    "notChess960": "Only Chess960 tournaments have a starting position.",
+    "startPositionFixed": "This round's starting position can no longer be changed.",
+    "chess960NotWithCheckers": "Chess960 can't be combined with checkers."
   },
   "common": {
     "save": "Save",
@@ -241,7 +244,8 @@
       "standard": "Standard",
       "rapid": "Rapid",
       "blitz": "Blitz",
-      "checkers": "Checkers"
+      "checkers": "Checkers",
+      "chess960": "Chess960"
     },
     "pairingSystem": {
       "singleRoundRobin": "Round-robin",
@@ -384,7 +388,8 @@
     "game": {
       "chess": "Chess",
       "checkers": "Checkers",
-      "mixed": "Chess + checkers"
+      "mixed": "Chess + checkers",
+      "chess960": "Chess960"
     },
     "filter": {
       "status": "Status",
@@ -892,7 +897,7 @@
     "open": "Local ratings",
     "back": "Players",
     "title": "Local ratings",
-    "intro": "The club's own Elo ratings, one per time control, recalculated from every finished tournament marked \"Rated locally\", in order of their end dates. Players start from their FIDE rating, or the club's starting rating.",
+    "intro": "The club's own Elo ratings, one per time control, plus checkers and Chess960, recalculated from every finished tournament marked \"Rated locally\", in order of their end dates. Players start from their FIDE rating, or the club's starting rating.",
     "timeControl": "Time control",
     "empty": "No locally rated tournaments in this time control yet.",
     "startRating": "Starting rating without FIDE rating",
@@ -1173,6 +1178,29 @@
     "sex": {
       "female": "Women",
       "male": "Men"
+    }
+  },
+  "chess960": {
+    "title": "Starting positions",
+    "position": "Chess960 position No. {{number}}",
+    "number": "Position number",
+    "numberRange": "Enter a whole number from 0 to 959.",
+    "draw": "New position",
+    "set": "Set",
+    "example": "Example: position No. {{number}}",
+    "mode": {
+      "each": "New each round",
+      "same": "Same all tournament"
+    },
+    "eachHint": "A new position is drawn when each round is paired, the same on every board. It can be changed until the first result is entered.",
+    "sameHint": "Every round is played from this position. It can't change once the tournament has started.",
+    "editableHint": "Every board plays from this position. It can't change once the first result is entered.",
+    "pieces": {
+      "king": "K",
+      "queen": "Q",
+      "rook": "R",
+      "bishop": "B",
+      "knight": "N"
     }
   }
 }

@@ -18,7 +18,7 @@ use serde::Serialize;
 
 use crate::{
     Color, Date, GameKind, GameResult, Outcome, Player, PlayerId, Rating, RoundStatus, Sex,
-    TimeControl, Tournament, TournamentError, TournamentId, TournamentPlayer, TournamentPlayerId,
+    Tournament, TournamentError, TournamentId, TournamentPlayer, TournamentPlayerId,
     TournamentStatus, WithdrawalTreatment, compare_lt,
 };
 
@@ -220,12 +220,8 @@ fn year_of(t: &Tournament) -> u16 {
 
 /// Whether the tournament's final places say something about `game`.
 fn medals_count(t: &Tournament, game: Option<GameKind>) -> bool {
-    let only = match t.settings().time_control() {
-        TimeControl::Checkers => GameKind::Checkers,
-        _ => GameKind::Chess,
-    };
     t.status() == TournamentStatus::Finished
-        && game.is_none_or(|kind| !t.settings().mixed_games() && kind == only)
+        && game.is_none_or(|kind| !t.settings().mixed_games() && kind == t.tournament_game())
 }
 
 /// Names: as in the player list now, else as entered in the latest tournament.
@@ -668,7 +664,7 @@ fn upsets(t: &Tournament, games: &[CountedGame<'_>]) -> Vec<Upset> {
                 Outcome::Draw => return None,
             };
             let rating = |p| match g.kind {
-                GameKind::Chess => t.chess_rating_of(p),
+                GameKind::Chess | GameKind::Chess960 => t.chess_rating_of(p),
                 GameKind::Checkers => t.checkers_rating_of(p),
             };
             let upset = Upset {
@@ -717,7 +713,7 @@ fn streaks(t: &Tournament, games: &[CountedGame<'_>]) -> Vec<WinningStreak> {
 }
 
 fn performances(t: &Tournament) -> Result<Vec<Performance>, TournamentError> {
-    if t.status() == TournamentStatus::Draft || t.plays_checkers() {
+    if t.status() == TournamentStatus::Draft || !t.settings().fide_rated() {
         return Ok(Vec::new());
     }
     let min = usize::try_from(MIN_GAMES_FOR_BEST_PERFORMANCE).unwrap_or(usize::MAX);
@@ -769,6 +765,7 @@ mod tests {
 
     use super::*;
     use crate::GameResult::{BlackWin, Draw, WhiteForfeitWin, WhiteWin};
+    use crate::TimeControl;
     use crate::{
         BoardPairing, PairingSystem, PlayerDetails, PlayerInput, RoundPairings, SeededPlayer,
         SeedingRequest, SettingsInput, StartNumber, TournamentSettings,

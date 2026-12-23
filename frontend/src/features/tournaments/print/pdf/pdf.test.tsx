@@ -12,6 +12,7 @@ import type {
   PrintPlayer_Serialize as PrintPlayer,
   ResultSlips_Serialize as ResultSlips,
   StandingsSheet_Serialize as StandingsSheet,
+  StartPositionBoard,
 } from "@/lib/bindings";
 import { pdfFileName } from "@/lib/fileName";
 import i18n from "@/lib/i18n";
@@ -53,6 +54,7 @@ const header: PrintHeader = {
   timeControl: "rapid",
   timeControlText: "15 min + 10 s",
   mixedGames: false,
+  chess960: false,
 };
 
 const NAMES = [
@@ -140,6 +142,7 @@ describe("PDF printouts", () => {
         { player: player(6), pointsBefore: 1, kind: "halfPointBye" },
         { player: player(7), pointsBefore: 0, kind: "zeroPointBye" },
       ],
+      startPosition: null,
     };
     for (const p of [lt, en]) {
       const pdf = await renderToBuffer(<PairingsPdf sheet={sheet} withResults={false} p={p} />);
@@ -158,10 +161,47 @@ describe("PDF printouts", () => {
         black: player(14 - i),
         checkers: i === 1,
       })),
+      startPosition: null,
     };
     const pdf = await renderToBuffer(<SlipsPdf sheet={sheet} p={lt} />);
     expectPdf(pdf);
     expect(pages(pdf).count).toBe(3);
+  });
+
+  it("draws the Chess960 board on the pairings, and its number on the slips", async () => {
+    const startPosition: StartPositionBoard = {
+      number: 0,
+      backRank: ["bishop", "bishop", "queen", "knight", "knight", "rook", "king", "rook"],
+    };
+    const chess960 = { ...header, chess960: true };
+    const board = {
+      board: 1,
+      white: player(1),
+      whitePoints: 0,
+      black: player(2),
+      blackPoints: 0,
+      result: null,
+      notPlayed: false,
+      decidedByWithdrawal: false,
+      checkers: false,
+    };
+    const pairings: PairingsSheet = {
+      header: chess960,
+      round: 1,
+      roundCount: 5,
+      status: "published",
+      boards: [board],
+      bye: null,
+      absences: [],
+      startPosition,
+    };
+    const slips: ResultSlips = { header: chess960, round: 1, slips: [board], startPosition };
+    for (const p of [lt, en]) {
+      const pdf = await renderToBuffer(<PairingsPdf sheet={pairings} withResults={false} p={p} />);
+      expectPdf(pdf);
+      expect(pages(pdf)).toEqual({ count: 1, landscape: false });
+      expectPdf(await renderToBuffer(<SlipsPdf sheet={slips} p={p} />));
+    }
   });
 
   it("renders standings with rating changes and annulled players", async () => {
@@ -433,6 +473,7 @@ describe("PDF file names", () => {
       })),
       bye: null,
       absences: [],
+      startPosition: null,
     }));
     for (const p of [lt, en]) {
       const single = await renderToBuffer(<PlayerListPdf sheet={playerList} p={p} />);

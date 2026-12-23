@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::player::{Rating, Ratings};
-use crate::{ByePoints, Date};
+use crate::{ByePoints, Chess960Settings, Date};
 
 /// Time-control category. Selects which FIDE rating the tournament uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -239,6 +239,9 @@ pub struct SettingsInput {
     /// Chess + checkers: each board plays chess (in `time_control`) or checkers.
     #[serde(default)]
     pub mixed_games: bool,
+    /// Chess960 in the chess `time_control`; `None`: another game.
+    #[serde(default)]
+    pub chess960: Option<Chess960Settings>,
 }
 
 fn yes() -> bool {
@@ -263,6 +266,7 @@ pub struct TournamentSettings {
     swiss: SwissSettings,
     rated_locally: bool,
     mixed_games: bool,
+    chess960: Option<Chess960Settings>,
 }
 
 impl TournamentSettings {
@@ -289,6 +293,12 @@ impl TournamentSettings {
         if input.mixed_games && input.time_control == TimeControl::Checkers {
             return Err(SettingsError::MixedGamesNeedChessTimeControl);
         }
+        // Chess960 is one game of its own: not checkers, nor mixed with it.
+        if input.chess960.is_some()
+            && (input.mixed_games || input.time_control == TimeControl::Checkers)
+        {
+            return Err(SettingsError::Chess960NotWithCheckers);
+        }
         Ok(TournamentSettings {
             name: bounded(name)?,
             place: optional_text(input.place)?,
@@ -303,6 +313,7 @@ impl TournamentSettings {
             swiss: input.swiss,
             rated_locally: input.rated_locally,
             mixed_games: input.mixed_games,
+            chess960: input.chess960,
         })
     }
 
@@ -348,10 +359,14 @@ impl TournamentSettings {
     pub fn mixed_games(&self) -> bool {
         self.mixed_games
     }
-    /// FIDE rates it (chess only): checkers and chess + checkers aren't, so they have
-    /// no FIDE rating changes or TRF export.
+    /// A Chess960 tournament's choice of starting positions; `None`: another game.
+    pub fn chess960(&self) -> Option<Chess960Settings> {
+        self.chess960
+    }
+    /// FIDE rates it (ordinary chess only): checkers, chess + checkers and Chess960
+    /// aren't, so they have no FIDE rating changes or TRF export.
     pub fn fide_rated(&self) -> bool {
-        self.time_control != TimeControl::Checkers && !self.mixed_games
+        self.time_control != TimeControl::Checkers && !self.mixed_games && self.chess960.is_none()
     }
     /// The same settings, counted for the local ratings or not.
     /// The same settings under another name (allowed in any status: the name
@@ -381,6 +396,7 @@ impl TournamentSettings {
             swiss: self.swiss,
             rated_locally: self.rated_locally,
             mixed_games: self.mixed_games,
+            chess960: self.chess960,
         }
     }
 
@@ -399,7 +415,7 @@ impl TournamentSettings {
     }
 
     /// Whether `other` changes a setting that's fixed once the tournament starts:
-    /// time control, pairing system (and double round-robin order), bye points,
+    /// time control, Chess960 and its positions, pairing system (and double round-robin order), bye points,
     /// tiebreaks or the Swiss settings. (Tiebreaks must be
     /// announced before the start.) Name, place, dates and time-control text stay editable.
     pub fn changes_fixed_settings(&self, other: &TournamentSettings) -> bool {
@@ -408,6 +424,7 @@ impl TournamentSettings {
         let checkers = self.time_control == TimeControl::Checkers
             || other.time_control == TimeControl::Checkers;
         (self.time_control != other.time_control && !checkers)
+            || self.chess960 != other.chess960
             || self.pairing_system != other.pairing_system
             || self.double_round_robin_order != other.double_round_robin_order
             || self.bye_points != other.bye_points
@@ -435,6 +452,8 @@ pub enum SettingsError {
     BuchholzOnlyInSwiss,
     #[error("a chess + checkers tournament needs a chess time control")]
     MixedGamesNeedChessTimeControl,
+    #[error("Chess960 can't be combined with checkers")]
+    Chess960NotWithCheckers,
 }
 
 fn bounded(text: &str) -> Result<String, SettingsError> {
@@ -470,6 +489,7 @@ pub(crate) mod tests {
             swiss: SwissSettings::default(),
             rated_locally: true,
             mixed_games: false,
+            chess960: None,
         }
     }
 

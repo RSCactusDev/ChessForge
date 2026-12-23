@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { num, td, th } from "@/components/print/cells";
 import type { PrintT } from "@/components/print/usePrintT";
-import type { LocalRating_Serialize as LocalRating, TimeControl } from "@/lib/bindings";
+import type { LocalRating_Serialize as LocalRating, RatingPool } from "@/lib/bindings";
 import { formatDay } from "@/lib/formatDay";
 import { displayName } from "@/lib/names";
 import { formatChange } from "@/lib/ratingFormat";
@@ -10,7 +10,7 @@ import { lastChange } from "../lib";
 
 type Props = {
   lines: LocalRating[];
-  timeControl: TimeControl;
+  timeControl: RatingPool;
   history: boolean;
   /** When printed (the frontend's date). */
   date: string;

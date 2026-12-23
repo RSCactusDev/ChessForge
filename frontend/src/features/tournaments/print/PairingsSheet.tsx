@@ -1,9 +1,10 @@
+import { MiniBoard, pieceLetters } from "@/components/MiniBoard";
 import type { PrintT } from "@/components/print/usePrintT";
 import type { PairingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import { formatPoints } from "@/lib/score";
 import { NOTATION } from "../results";
 import { num, PlayerName, td, th } from "./cells";
-import { showsResult } from "./lib";
+import { showsResult, startPositionText } from "./lib";
 import { PrintHeader } from "./PrintHeader";
 
 type Props = { sheet: Sheet; withResults: boolean; p: PrintT };
@@ -20,6 +21,19 @@ export function PairingsSheet({ sheet, withResults, p }: Props) {
         title={t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
         p={p}
       />
+      {sheet.startPosition && (
+        <div className="mb-4 flex break-inside-avoid items-center gap-4">
+          <MiniBoard position={sheet.startPosition} className="size-[42mm]" />
+          <div>
+            <p className="font-semibold text-[13pt]">
+              {t("chess960.position", { number: sheet.startPosition.number })}
+            </p>
+            <p className="text-[13pt] tracking-widest">
+              {pieceLetters(sheet.startPosition.backRank, t)}
+            </p>
+          </div>
+        </div>
+      )}
       <PairingsTable sheet={sheet} withResults={withResults} p={p} />
     </>
   );
@@ -36,6 +50,7 @@ export function AllPairingsSheet({ sheets, p }: { sheets: readonly Sheet[]; p: P
         <div key={sheet.round} className="mb-6 break-inside-avoid">
           <h2 className="mb-1 font-semibold text-[11pt]">
             {p.t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
+            {sheet.startPosition && ` · ${startPositionText(sheet.startPosition, p.t)}`}
           </h2>
           <PairingsTable sheet={sheet} withResults p={p} />
         </div>

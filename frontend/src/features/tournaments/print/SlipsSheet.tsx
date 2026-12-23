@@ -4,7 +4,7 @@ import type {
   ResultSlip_Serialize as Slip,
 } from "@/lib/bindings";
 import { PlayerName } from "./cells";
-import { chunk, SLIPS_PER_PAGE } from "./lib";
+import { chunk, SLIPS_PER_PAGE, startPositionText } from "./lib";
 
 type Props = { sheet: ResultSlips; p: PrintT };
 
@@ -40,6 +40,9 @@ function SlipCard({ slip, sheet, p: { t } }: { slip: Slip; sheet: ResultSlips; p
           {sheet.header.mixedGames &&
             ` · ${t(`tournaments.game.${slip.checkers ? "checkers" : "chess"}`)}`}
         </p>
+        {sheet.startPosition && (
+          <p className="text-[10pt]">{startPositionText(sheet.startPosition, t)}</p>
+        )}
       </div>
       <dl className="grid gap-2">
         <div>

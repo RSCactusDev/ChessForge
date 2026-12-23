@@ -1,7 +1,7 @@
 use duelio_domain::{
     Absence, CategoryFilter, CategoryStandings, Color, Crosstable, GameKind, GameResult, KFactor,
-    RatingReport, RoundDetails, Standings, TournamentDetails, TournamentError, TournamentId,
-    TournamentPlayerId, WithdrawalTreatment,
+    RatingReport, RoundDetails, Standings, StartPosition, StartPositionBoard, TournamentDetails,
+    TournamentError, TournamentId, TournamentPlayerId, WithdrawalTreatment,
 };
 use duelio_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
@@ -30,12 +30,16 @@ macro_rules! change {
 ///   absences) and withdrawn players. `lot` is a color drawn by lot in the
 ///   frontend; it decides the top seed's color in round 1 when the settings say
 ///   to draw, and is ignored otherwise and in later rounds.
+///
+/// `drawn_position` is a Chess960 position drawn by lot in the frontend, used only
+/// when the tournament has a new one each round.
 #[tauri::command]
 pub async fn pair_next_round(
     state: State<'_, AppState>,
     id: TournamentId,
     absences: Vec<Absence>,
     lot: Color,
+    drawn_position: StartPosition,
 ) -> Result<TournamentDetails, ErrorCode> {
     let program = bbp_program();
     change!(state, id, |t, _ctx| {
@@ -63,7 +67,8 @@ pub async fn pair_next_round(
             // The domain checks bbpPairings' result: everyone once, no rematch, at
             // most one pairing bye each, the ½-point bye limits.
             t.add_round_with_absences(pairings, absences)?
-        }
+        };
+        t.use_drawn_position(round, drawn_position)?
     })
 }
 
@@ -143,6 +148,24 @@ pub async fn set_round_game_kind(
     kind: GameKind,
 ) -> Result<TournamentDetails, ErrorCode> {
     change!(state, id, |t, _ctx| t.set_round_game_kind(round, kind)?)
+}
+
+/// Chess960: changes a round's starting position (until its first result).
+#[tauri::command]
+pub async fn set_start_position(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    round: u16,
+    position: StartPosition,
+) -> Result<TournamentDetails, ErrorCode> {
+    change!(state, id, |t, _ctx| t
+        .set_start_position(round, position)?)
+}
+
+/// The pieces of a Chess960 starting position, to show it on a board.
+#[tauri::command]
+pub fn get_start_position(position: StartPosition) -> StartPositionBoard {
+    position.board()
 }
 
 /// Closes a round once every game has a result. Its results become final.

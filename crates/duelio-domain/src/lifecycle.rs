@@ -8,8 +8,8 @@ use crate::round::{
     WithdrawalTreatment,
 };
 use crate::{
-    Color, FirstColor, GameResult, PairingSystem, RoundPairings, Tournament, TournamentError,
-    TournamentPlayerId, TournamentStatus, UtcTimestamp,
+    Color, FirstColor, GameResult, PairingSystem, RoundPairings, StartPosition, Tournament,
+    TournamentError, TournamentPlayerId, TournamentStatus, UtcTimestamp,
 };
 
 /// Longest accepted correction reason, in characters.
@@ -167,8 +167,57 @@ impl Tournament {
             bye: pairings.bye,
             absences,
             corrections: Vec::new(),
+            start_position: self.settings.chess960().and_then(|c| c.same_position),
         });
         Ok(&self.rounds[self.rounds.len() - 1])
+    }
+
+    /// Gives a round just paired its Chess960 position, `drawn` by lot, if the
+    /// tournament draws a new one for each round; else does nothing.
+    pub fn use_drawn_position(
+        &mut self,
+        round: u16,
+        drawn: StartPosition,
+    ) -> Result<(), TournamentError> {
+        if self.draws_each_round() {
+            self.set_start_position(round, drawn)?;
+        }
+        Ok(())
+    }
+
+    /// Changes a round's Chess960 position: only when each round has its own, and
+    /// until the round's first result is entered.
+    pub fn set_start_position(
+        &mut self,
+        round: u16,
+        position: StartPosition,
+    ) -> Result<(), TournamentError> {
+        self.check_started()?;
+        if self.settings.chess960().is_none() {
+            return Err(TournamentError::NotChess960);
+        }
+        if !self.start_position_editable(self.round(round).ok_or(TournamentError::RoundNotFound)?) {
+            return Err(TournamentError::StartPositionFixed);
+        }
+        self.round_mut(round)?.start_position = Some(position);
+        Ok(())
+    }
+
+    fn draws_each_round(&self) -> bool {
+        self.settings
+            .chess960()
+            .is_some_and(|c| c.same_position.is_none())
+    }
+
+    /// Whether the round's Chess960 position can still change. Results a withdrawal
+    /// set don't count: nothing was played.
+    pub fn start_position_editable(&self, round: &Round) -> bool {
+        self.draws_each_round()
+            && round.status != RoundStatus::Closed
+            && round
+                .games
+                .iter()
+                .all(|g| g.result.is_none() || self.set_by_withdrawal(round.number, g))
     }
 
     /// Moves a game to another board (Pending rounds only). Other games shift up or down.
@@ -237,7 +286,7 @@ impl Tournament {
         board: u16,
         kind: GameKind,
     ) -> Result<(), TournamentError> {
-        self.check_kind_editable(round)?;
+        self.check_kind_editable(round, kind)?;
         let game = self
             .round_mut(round)?
             .game_mut(board)
@@ -252,16 +301,16 @@ impl Tournament {
         round: u16,
         kind: GameKind,
     ) -> Result<(), TournamentError> {
-        self.check_kind_editable(round)?;
+        self.check_kind_editable(round, kind)?;
         for game in &mut self.round_mut(round)?.games {
             game.kind = kind;
         }
         Ok(())
     }
 
-    fn check_kind_editable(&self, round: u16) -> Result<(), TournamentError> {
+    fn check_kind_editable(&self, round: u16, kind: GameKind) -> Result<(), TournamentError> {
         self.check_started()?;
-        if !self.settings.mixed_games() {
+        if !self.settings.mixed_games() || kind == GameKind::Chess960 {
             return Err(TournamentError::NotMixedGames);
         }
         let r = self.round(round).ok_or(TournamentError::RoundNotFound)?;
@@ -740,6 +789,92 @@ mod tests {
         assert_eq!(t.rounds().len(), 1);
     }
 
+    fn chess960(same_position: Option<StartPosition>) -> Tournament {
+        let t = started(4, PairingSystem::SingleRoundRobin);
+        let settings = TournamentSettings::new(SettingsInput {
+            chess960: Some(crate::Chess960Settings { same_position }),
+            ..t.settings().input()
+        })
+        .unwrap();
+        // Which game is played is fixed after the start: change it as a draft.
+        let mut t = t;
+        assert_eq!(
+            t.update_settings(settings.clone()),
+            Err(TournamentError::SettingsFixedAfterStart)
+        );
+        t.undo_start().unwrap();
+        t.update_settings(settings).unwrap();
+        t.start().unwrap();
+        t
+    }
+
+    #[test]
+    fn chess960_position_changes_until_the_first_result() {
+        let position = |n| StartPosition::new(n).unwrap();
+        let mut t = chess960(None);
+        add_berger_4(&mut t, 1);
+        t.use_drawn_position(1, position(100)).unwrap();
+        assert_eq!(t.round(1).unwrap().start_position(), Some(position(100)));
+        t.publish_round(1).unwrap();
+        t.set_start_position(1, position(518)).unwrap();
+        let details = t.round_details(1).unwrap();
+        assert!(details.start_position_editable);
+        assert_eq!(details.start_position, Some(position(518).board()));
+        assert_eq!(details.boards[0].kind, GameKind::Chess960);
+
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        assert_eq!(
+            t.set_start_position(1, position(1)),
+            Err(TournamentError::StartPositionFixed)
+        );
+        // Clearing the only result opens it again.
+        t.set_result(1, 1, None).unwrap();
+        t.set_start_position(1, position(1)).unwrap();
+        t.set_result(1, 1, Some(WhiteWin)).unwrap();
+        t.set_result(1, 2, Some(Draw)).unwrap();
+        t.close_round(1).unwrap();
+        assert_eq!(
+            t.set_start_position(1, position(2)),
+            Err(TournamentError::StartPositionFixed)
+        );
+        assert_eq!(t.round(1).unwrap().start_position(), Some(position(1)));
+    }
+
+    #[test]
+    fn chess960_same_position_every_round() {
+        let position = |n| StartPosition::new(n).unwrap();
+        let mut t = chess960(Some(position(7)));
+        add_berger_4(&mut t, 1);
+        t.use_drawn_position(1, position(100)).unwrap();
+        assert_eq!(t.round(1).unwrap().start_position(), Some(position(7)));
+        assert_eq!(
+            t.set_start_position(1, position(8)),
+            Err(TournamentError::StartPositionFixed)
+        );
+        // Other games have no position; Chess960 isn't combined with checkers.
+        let mut chess = started(4, PairingSystem::SingleRoundRobin);
+        add_berger_4(&mut chess, 1);
+        chess.use_drawn_position(1, position(100)).unwrap();
+        assert_eq!(chess.round(1).unwrap().start_position(), None);
+        assert_eq!(
+            chess.set_start_position(1, position(8)),
+            Err(TournamentError::NotChess960)
+        );
+        for (time_control, mixed_games) in
+            [(TimeControl::Checkers, false), (TimeControl::Rapid, true)]
+        {
+            assert_eq!(
+                TournamentSettings::new(SettingsInput {
+                    time_control,
+                    mixed_games,
+                    ..t.settings().input()
+                }),
+                Err(crate::SettingsError::Chess960NotWithCheckers)
+            );
+        }
+        assert!(!t.settings().fide_rated());
+    }
+
     #[test]
     fn chess_and_checkers_boards_until_the_round_is_closed() {
         let mut t = started(4, PairingSystem::SingleRoundRobin);
@@ -768,12 +903,12 @@ mod tests {
         };
         assert_eq!(kinds(&t, 1), [GameKind::Chess, GameKind::Checkers]);
         assert_eq!(
-            t.game_time_control(&t.round(1).unwrap().games()[1]),
-            TimeControl::Checkers
+            t.rating_pool(&t.round(1).unwrap().games()[1]),
+            crate::RatingPool::Checkers
         );
         assert_eq!(
-            t.game_time_control(&t.round(1).unwrap().games()[0]),
-            TimeControl::Standard
+            t.rating_pool(&t.round(1).unwrap().games()[0]),
+            crate::RatingPool::Standard
         );
         // Leaving chess + checkers needs every game to be the new single game.
         let chess_only = TournamentSettings::new(SettingsInput {

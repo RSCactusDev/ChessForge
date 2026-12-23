@@ -57,6 +57,8 @@ appears once.
   **chess + checkers** tournament each round, or any single board, can be played as
   chess or checkers: chess games count for the local chess rating, checkers games
   for the local checkers rating, and checkers games are marked "š".
+- **Chess960:** a new starting position drawn for each round, or one for the whole
+  tournament, shown on a small board on screen and on the printed pairings.
 - **Groups:** one tournament can have several groups (for example *Adults* and
   *Children*) shown as tabs under one name. Split a tournament into groups, join
   existing tournaments into one, add, rename, reorder, take out or delete groups.
@@ -89,8 +91,8 @@ Combine several tournaments (stages) into one overall standings table:
 Ties are broken by the best single stage, then the lowest sum of places.
 
 ### Local club ratings
-The club's own Elo ratings, one each for standard, rapid, blitz and checkers. They are
-recalculated from every finished tournament marked **Rated locally**, with each
+The club's own Elo ratings, one each for standard, rapid, blitz, checkers and
+Chess960. They are recalculated from every finished tournament marked **Rated locally**, with each
 player's history and performance rating.
 
 ### Printing, PDF and TRF

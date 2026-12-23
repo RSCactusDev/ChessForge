@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rounds SET status = ?, bye_player_id = ?, start_position = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "673d0d24d79b019024ebaf3c7436ce31a8726216c5825cfb63d1b11e4506ae6e"
+}

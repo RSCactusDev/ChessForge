@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{GameResult, Points, TournamentPlayerId, UtcTimestamp};
+use crate::{GameResult, Points, StartPosition, TournamentPlayerId, UtcTimestamp};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -25,6 +25,8 @@ pub enum GameKind {
     #[default]
     Chess,
     Checkers,
+    /// Every game of a Chess960 tournament; never set on a single board.
+    Chess960,
 }
 
 /// A game in a round. Its board number is its position in the round (1-based).
@@ -105,6 +107,8 @@ pub struct Round {
     pub(crate) absences: Vec<Absence>,
     /// In the order they were made.
     pub(crate) corrections: Vec<Correction>,
+    /// Chess960: the starting position every board plays.
+    pub(crate) start_position: Option<StartPosition>,
 }
 
 impl Round {
@@ -123,12 +127,19 @@ impl Round {
             bye,
             absences: Vec::new(),
             corrections,
+            start_position: None,
         }
     }
 
     /// Adds the absences of a round loaded from storage.
     pub fn with_absences(mut self, absences: Vec<Absence>) -> Self {
         self.absences = absences;
+        self
+    }
+
+    /// Adds the Chess960 position of a round loaded from storage.
+    pub fn with_start_position(mut self, position: Option<StartPosition>) -> Self {
+        self.start_position = position;
         self
     }
 
@@ -153,6 +164,10 @@ impl Round {
             .iter()
             .find(|a| a.player == player)
             .map(|a| a.kind)
+    }
+    /// The Chess960 starting position (`None` in other games).
+    pub fn start_position(&self) -> Option<StartPosition> {
+        self.start_position
     }
     pub fn corrections(&self) -> &[Correction] {
         &self.corrections

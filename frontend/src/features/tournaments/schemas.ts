@@ -5,6 +5,7 @@ import type {
   SettingsInput_Deserialize as SettingsInput,
   TournamentSettings_Serialize as TournamentSettings,
 } from "@/lib/bindings";
+import { drawStartPosition, isStartPosition } from "@/lib/chessPieces";
 import { DEFAULT_TIEBREAKS, isSwissOnlyTiebreak, TIEBREAKS, TIME_CONTROLS, today } from "./lib";
 
 // Mirrors the Rust rules in duelio-domain (settings.rs). Rust has the final say;
@@ -48,6 +49,10 @@ export const settingsFormSchema = z
     swissNoHalfByesLast: wholeNumber(MAX_SWISS_ROUNDS, "tournaments.form.wholeNumber"),
     ratedLocally: z.boolean(),
     mixedGames: z.boolean(),
+    chess960: z.boolean(),
+    /** Chess960: one position all tournament, not a new one each round. */
+    samePosition: z.boolean(),
+    startPosition: z.number({ error: "chess960.numberRange" }),
   })
   .refine(
     (v) =>
@@ -58,6 +63,10 @@ export const settingsFormSchema = z
   .refine((v) => v.pairingSystem === "swissDutch" || !v.tiebreaks.some(isSwissOnlyTiebreak), {
     message: errorKey("buchholzOnlyInSwiss"),
     path: ["tiebreaks"],
+  })
+  .refine((v) => !v.chess960 || !v.samePosition || isStartPosition(v.startPosition), {
+    message: "chess960.numberRange",
+    path: ["startPosition"],
   })
   // ISO dates compare correctly as text.
   .refine((v) => v.endDate >= v.startDate, {
@@ -84,6 +93,9 @@ export function defaultSettingsForm(): SettingsFormValues {
     ...swissFormDefaults,
     ratedLocally: true,
     mixedGames: false,
+    chess960: false,
+    samePosition: false,
+    startPosition: drawStartPosition(),
   };
 }
 
@@ -113,6 +125,9 @@ export function settingsFormValuesOf(s: TournamentSettings): SettingsFormValues 
     swissNoHalfByesLast: s.swiss.noHalfByesLast,
     ratedLocally: s.ratedLocally,
     mixedGames: s.mixedGames,
+    chess960: s.chess960 !== null,
+    samePosition: s.chess960 !== null && s.chess960.samePosition !== null,
+    startPosition: s.chess960?.samePosition ?? drawStartPosition(),
   };
 }
 
@@ -139,6 +154,7 @@ export function toSettingsInput(v: SettingsFormValues): SettingsInput {
     ratedLocally: v.ratedLocally,
     // Chess + checkers needs a chess time control (Rust checks it too).
     mixedGames: v.mixedGames && v.timeControl !== "checkers",
+    chess960: v.chess960 ? { samePosition: v.samePosition ? v.startPosition : null } : null,
   };
 }
 

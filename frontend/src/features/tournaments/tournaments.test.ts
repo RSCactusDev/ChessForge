@@ -33,6 +33,18 @@ function errorsOf(values: SettingsFormValues): Record<string, string> {
 }
 
 describe("settings form", () => {
+  it("sends Chess960 positions only when the tournament plays Chess960", () => {
+    const form = { ...valid, startPosition: 518 };
+    const sent = (v: Partial<typeof form>) => toSettingsInput({ ...form, ...v }).chess960;
+    expect(sent({ chess960: false, samePosition: true })).toBeNull();
+    expect(sent({ chess960: true, samePosition: false })).toEqual({ samePosition: null });
+    expect(sent({ chess960: true, samePosition: true })).toEqual({ samePosition: 518 });
+    const accepted = (v: Partial<typeof form>) =>
+      settingsFormSchema.safeParse({ ...form, ...v }).success;
+    expect(accepted({ chess960: true, samePosition: true, startPosition: 960 })).toBe(false);
+    expect(accepted({ chess960: true, samePosition: true, startPosition: 0 })).toBe(true);
+  });
+
   it("accepts a valid tournament and trims text", () => {
     expect(errorsOf(valid)).toEqual({});
     const input = toSettingsInput(valid);

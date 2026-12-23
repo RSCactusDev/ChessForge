@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { localRatingByPlayer, TIME_CONTROLS } from "@/features/local-ratings/lib";
+import { localRatingByPlayer, RATING_POOLS } from "@/features/local-ratings/lib";
 import { useLocalRatings } from "@/features/local-ratings/queries";
 import { DeletePlayerDialog } from "@/features/players/components/DeletePlayerDialog";
 import { FideListPanel } from "@/features/players/components/FideListPanel";
@@ -14,7 +14,7 @@ import { PlayersTable } from "@/features/players/components/PlayersTable";
 import { matchesSearch } from "@/features/players/lib";
 import { usePlayers } from "@/features/players/queries";
 import { useLanguage } from "@/features/settings/queries";
-import type { Player_Serialize as Player, TimeControl } from "@/lib/bindings";
+import type { Player_Serialize as Player, RatingPool } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { INTL_LOCALE } from "@/lib/language";
 import { localStartRating } from "@/lib/timeControl";
@@ -30,7 +30,7 @@ export function PlayersPage() {
   });
   const [toDelete, setToDelete] = useState<Player | null>(null);
   const localRatings = useLocalRatings();
-  const [localControl, setLocalControl] = useState<TimeControl>("standard");
+  const [localControl, setLocalControl] = useState<RatingPool>("standard");
   const local = useMemo(() => {
     if (!localRatings.data) return undefined;
     const byPlayer = localRatingByPlayer(localRatings.data, localControl);
@@ -111,11 +111,11 @@ export function PlayersPage() {
               aria-label={t("players.localColumn")}
               value={localControl}
               onValueChange={(value) => {
-                const found = TIME_CONTROLS.find((tc) => tc === value);
+                const found = RATING_POOLS.find((tc) => tc === value);
                 if (found) setLocalControl(found);
               }}
             >
-              {TIME_CONTROLS.map((tc) => (
+              {RATING_POOLS.map((tc) => (
                 <ToggleGroupItem key={tc} value={tc} className="px-2.5">
                   {t(`tournaments.timeControl.${tc}`)}
                 </ToggleGroupItem>

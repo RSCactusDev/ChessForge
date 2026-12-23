@@ -1,5 +1,7 @@
+import { pieceLetters } from "@/components/MiniBoard";
 import { isPrintTemplate } from "@/components/print/template";
-import type { Language, PrintTemplate } from "@/lib/bindings";
+import type { PrintT } from "@/components/print/usePrintT";
+import type { Language, PrintTemplate, StartPositionBoard } from "@/lib/bindings";
 import { isLanguage } from "@/lib/language";
 import { type Category, isActive, parseCategory, writeCategory } from "../category";
 
@@ -147,4 +149,9 @@ export function startNumberNote(startNumber: number | null, labels?: readonly nu
 /** Standings or crosstable after the last round (medals are for final places only). */
 export function isFinalSheet(sheet: { afterRound: number; roundCount: number }): boolean {
   return sheet.afterRound > 0 && sheet.afterRound === sheet.roundCount;
+}
+
+/** "Position No. 518 (RNBQKBNR)", for one-line places. */
+export function startPositionText(position: StartPositionBoard, t: PrintT["t"]): string {
+  return `${t("chess960.position", { number: position.number })} (${pieceLetters(position.backRank, t)})`;
 }

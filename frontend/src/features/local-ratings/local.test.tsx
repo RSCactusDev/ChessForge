@@ -65,6 +65,7 @@ const ratings: LocalRatings = {
   standard: [line(1, 1234, [10, 24]), line(2, 1190, [-10])],
   rapid: [],
   checkers: [],
+  chess960: [],
   blitz: [line(2, 1300, [])],
 };
 

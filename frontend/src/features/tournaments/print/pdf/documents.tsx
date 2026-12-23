@@ -1,5 +1,7 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
+import { pieceLetters } from "@/components/MiniBoard";
 import { PdfMedal } from "@/components/print/pdf/Decor";
+import { PdfMiniBoard } from "@/components/print/pdf/PdfMiniBoard";
 import { s as base, pdfStyles } from "@/components/print/pdf/styles";
 import { medalRank } from "@/components/print/template";
 import type { PrintT } from "@/components/print/usePrintT";
@@ -28,6 +30,7 @@ import {
   sheetNeedsLandscape,
   showsResult,
   startNumberNote,
+  startPositionText,
 } from "../lib";
 import { afterRoundTitle, standingsTitle } from "../StandingsSheet";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
@@ -180,6 +183,19 @@ export function PairingsPdf({
     <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
       <Page size="A4" style={s.page}>
         <PdfHeader header={sheet.header} title={title} p={p} />
+        {sheet.startPosition && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 }}>
+            <PdfMiniBoard position={sheet.startPosition} size={118} />
+            <View>
+              <Text style={[s.bold, { fontSize: 13 }]}>
+                {t("chess960.position", { number: sheet.startPosition.number })}
+              </Text>
+              <Text style={{ fontSize: 13, letterSpacing: 1.5 }}>
+                {pieceLetters(sheet.startPosition.backRank, t)}
+              </Text>
+            </View>
+          </View>
+        )}
         <PairingsRows sheet={sheet} withResults={withResults} fixedHead p={p} />
         <PdfPageNumbers />
       </Page>
@@ -208,6 +224,7 @@ export function AllPairingsPage({ sheets, p }: { sheets: readonly PairingsSheet[
         >
           <Text style={[s.bold, { fontSize: 11, marginBottom: 3 }]} minPresenceAhead={60}>
             {t("print.roundOf", { number: sheet.round, count: sheet.roundCount })}
+            {sheet.startPosition ? ` · ${startPositionText(sheet.startPosition, t)}` : ""}
           </Text>
           <PairingsRows sheet={sheet} withResults fixedHead={false} p={p} />
         </View>
@@ -264,6 +281,11 @@ function Slip({ slip, sheet, p: { t } }: { slip: ResultSlip; sheet: ResultSlips;
           ? ` · ${t(`tournaments.game.${slip.checkers ? "checkers" : "chess"}`)}`
           : ""}
       </Text>
+      {sheet.startPosition && (
+        <Text style={{ fontSize: 9, marginTop: 2 }}>
+          {startPositionText(sheet.startPosition, t)}
+        </Text>
+      )}
       <Text style={{ fontSize: 8, marginTop: 14 }}>{t("print.slip.white")}</Text>
       <Text
         style={[base.bold, { fontSize: 11 }]}

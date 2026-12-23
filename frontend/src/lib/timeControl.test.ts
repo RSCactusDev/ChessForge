@@ -21,5 +21,6 @@ describe("time controls", () => {
     expect(isFideRated({ timeControl: "checkers" })).toBe(false);
     expect(isFideRated({ timeControl: "rapid" })).toBe(true);
     expect(isFideRated({ timeControl: "rapid", mixedGames: true })).toBe(false);
+    expect(isFideRated({ timeControl: "rapid", chess960: { samePosition: null } })).toBe(false);
   });
 });

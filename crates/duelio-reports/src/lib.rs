@@ -4,9 +4,9 @@
 
 use duelio_domain::{
     AbsenceKind, CategoryFilter, Color, ColorCell, Date, GameKind, GameResult, PairingSystem,
-    Points, Rating, RoundAbsence, RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl,
-    Title, Tournament, TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment,
-    compare_lt,
+    Points, Rating, RoundAbsence, RoundCell, RoundStatus, StartPositionBoard, Tiebreak,
+    TiebreakValue, TimeControl, Title, Tournament, TournamentError, TournamentPlayer,
+    TournamentPlayerId, WithdrawalTreatment, compare_lt,
 };
 use std::cmp::Ordering;
 
@@ -25,6 +25,7 @@ pub struct PrintHeader {
     pub time_control_text: Option<String>,
     /// Chess + checkers: boards play chess or checkers (checkers games marked "š").
     pub mixed_games: bool,
+    pub chess960: bool,
 }
 
 /// A player as printed.
@@ -101,6 +102,8 @@ pub struct PairingsSheet {
     pub bye: Option<ByeLine>,
     /// In start-number order.
     pub absences: Vec<AbsenceLine>,
+    /// Chess960: the starting position every board plays.
+    pub start_position: Option<StartPositionBoard>,
 }
 
 /// One slip: a board for the players to fill in and sign.
@@ -138,6 +141,8 @@ pub struct ResultSlips {
     pub header: PrintHeader,
     pub round: u16,
     pub slips: Vec<ResultSlip>,
+    /// Chess960: the starting position every board plays.
+    pub start_position: Option<StartPositionBoard>,
 }
 
 /// A line of the standings.
@@ -365,6 +370,7 @@ fn header(t: &Tournament) -> PrintHeader {
         time_control: s.time_control(),
         time_control_text: s.time_control_text().map(str::to_owned),
         mixed_games: s.mixed_games(),
+        chess960: s.chess960().is_some(),
     }
 }
 
@@ -470,6 +476,7 @@ pub fn pairings(t: &Tournament, round: u16) -> Result<PairingsSheet, TournamentE
         boards,
         bye,
         absences,
+        start_position: details.start_position,
     })
 }
 
@@ -494,6 +501,10 @@ pub fn result_slips(t: &Tournament, round: u16) -> Result<ResultSlips, Tournamen
         header: header(t),
         round,
         slips,
+        start_position: t
+            .round(round)
+            .and_then(|r| r.start_position())
+            .map(|p| p.board()),
     })
 }
 

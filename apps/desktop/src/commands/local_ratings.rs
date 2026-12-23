@@ -1,7 +1,7 @@
 //! The club's local ratings (spec §8a): always recalculated from the tournaments.
 
 use duelio_domain::{
-    EntryRating, LocalRatingReport, LocalRatings, LocalStart, Rating, TimeControl, TournamentId,
+    EntryRating, LocalRatingReport, LocalRatings, LocalStart, Rating, TournamentId,
     local_rating_reports, local_ratings, local_ratings_before,
 };
 use tauri::State;
@@ -33,7 +33,7 @@ pub async fn get_local_rating_reports(
 }
 
 /// Each player's local rating going into a tournament, in its time control (a chess
-/// + checkers tournament: its chess one), to show beside the FIDE rating.
+/// + checkers tournament: its chess one; Chess960: its own), to show beside the FIDE rating.
 #[tauri::command]
 pub async fn get_local_ratings_before(
     state: State<'_, AppState>,
@@ -45,8 +45,7 @@ pub async fn get_local_ratings_before(
         .find(|t| t.id() == id)
         .ok_or(duelio_storage::StorageError::TournamentNotFound)?;
     let start = local_start(&state).await?;
-    let time_control: TimeControl = target.settings().time_control();
-    let before = local_ratings_before(&tournaments, target, &start, time_control)?;
+    let before = local_ratings_before(&tournaments, target, &start, target.own_rating_pool())?;
     Ok(target
         .players()
         .iter()

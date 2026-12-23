@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TIME_CONTROLS } from "@/features/local-ratings/lib";
+import { RATING_POOLS } from "@/features/local-ratings/lib";
 import { useLocalRatings } from "@/features/local-ratings/queries";
 import { useLanguage } from "@/features/settings/queries";
 import { PlayersList } from "@/features/statistics/components/PlayersList";
@@ -19,7 +19,7 @@ import {
   statisticsPath,
 } from "@/features/statistics/lib";
 import { useClubStatistics, usePlayerStatistics } from "@/features/statistics/queries";
-import type { GameKind, PlayerId, TimeControl } from "@/lib/bindings";
+import type { GameKind, PlayerId, RatingPool } from "@/lib/bindings";
 import { errorMessage } from "@/lib/errors";
 import { formatDay } from "@/lib/formatDay";
 import { INTL_LOCALE } from "@/lib/language";
@@ -115,9 +115,11 @@ function RatingHistory({
 }) {
   const { t } = useTranslation();
   const ratings = useLocalRatings();
-  const [chosen, setChosen] = useState<TimeControl | null>(null);
-  const lines = TIME_CONTROLS.filter(
-    (tc) => game === null || (tc === "checkers") === (game === "checkers"),
+  const [chosen, setChosen] = useState<RatingPool | null>(null);
+  const lines = RATING_POOLS.filter(
+    (pool) =>
+      game === null ||
+      (pool === "checkers" || pool === "chess960" ? pool === game : game === "chess"),
   ).flatMap((tc) => ratings.data?.[tc].find((l) => l.player === player) ?? []);
   const line = lines.find((l) => l.timeControl === chosen) ?? lines[0];
   if (ratings.isError)
@@ -137,7 +139,7 @@ function RatingHistory({
         aria-label={t("localRatings.timeControl")}
         value={line.timeControl}
         onValueChange={(value) => {
-          const found = TIME_CONTROLS.find((tc) => tc === value);
+          const found = RATING_POOLS.find((tc) => tc === value);
           if (found) setChosen(found);
         }}
       >

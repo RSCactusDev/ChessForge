@@ -351,6 +351,26 @@ Decided 2026-12-19. A tournament whose boards play chess or checkers.
   Checkers games are marked "š" (English "c") in the crosstable and colors table, and
   pairings and slips show each board's game.
 
+## 8c. Chess960 tournaments
+
+Decided 2026-12-24. A tournament whose games all start from Chess960 positions.
+
+- **Setting:** the Game choice "Chess960", with a chess time control (classical, rapid
+  or blitz). It isn't combined with checkers, and can't be switched on or off once the
+  tournament has started.
+- **Positions:** numbered 0–959 (518 is ordinary chess). Every board of a round plays the
+  same one. Either a new position is drawn by lot when each round is paired (the
+  default), or one chosen position is used all tournament.
+- **Changing a round's position:** with a new one each round, it can be redrawn or typed
+  until the round's first result is entered. Results set by a withdrawal don't count. A
+  position used all tournament is fixed at the start.
+- **Ratings:** no FIDE rating changes and no TRF export. Chess960 has one local rating of
+  its own (§8a), whatever the time control; it starts from the FIDE rating for the time
+  control of the player's first Chess960 tournament, else the club's starting rating.
+  Seeding and tables use the FIDE rating.
+- **Display:** a small board on the round page and the pairings printout; the number and
+  the piece letters on result slips and in the report's round headings.
+
 ## 8c. Statistics
 
 Decided 2026-12-23. A main-menu page over all tournaments, always computed from results.

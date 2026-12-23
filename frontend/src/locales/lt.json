@@ -99,7 +99,10 @@
     "notMixedGames": "Žaidimą kiekvienai lentai galima rinktis tik turnyre „Šachmatai + šaškės“.",
     "mixedGamesInUse": "Kai kuriose lentose jau žaidžiamas kitas žaidimas, todėl turnyro žaidimo pakeisti negalima.",
     "mixedGamesNeedChessTimeControl": "Turnyrui „Šachmatai + šaškės“ reikia šachmatų laiko kontrolės.",
-    "dataInUse": "Duomenų failas dar naudojamas, todėl jo nepavyko pakeisti. Uždarykite kitus „Duelio“ langus ir bandykite dar kartą."
+    "dataInUse": "Duomenų failas dar naudojamas, todėl jo nepavyko pakeisti. Uždarykite kitus „Duelio“ langus ir bandykite dar kartą.",
+    "notChess960": "Pradinę poziciją turi tik Chess960 turnyrai.",
+    "startPositionFixed": "Šio rato pradinės pozicijos pakeisti nebegalima.",
+    "chess960NotWithCheckers": "Chess960 negalima derinti su šaškėmis."
   },
   "common": {
     "save": "Išsaugoti",
@@ -261,7 +264,8 @@
       "standard": "Klasikinė",
       "rapid": "Greitoji",
       "blitz": "Žaibo",
-      "checkers": "Šaškės"
+      "checkers": "Šaškės",
+      "chess960": "Chess960"
     },
     "pairingSystem": {
       "singleRoundRobin": "Ratų sistema",
@@ -410,7 +414,8 @@
     "game": {
       "chess": "Šachmatai",
       "checkers": "Šaškės",
-      "mixed": "Šachmatai + šaškės"
+      "mixed": "Šachmatai + šaškės",
+      "chess960": "Chess960"
     },
     "filter": {
       "status": "Būsena",
@@ -934,7 +939,7 @@
     "open": "Vietiniai reitingai",
     "back": "Žaidėjai",
     "title": "Vietiniai reitingai",
-    "intro": "Klubo Elo reitingai, atskirai kiekvienai laiko kontrolei, perskaičiuojami iš visų pasibaigusių turnyrų, pažymėtų „Skaičiuoti vietiniam reitingui“, pagal jų pabaigos datas. Žaidėjai pradeda nuo FIDE reitingo arba klubo pradinio reitingo.",
+    "intro": "Klubo Elo reitingai, atskirai kiekvienai laiko kontrolei, šaškėms ir Chess960, perskaičiuojami iš visų pasibaigusių turnyrų, pažymėtų „Skaičiuoti vietiniam reitingui“, pagal jų pabaigos datas. Žaidėjai pradeda nuo FIDE reitingo arba klubo pradinio reitingo.",
     "timeControl": "Laiko kontrolė",
     "empty": "Šioje laiko kontrolėje dar nėra vietiniam reitingui skaičiuojamų turnyrų.",
     "startRating": "Pradinis reitingas be FIDE reitingo",
@@ -1229,6 +1234,29 @@
     "sex": {
       "female": "Moterys",
       "male": "Vyrai"
+    }
+  },
+  "chess960": {
+    "title": "Pradinės pozicijos",
+    "position": "Chess960 pozicija Nr. {{number}}",
+    "number": "Pozicijos numeris",
+    "numberRange": "Įveskite sveikąjį skaičių nuo 0 iki 959.",
+    "draw": "Kita pozicija",
+    "set": "Nustatyti",
+    "example": "Pavyzdys: pozicija Nr. {{number}}",
+    "mode": {
+      "each": "Nauja kiekvienam ratui",
+      "same": "Ta pati visam turnyrui"
+    },
+    "eachHint": "Poruojant ratą burtais parenkama nauja pozicija, ta pati visoms lentoms. Ją galima pakeisti, kol neįvestas pirmas rezultatas.",
+    "sameHint": "Visuose ratuose žaidžiama iš šios pozicijos. Prasidėjus turnyrui ji nebekeičiama.",
+    "editableHint": "Visos lentos žaidžia iš šios pozicijos. Įvedus pirmą rezultatą ji nebekeičiama.",
+    "pieces": {
+      "king": "K",
+      "queen": "V",
+      "rook": "B",
+      "bishop": "R",
+      "knight": "Ž"
     }
   }
 }

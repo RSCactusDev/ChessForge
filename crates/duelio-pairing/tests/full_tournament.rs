@@ -19,6 +19,7 @@ fn tournament(
 ) -> Tournament {
     let settings = TournamentSettings::new(SettingsInput {
         mixed_games: false,
+        chess960: None,
         name: "Testas".into(),
         place: None,
         start_date: "2026-12-05".parse().unwrap(),

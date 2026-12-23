@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, number, status, bye_player_id FROM rounds WHERE tournament_id = ? ORDER BY number",
+  "query": "SELECT id, number, status, bye_player_id, start_position FROM rounds WHERE tournament_id = ? ORDER BY number",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "bye_player_id"
           }
         }
+      },
+      {
+        "name": "start_position",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rounds",
+            "name": "start_position"
+          }
+        }
       }
     ],
     "parameters": {
@@ -55,8 +66,9 @@
       false,
       false,
       false,
+      true,
       true
     ]
   },
-  "hash": "a8a3de14ba4cc4558a7fcf777f4e4b238cbe7d19e5ce6176fedf4632af96671f"
+  "hash": "f7b0003dcd7b86722f499913b8028a803b2a194b6f7806ac9eb00421cba56a97"
 }

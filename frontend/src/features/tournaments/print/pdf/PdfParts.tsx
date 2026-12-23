@@ -11,7 +11,11 @@ export function PdfHeader({ header, title, p }: { header: PrintHeader; title: st
   const details = [
     header.place,
     formatDateRange(header.startDate, header.endDate, p.locale),
-    [p.t(`tournaments.timeControl.${header.timeControl}`), header.timeControlText]
+    [
+      header.chess960 && p.t("tournaments.game.chess960"),
+      p.t(`tournaments.timeControl.${header.timeControl}`),
+      header.timeControlText,
+    ]
       .filter(Boolean)
       .join(", "),
   ].filter(Boolean);

@@ -1,6 +1,8 @@
 import type { GameKind, WinDrawLoss } from "@/lib/bindings";
 
-/** What the statistics count: a year (null = all) and a game (null = both). */
+export const GAME_KINDS = ["chess", "checkers", "chess960"] as const satisfies readonly GameKind[];
+
+/** What the statistics count: a year (null = all) and a game (null = all). */
 export type StatisticsFilter = { year: number | null; game: GameKind | null };
 
 /** The filter and the opened player, kept in the page's address. */
@@ -14,7 +16,7 @@ export function parseStatisticsSearch(search: URLSearchParams): StatisticsFilter
   const game = search.get("game");
   return {
     year: whole("year"),
-    game: game === "chess" || game === "checkers" ? game : null,
+    game: GAME_KINDS.find((g) => g === game) ?? null,
     player: whole("player"),
   };
 }

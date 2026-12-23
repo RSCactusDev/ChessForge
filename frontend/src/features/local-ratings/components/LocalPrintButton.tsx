@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLanguage } from "@/features/settings/queries";
-import type { Language, TimeControl } from "@/lib/bindings";
+import type { Language, RatingPool } from "@/lib/bindings";
 import { LANGUAGES } from "@/lib/language";
 import { localPrintPath } from "../print/lib";
 
 /** "Print…": the list in the shown time control, optionally with each player's history. */
-export function LocalPrintButton({ timeControl }: { timeControl: TimeControl }) {
+export function LocalPrintButton({ timeControl }: { timeControl: RatingPool }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: appLanguage = "lt" } = useLanguage();

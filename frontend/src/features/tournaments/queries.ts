@@ -21,6 +21,7 @@ import {
   type TournamentPlayerId,
   type WithdrawalTreatment,
 } from "@/lib/bindings";
+import { drawStartPosition, isStartPosition } from "@/lib/chessPieces";
 import type { Category } from "./category";
 
 const listKey = ["tournaments"] as const;
@@ -222,8 +223,24 @@ export function useDeleteTournament() {
  * settings say to draw. */
 export const usePairNextRound = (id: TournamentId) =>
   useTournamentChange(({ absences, lot }: { absences: Absence[]; lot: Color }) =>
-    commands.pairNextRound(id, absences, lot),
+    // The drawn position is used only by a Chess960 tournament with a new one each round.
+    commands.pairNextRound(id, absences, lot, drawStartPosition()),
   );
+
+/** Chess960: changes a round's starting position (until its first result). */
+export const useSetStartPosition = (id: TournamentId, round: number) =>
+  useTournamentChange((position: number) => commands.setStartPosition(id, round, position));
+
+/** The pieces of a Chess960 position; nothing for a number that isn't one. */
+export function useStartPosition(number: number) {
+  return useQuery({
+    queryKey: ["startPosition", number],
+    queryFn: () => commands.getStartPosition(number),
+    enabled: isStartPosition(number),
+    staleTime: Number.POSITIVE_INFINITY,
+    placeholderData: keepPreviousData,
+  });
+}
 
 export const useMoveBoard = (id: TournamentId, round: number) =>
   useTournamentChange(({ from, to }: { from: number; to: number }) =>

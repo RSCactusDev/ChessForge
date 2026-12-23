@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { StatisticsFilter } from "../lib";
+import { GAME_KINDS, type StatisticsFilter } from "../lib";
 
 type Props = {
   filter: StatisticsFilter;
@@ -50,10 +50,11 @@ export function StatisticsFilters({ filter, years, onChange }: Props) {
         value={filter.game ?? "both"}
         onValueChange={(value) => {
           if (value === "both") onChange({ ...filter, game: null });
-          else if (value === "chess" || value === "checkers") onChange({ ...filter, game: value });
+          const game = GAME_KINDS.find((g) => g === value);
+          if (game) onChange({ ...filter, game });
         }}
       >
-        {(["both", "chess", "checkers"] as const).map((game) => (
+        {(["both", ...GAME_KINDS] as const).map((game) => (
           <ToggleGroupItem
             key={game}
             value={game}

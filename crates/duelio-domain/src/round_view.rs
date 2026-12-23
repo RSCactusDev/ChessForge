@@ -5,8 +5,8 @@ use serde::Serialize;
 
 use crate::round::{Absence, Correction, RoundStatus};
 use crate::{
-    GameKind, GameResult, Points, Rating, SwissSettings, Tournament, TournamentError,
-    TournamentPlayerId,
+    GameKind, GameResult, Points, Rating, StartPositionBoard, SwissSettings, Tournament,
+    TournamentError, TournamentPlayerId,
 };
 
 /// One board of a round.
@@ -26,7 +26,7 @@ pub struct BoardState {
     pub set_by_withdrawal: bool,
     /// Not played: a player withdrew with their games annulled. Needs no result.
     pub not_played: bool,
-    /// Chess or checkers (the tournament's game unless it's chess + checkers).
+    /// Chess, checkers or Chess960 (the tournament's game unless it's chess + checkers).
     pub kind: GameKind,
 }
 
@@ -59,6 +59,10 @@ pub struct RoundDetails {
     pub scores_before: Vec<PlayerScore>,
     /// Games that still need a result before the round can close.
     pub missing_results: u16,
+    /// Chess960: the starting position every board plays.
+    pub start_position: Option<StartPositionBoard>,
+    /// The position can still change ([`Tournament::start_position_editable`]).
+    pub start_position_editable: bool,
 }
 
 /// A tournament with its progress, as the app shows it.
@@ -173,6 +177,8 @@ impl Tournament {
             corrections: round.corrections().to_vec(),
             scores_before,
             missing_results: u16::try_from(missing).unwrap_or(u16::MAX),
+            start_position: round.start_position().map(|p| p.board()),
+            start_position_editable: self.start_position_editable(round),
         })
     }
 }

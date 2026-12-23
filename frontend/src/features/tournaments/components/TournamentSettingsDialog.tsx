@@ -36,6 +36,7 @@ import {
   toSettingsInput,
 } from "../schemas";
 import { recommendedMaxRounds, tooManySwissRounds } from "../swiss";
+import { Chess960Fields } from "./Chess960Fields";
 import { TiebreakList } from "./TiebreakList";
 
 type Props = {
@@ -54,7 +55,7 @@ type Props = {
 
 const SYSTEMS = ["singleRoundRobin", "doubleRoundRobin", "swissDutch"] as const;
 const CHESS_TIME_CONTROLS = ["standard", "rapid", "blitz"] as const;
-const GAMES = ["chess", "checkers", "mixed"] as const;
+const GAMES = ["chess", "checkers", "mixed", "chess960"] as const;
 const FIRST_COLORS = ["lot", "white", "black"] as const;
 const ORDERS = ["fideRecommended", "plainBerger"] as const;
 const BYE_POINTS = ["zero", "half", "one"] as const;
@@ -229,7 +230,9 @@ export function TournamentSettingsDialog({
       ? "checkers"
       : form.watch("mixedGames")
         ? "mixed"
-        : "chess";
+        : form.watch("chess960")
+          ? "chess960"
+          : "chess";
   const isDouble = system === "doubleRoundRobin";
   const isSwiss = system === "swissDutch";
   const swissRounds = form.watch("swissRounds");
@@ -257,11 +260,12 @@ export function TournamentSettingsDialog({
                 type="single"
                 variant="outline"
                 aria-labelledby="tournament-game-label"
-                className="w-fit"
+                className="w-fit max-w-full flex-wrap"
                 value={game}
                 onValueChange={(value) => {
                   if (!value) return;
                   form.setValue("mixedGames", value === "mixed");
+                  form.setValue("chess960", value === "chess960");
                   if (value === "checkers") form.setValue("timeControl", "checkers");
                   else if (form.getValues("timeControl") === "checkers")
                     form.setValue("timeControl", savedChess ?? "standard");
@@ -271,6 +275,8 @@ export function TournamentSettingsDialog({
                   <ToggleGroupItem
                     key={g}
                     value={g}
+                    // Chess960 is fixed once the tournament has started.
+                    disabled={locked && (g === "chess960") !== (game === "chess960")}
                     className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
                   >
                     {t(`tournaments.game.${g}`)}
@@ -278,6 +284,7 @@ export function TournamentSettingsDialog({
                 ))}
               </ToggleGroup>
             </div>
+            {game === "chess960" && <Chess960Fields form={form} locked={locked} />}
             <div className="sm:col-span-2">
               {textField("name", event && group ? t("groups.name") : t("tournaments.form.name"), {
                 autoFocus: true,

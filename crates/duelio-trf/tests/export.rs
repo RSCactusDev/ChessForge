@@ -24,6 +24,7 @@ type Rounds = Vec<(Vec<(u16, u16, Option<GameResult>)>, Option<u16>)>;
 fn settings(name: &str, system: PairingSystem) -> SettingsInput {
     SettingsInput {
         mixed_games: false,
+        chess960: None,
         name: name.into(),
         place: None,
         start_date: "2026-03-29".parse().unwrap(),

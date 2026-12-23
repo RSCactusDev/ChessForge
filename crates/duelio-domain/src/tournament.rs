@@ -7,7 +7,7 @@ use crate::rating::KFactor;
 use crate::round::{Game, GameKind, Round, Withdrawal};
 use crate::seeding::{Seeding, SeedingRequest, order_by, order_randomly};
 use crate::settings::{TimeControl, TournamentSettings};
-use crate::{Color, Date};
+use crate::{Color, Date, RatingPool};
 
 /// ID of a tournament. Assigned by storage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -443,10 +443,12 @@ impl Tournament {
         Ok(())
     }
 
-    /// The single game of a chess or checkers tournament (chess for chess + checkers).
-    fn tournament_game(&self) -> GameKind {
+    /// The single game of a chess, checkers or Chess960 tournament (chess for chess + checkers).
+    pub fn tournament_game(&self) -> GameKind {
         if self.settings.time_control() == TimeControl::Checkers {
             GameKind::Checkers
+        } else if self.settings.chess960().is_some() {
+            GameKind::Chess960
         } else {
             GameKind::Chess
         }
@@ -467,12 +469,13 @@ impl Tournament {
         self.settings.mixed_games() && game.kind == GameKind::Checkers
     }
 
-    /// The time control a game is rated in: checkers games in checkers, chess games
-    /// in the tournament's chess time control.
-    pub fn game_time_control(&self, game: &Game) -> TimeControl {
+    /// The local rating a game counts for: checkers and Chess960 games their own,
+    /// chess games the tournament's chess time control.
+    pub fn rating_pool(&self, game: &Game) -> RatingPool {
         match self.game_kind(game) {
-            GameKind::Checkers => TimeControl::Checkers,
-            GameKind::Chess => self.settings.time_control(),
+            GameKind::Checkers => RatingPool::Checkers,
+            GameKind::Chess960 => RatingPool::Chess960,
+            GameKind::Chess => self.settings.time_control().into(),
         }
     }
 
@@ -581,6 +584,10 @@ pub enum TournamentError {
     NotDraft,
     #[error("only a chess + checkers tournament chooses the game per board")]
     NotMixedGames,
+    #[error("only a Chess960 tournament has starting positions")]
+    NotChess960,
+    #[error("the round's starting position can no longer change")]
+    StartPositionFixed,
     #[error("some boards already play the other game")]
     MixedGamesInUse,
     #[error("deleting a started or finished tournament needs a second confirmation")]

@@ -166,6 +166,7 @@ fn fide_recommended_order_differs_only_in_the_swapped_rounds() {
 fn play_event(f: &Fixture) -> Tournament {
     let settings = TournamentSettings::new(SettingsInput {
         mixed_games: false,
+        chess960: None,
         name: "FIDE Candidates 2026".into(),
         place: Some("Paphos, Cyprus".into()),
         start_date: "2026-03-29".parse().unwrap(),

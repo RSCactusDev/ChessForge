@@ -12,6 +12,7 @@ import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDi
 import { RoundGroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { PairRoundButton } from "@/features/tournaments/components/PairRoundButton";
 import { RoundBoards } from "@/features/tournaments/components/RoundBoards";
+import { RoundStartPosition } from "@/features/tournaments/components/RoundStartPosition";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
 import {
   useCloseRound,
@@ -209,6 +210,14 @@ function RoundView({ tournament, details }: { tournament: Tournament; details: R
           </ToggleGroup>
           <span className="text-muted-foreground text-sm">{t("rounds.game.hint")}</span>
         </div>
+      )}
+      {details.startPosition && (
+        <RoundStartPosition
+          tournament={tournament.id}
+          round={number}
+          position={details.startPosition}
+          editable={details.startPositionEditable}
+        />
       )}
       <RoundBoards
         details={details}

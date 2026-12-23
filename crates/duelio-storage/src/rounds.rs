@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 
 use duelio_domain::{
-    Absence, Correction, Game, GameKind, Round, RoundStatus, Tournament, TournamentId,
-    TournamentPlayerId, UtcTimestamp, Withdrawal,
+    Absence, Correction, Game, GameKind, Round, RoundStatus, StartPosition, Tournament,
+    TournamentId, TournamentPlayerId, UtcTimestamp, Withdrawal,
 };
 use sqlx::SqliteConnection;
 
@@ -17,6 +17,18 @@ use crate::codes::{
     round_status_from_code, treatment_code, treatment_from_code,
 };
 
+/// A stored Chess960 position number.
+pub(crate) fn start_position(number: Option<i64>) -> Result<Option<StartPosition>, ()> {
+    number
+        .map(|n| {
+            u16::try_from(n)
+                .ok()
+                .and_then(|n| StartPosition::new(n).ok())
+                .ok_or(())
+        })
+        .transpose()
+}
+
 /// Reads a tournament's rounds (in order) and withdrawals.
 pub(crate) async fn load(
     conn: &mut SqliteConnection,
@@ -24,7 +36,7 @@ pub(crate) async fn load(
 ) -> Result<(Vec<Round>, Vec<Withdrawal>), StorageError> {
     let invalid = || StorageError::InvalidTournament { id: id.0 };
     let round_rows = sqlx::query!(
-        "SELECT id, number, status, bye_player_id FROM rounds WHERE tournament_id = ? ORDER BY number",
+        "SELECT id, number, status, bye_player_id, start_position FROM rounds WHERE tournament_id = ? ORDER BY number",
         id.0
     )
     .fetch_all(&mut *conn)
@@ -102,7 +114,8 @@ pub(crate) async fn load(
                 row.bye_player_id.map(TournamentPlayerId),
                 corrections,
             )
-            .with_absences(absences),
+            .with_absences(absences)
+            .with_start_position(start_position(row.start_position).map_err(|()| invalid())?),
         );
     }
 
@@ -210,7 +223,8 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
             for (board, game) in (1i64..).zip(round.games()) {
                 let result = game.result.map(result_code);
                 let kind = match game.kind {
-                    GameKind::Chess => "chess",
+                    // A Chess960 tournament's games are Chess960 by its settings.
+                    GameKind::Chess | GameKind::Chess960 => "chess",
                     GameKind::Checkers => "checkers",
                 };
                 sqlx::query!(
@@ -242,10 +256,12 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
                 .execute(&mut *conn)
                 .await?;
             }
+            let position = round.start_position().map(|p| i64::from(p.get()));
             sqlx::query!(
-                "UPDATE rounds SET status = ?, bye_player_id = ? WHERE id = ?",
+                "UPDATE rounds SET status = ?, bye_player_id = ?, start_position = ? WHERE id = ?",
                 status,
                 bye,
+                position,
                 round_id
             )
             .execute(&mut *conn)
@@ -333,6 +349,7 @@ mod tests {
     ) -> (Tournament, Vec<TournamentPlayerId>) {
         let settings = TournamentSettings::new(SettingsInput {
             mixed_games: false,
+            chess960: None,
             name: "Rudens turnyras".into(),
             place: None,
             start_date: "2026-12-05".parse().unwrap(),

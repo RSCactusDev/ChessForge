@@ -102,6 +102,7 @@ fn play(t: &mut Tournament, rounds: &Rounds, open: usize) {
 fn settings(name: &str, system: PairingSystem) -> SettingsInput {
     SettingsInput {
         mixed_games: false,
+        chess960: None,
         name: name.into(),
         place: None,
         start_date: "2026-03-29".parse().unwrap(),
@@ -706,6 +707,7 @@ fn chess_and_checkers_printouts_mark_the_checkers_games() {
     let mut t = started(
         SettingsInput {
             mixed_games: true,
+            chess960: None,
             pairing_system: PairingSystem::SingleRoundRobin,
             ..settings("Šachmatai ir šaškės", PairingSystem::SingleRoundRobin)
         },
@@ -768,6 +770,44 @@ fn chess_and_checkers_printouts_mark_the_checkers_games() {
         .filter(|c| c.checkers)
         .count();
     assert_eq!(marked, 2);
+}
+
+/// Chess960: the pairings and slips show the round's starting position.
+#[test]
+fn chess960_printouts_show_the_starting_position() {
+    let entries: Vec<Entry> = ["Žemaitytė", "Čiurlionis"]
+        .iter()
+        .map(|surname| Entry {
+            surname: (*surname).into(),
+            first_name: "Ona".into(),
+            title: None,
+            rating: Some(1800),
+        })
+        .collect();
+    let mut t = started(
+        SettingsInput {
+            chess960: Some(duelio_domain::Chess960Settings::default()),
+            ..settings("Fišerio šachmatai", PairingSystem::DoubleRoundRobin)
+        },
+        &entries,
+    );
+    t.add_round(RoundPairings {
+        games: vec![BoardPairing {
+            white: tid(1),
+            black: tid(2),
+        }],
+        bye: None,
+    })
+    .unwrap();
+    let position = duelio_domain::StartPosition::new(518).unwrap();
+    t.use_drawn_position(1, position).unwrap();
+    t.publish_round(1).unwrap();
+
+    let pairings = duelio_reports::pairings(&t, 1).unwrap();
+    assert!(pairings.header.chess960);
+    assert_eq!(pairings.start_position, Some(position.board()));
+    let slips = duelio_reports::result_slips(&t, 1).unwrap();
+    assert_eq!(slips.start_position, Some(position.board()));
 }
 
 #[test]

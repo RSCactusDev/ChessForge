@@ -4,10 +4,10 @@
 //! rebuilt through the domain's own checks ([`Tournament::from_parts`]).
 
 use duelio_domain::{
-    EntryNameDifference, EntryRef, FideId, LocalStart, Player, PlayerId, Rating, Ratings, Seeding,
-    SettingsInput, StartNumber, SwissSettings, TimeControl, Tournament, TournamentId,
-    TournamentParts, TournamentPlayer, TournamentPlayerId, TournamentSettings, TournamentSummary,
-    local_ratings_before,
+    Chess960Settings, EntryNameDifference, EntryRef, FideId, LocalStart, Player, PlayerId, Rating,
+    RatingPool, Ratings, Seeding, SettingsInput, StartNumber, SwissSettings, Tournament,
+    TournamentId, TournamentParts, TournamentPlayer, TournamentPlayerId, TournamentSettings,
+    TournamentSummary, local_ratings_before,
 };
 use sqlx::SqliteConnection;
 use std::collections::HashMap;
@@ -62,6 +62,8 @@ struct TournamentRow {
     seeding_seed: Option<i64>,
     rated_locally: bool,
     mixed_games: bool,
+    chess960: bool,
+    chess960_position: Option<i64>,
 }
 
 struct EntryRow {
@@ -147,7 +149,8 @@ pub(crate) async fn load(
                pairing_system, double_round_robin_order, bye_points, swiss_rounds,
                swiss_first_color, swiss_max_half_byes, swiss_no_half_byes_last, first_color,
                status, seeding_method, seeding_seed, rated_locally AS "rated_locally: bool",
-               mixed_games AS "mixed_games: bool"
+               mixed_games AS "mixed_games: bool", chess960 AS "chess960: bool",
+               chess960_position
         FROM tournaments
         WHERE id = ?
         "#,
@@ -170,6 +173,14 @@ pub(crate) async fn load(
 
     let settings = TournamentSettings::new(SettingsInput {
         mixed_games: row.mixed_games,
+        chess960: if row.chess960 {
+            Some(Chess960Settings {
+                same_position: rounds::start_position(row.chess960_position)
+                    .map_err(|()| invalid())?,
+            })
+        } else {
+            None
+        },
         name: row.name.clone(),
         place: row.place.clone(),
         start_date: row.start_date.parse().map_err(|_| invalid())?,
@@ -269,6 +280,11 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
     let first_color = t.first_color().map(color_code);
     let rated_locally = s.rated_locally();
     let mixed_games = s.mixed_games();
+    let chess960 = s.chess960().is_some();
+    let chess960_position = s
+        .chess960()
+        .and_then(|c| c.same_position)
+        .map(|p| i64::from(p.get()));
     sqlx::query!(
         r#"
         UPDATE tournaments
@@ -277,7 +293,8 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
             bye_points = ?10, status = ?11, seeding_method = ?12, seeding_seed = ?13,
             swiss_rounds = ?14, swiss_first_color = ?15, swiss_max_half_byes = ?16,
             swiss_no_half_byes_last = ?17, first_color = ?18, rated_locally = ?19,
-            mixed_games = ?20, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            mixed_games = ?20, chess960 = ?21, chess960_position = ?22,
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?1
         "#,
         id,
@@ -300,6 +317,8 @@ pub(crate) async fn save(conn: &mut SqliteConnection, t: &Tournament) -> Result<
         first_color,
         rated_locally,
         mixed_games,
+        chess960,
+        chess960_position,
     )
     .execute(&mut *conn)
     .await?;
@@ -615,7 +634,7 @@ impl Storage {
         }
         let all = self.all_tournaments().await?;
         let start = LocalStart::new(self.local_start_rating().await?, &self.players().await?);
-        local_ratings_before(&all, t, &start, TimeControl::Checkers)
+        local_ratings_before(&all, t, &start, RatingPool::Checkers)
             .map(Some)
             .map_err(|_| StorageError::InvalidTournament { id: t.id().0 })
     }
@@ -708,6 +727,7 @@ pub(crate) mod tests {
     pub(crate) fn settings(name: &str) -> TournamentSettings {
         TournamentSettings::new(SettingsInput {
             mixed_games: false,
+            chess960: None,
             name: name.into(),
             place: Some("Vilnius".into()),
             start_date: "2026-12-05".parse().unwrap(),
@@ -842,6 +862,7 @@ pub(crate) mod tests {
             .create_tournament(
                 &TournamentSettings::new(SettingsInput {
                     mixed_games: false,
+                    chess960: None,
                     name: "Šveicariška".into(),
                     place: None,
                     start_date: "2026-12-05".parse().unwrap(),
@@ -946,6 +967,7 @@ pub(crate) mod tests {
             bye_points: ByePoints::One,
             ..SettingsInput {
                 mixed_games: false,
+                chess960: None,
                 name: "A".into(),
                 place: None,
                 start_date: "2026-12-05".parse().unwrap(),
@@ -993,6 +1015,7 @@ pub(crate) mod tests {
         let s = read.settings();
         let checkers = TournamentSettings::new(SettingsInput {
             mixed_games: false,
+            chess960: None,
             name: s.name().into(),
             place: s.place().map(Into::into),
             start_date: s.start_date(),
@@ -1068,6 +1091,7 @@ pub(crate) mod tests {
             .create_tournament(
                 &TournamentSettings::new(SettingsInput {
                     mixed_games: false,
+                    chess960: None,
                     name: "Šaškės".into(),
                     place: None,
                     start_date: "2026-12-05".parse().unwrap(),
@@ -1103,12 +1127,66 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
+    async fn chess960_positions_are_saved_and_fixed_once_closed() {
+        use duelio_domain::{BoardPairing, GameResult, RoundPairings, StartPosition};
+        let storage = Storage::in_memory().await.unwrap();
+        let players = players(&storage, 2).await;
+        let position = |n| StartPosition::new(n).unwrap();
+        let of = |same_position| {
+            TournamentSettings::new(SettingsInput {
+                chess960: Some(Chess960Settings { same_position }),
+                pairing_system: PairingSystem::DoubleRoundRobin,
+                ..settings("Fišerio šachmatai").input()
+            })
+            .unwrap()
+        };
+        let same = storage
+            .create_tournament(&of(Some(position(0))))
+            .await
+            .unwrap();
+        let read = storage.tournament(same.id()).await.unwrap();
+        assert_eq!(read.settings(), &of(Some(position(0))));
+
+        let t = storage.create_tournament(&of(None)).await.unwrap();
+        add_all(&storage, t.id(), &players).await;
+        storage
+            .update_tournament(t.id(), |t, _| {
+                t.assign_start_numbers(SeedingRequest::ByRating)?;
+                t.start()?;
+                let (white, black) = (t.players()[0].id, t.players()[1].id);
+                t.add_round(RoundPairings {
+                    games: vec![BoardPairing { white, black }],
+                    bye: None,
+                })?;
+                t.use_drawn_position(1, position(959))?;
+                t.publish_round(1)?;
+                t.set_result(1, 1, Some(GameResult::Draw))?;
+                t.close_round(1)?;
+                Ok::<_, TournamentChangeError>(())
+            })
+            .await
+            .unwrap();
+        let read = storage.tournament(t.id()).await.unwrap();
+        assert_eq!(read.settings(), &of(None));
+        assert_eq!(read.round(1).unwrap().start_position(), Some(position(959)));
+        // The database itself refuses to change a closed round's position.
+        assert!(
+            sqlx::query("UPDATE rounds SET start_position = 1 WHERE tournament_id = ?")
+                .bind(t.id().0)
+                .execute(&storage.pool)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
     async fn chess_and_checkers_boards_are_saved_and_fixed_once_closed() {
         use duelio_domain::{BoardPairing, GameKind, GameResult, RoundPairings};
         let storage = Storage::in_memory().await.unwrap();
         let players = players(&storage, 2).await;
         let mixed = TournamentSettings::new(SettingsInput {
             mixed_games: true,
+            chess960: None,
             pairing_system: PairingSystem::DoubleRoundRobin,
             ..settings("Šachmatai ir šaškės").input()
         })
