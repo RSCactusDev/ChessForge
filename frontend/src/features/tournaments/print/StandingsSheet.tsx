@@ -1,7 +1,8 @@
 import type { PrintT } from "@/components/print/usePrintT";
 import type { StandingsSheet_Serialize as Sheet } from "@/lib/bindings";
 import type { LocalStanding, LocalStandings } from "@/lib/localStanding";
-import { formatPoints } from "@/lib/score";
+import { formatPlace, formatPoints } from "@/lib/score";
+import { categoryLabel } from "../category";
 import { formatChange } from "../ratings";
 import { formatTiebreak, tiebreakKey } from "../standings";
 import { isFinalSheet, num, Place, PlayerName, td, th } from "./cells";
@@ -31,20 +32,28 @@ export function afterRoundTitle(
   });
 }
 
+/** "Final standings: Šiauliai, under 16" when only a category is listed. */
+export function standingsTitle(
+  sheet: Pick<Sheet, "afterRound" | "roundCount" | "category">,
+  p: PrintT,
+): string {
+  const title = afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p);
+  return sheet.category ? `${title}: ${categoryLabel(p.t, sheet.category)}` : title;
+}
+
 export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Props) {
   const { t, locale } = p;
   const final = isFinalSheet(sheet);
   return (
     <>
-      <PrintHeader
-        header={sheet.header}
-        title={afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p)}
-        p={p}
-      />
+      <PrintHeader header={sheet.header} title={standingsTitle(sheet, p)} p={p} />
       <table className="w-full">
         <thead>
           <tr>
             <th className={`${th} ${num}`}>{t("print.columns.place")}</th>
+            {sheet.category && (
+              <th className={`${th} ${num}`}>{t("standings.category.overall")}</th>
+            )}
             <th className={`${th} ${num}`}>{t("print.columns.startNumber")}</th>
             <th className={th}>{t("print.columns.name")}</th>
             <th className={`${th} ${num}`}>
@@ -76,6 +85,11 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
               <td className={`${td} ${num}`}>
                 <Place place={l.place} placeTo={l.placeTo} final={final} p={p} />
               </td>
+              {sheet.category && (
+                <td className={`${td} ${num} whitespace-nowrap`}>
+                  {l.overall && formatPlace(l.overall.place, l.overall.placeTo)}
+                </td>
+              )}
               <td className={`${td} ${num}`}>{l.player.startNumber}</td>
               <td className={td}>
                 <PlayerName player={l.player} />
@@ -101,6 +115,10 @@ export function StandingsSheet({ sheet, withRatingChange, localRatings, p }: Pro
           ))}
         </tbody>
       </table>
+      {sheet.category && sheet.lines.length === 0 && (
+        <p className="mt-3">{t("standings.category.none")}</p>
+      )}
+      {sheet.category && <p className="mt-3 text-[8.5pt]">{t("standings.category.note")}</p>}
       {sheet.tiebreaks.length > 0 && (
         <p className="mt-3 text-[8.5pt]">{tiebreakKey(t, sheet.tiebreaks)}</p>
       )}

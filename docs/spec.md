@@ -23,7 +23,6 @@ and prints pairings, standings and crosstables.
 ### Not in v1 (design must not block these)
 - **Swiss system** (FIDE Dutch via bbpPairings) — next version.
 - **Team tournaments** — later. Keep domain types open for it (e.g. don't hard-wire "participant = player" in places where a team could appear), but build nothing for teams now.
-- Category standings (women, juniors, seniors, rating groups).
 - TRF export, chess-results.com upload, database backup/restore file.
 - Rating list import (FIDE rating list file).
 
@@ -48,8 +47,10 @@ list: editing a player refreshes their copy in every draft tournament (name, FID
 club, birth year, sex; start number and K-factor stay), in the same transaction. Once **started or
 finished**, the copy is kept, except that a name correction can be taken in on request: after a
 rename the app asks which of those tournaments should take the new name, and a tournament whose
-names differ from the list shows a "Sync names" button. Only the surname and first name change;
-ratings, start numbers and results stay as they were.
+names differ from the list shows a "Sync names" button. The name, city, club, birth year and sex
+change (birth year and sex since 2026-12-24, for §7a); ratings, start numbers and results stay as
+they were. A new birth year can change the K-factor (§8, §8a) where none is confirmed, and the app
+says so.
 
 **FIDE rating list (decided 2026-12-12):** the arbiter downloads FIDE's monthly list (the TXT zip
 from ratings.fide.com/download) and imports it on the Players page; all federations are kept, in
@@ -246,6 +247,17 @@ standings table.
 - Players withdrawn with their games annulled get nothing from that stage.
 - Ties: the better best single stage, then the lower sum of places, where a missed (counted)
   stage counts as one below that stage's last place. Players still tied share the place.
+
+## 7a. Category standings
+
+Decided 2026-12-24. The standings can be filtered by city, age and women/men, together.
+
+- **Age:** "under 16" is whoever reaches 16 or less in the year the tournament ends (FIDE's
+  youth rule); only birth years are stored.
+- **Places** are renumbered among the players shown, with the overall place beside them. Players
+  sharing a place still share it. Points and tiebreaks stay those of the whole tournament.
+- Players whose needed detail isn't filled in are left out and counted in a note.
+- The filtered standings can be printed and saved as PDF; the report always has everyone.
 
 ## 8. Rating changes
 

@@ -457,7 +457,7 @@ pub(crate) async fn refresh_drafts(
 }
 
 impl Storage {
-    /// Players whose name in a tournament differs from the player list, optionally
+    /// Players whose name, city, club, birth year or sex in a tournament differs from the player list, optionally
     /// only for one player or one tournament. Newest tournaments first.
     pub async fn entry_name_differences(
         &self,
@@ -471,14 +471,16 @@ impl Storage {
                    tp.player_id AS "player!: i64",
                    tp.surname AS entry_surname, tp.first_name AS entry_first_name,
                    tp.city AS entry_city, tp.club AS entry_club,
-                   p.surname, p.first_name, p.city, p.club
+                   tp.birth_year AS entry_birth_year, tp.sex AS entry_sex,
+                   p.surname, p.first_name, p.city, p.club, p.birth_year, p.sex
             FROM tournament_players tp
             JOIN tournaments t ON t.id = tp.tournament_id
             JOIN players p ON p.id = tp.player_id
             WHERE (?1 IS NULL OR tp.player_id = ?1)
               AND (?2 IS NULL OR tp.tournament_id = ?2)
               AND (tp.surname <> p.surname OR tp.first_name <> p.first_name
-                   OR tp.city IS NOT p.city OR tp.club IS NOT p.club)
+                   OR tp.city IS NOT p.city OR tp.club IS NOT p.club
+                   OR tp.birth_year IS NOT p.birth_year OR tp.sex IS NOT p.sex)
             ORDER BY t.start_date DESC, t.id DESC, tp.surname, tp.first_name
             "#,
             player,
@@ -488,11 +490,22 @@ impl Storage {
         .await?;
         rows.into_iter()
             .map(|r| {
+                let invalid = || StorageError::InvalidTournament { id: r.tournament };
+                let year = |y: Option<i64>| {
+                    y.map(|y| u16::try_from(y).map_err(|_| invalid()))
+                        .transpose()
+                };
+                let sex = |s: Option<String>| {
+                    s.map(|s| sex_from_code(&s).ok_or_else(invalid)).transpose()
+                };
                 Ok(EntryNameDifference {
                     tournament: TournamentId(r.tournament),
                     tournament_name: r.tournament_name,
-                    status: status_from_code(&r.status)
-                        .ok_or(StorageError::InvalidTournament { id: r.tournament })?,
+                    status: status_from_code(&r.status).ok_or_else(invalid)?,
+                    entry_birth_year: year(r.entry_birth_year)?,
+                    entry_sex: sex(r.entry_sex)?,
+                    birth_year: year(r.birth_year)?,
+                    sex: sex(r.sex)?,
                     player: PlayerId(r.player),
                     entry_surname: r.entry_surname,
                     entry_first_name: r.entry_first_name,
@@ -507,7 +520,7 @@ impl Storage {
             .collect()
     }
 
-    /// Takes the player list's current name, city and club into each given
+    /// Takes the player list's current name, city, club, birth year and sex into each given
     /// tournament entry (in any status; nothing else changes), all in one transaction. Returns how many
     /// entries were updated.
     pub async fn sync_entry_names(&self, entries: &[EntryRef]) -> Result<u32, StorageError> {
@@ -524,21 +537,11 @@ impl Storage {
         for (id, players) in by_tournament {
             let mut t = load(&mut tx, TournamentId(id)).await?;
             for player in players {
-                let name = sqlx::query!(
-                    "SELECT surname, first_name, city, club FROM players WHERE id = ?",
-                    player.0
-                )
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or(StorageError::PlayerNotFound)?;
-                t.rename_entry(
-                    player,
-                    &name.surname,
-                    &name.first_name,
-                    name.city.as_deref(),
-                    name.club.as_deref(),
-                )
-                .map_err(|_| StorageError::PlayerNotFound)?;
+                let player = crate::players::load_player(&mut *tx, player)
+                    .await?
+                    .ok_or(StorageError::PlayerNotFound)?;
+                t.correct_entry(&player)
+                    .map_err(|_| StorageError::PlayerNotFound)?;
                 count += 1;
             }
             save(&mut tx, &t).await?;
@@ -697,7 +700,7 @@ impl Storage {
 pub(crate) mod tests {
     use chessforge_domain::{
         ByePoints, Color, DoubleRoundRobinOrder, FirstColor, PairingSystem, Player, PlayerDetails,
-        PlayerInput, SeedingRequest, Tiebreak, TimeControl, TournamentError, TournamentStatus,
+        PlayerInput, SeedingRequest, Sex, Tiebreak, TimeControl, TournamentError, TournamentStatus,
     };
 
     use super::*;
@@ -1179,6 +1182,8 @@ pub(crate) mod tests {
             rapid_rating: Some(1999),
             city: Some("Skuodas".into()),
             club: Some("ŠK Bokštas".into()),
+            birth_year: Some(2012),
+            sex: Some(Sex::Female),
             ..Default::default()
         })
         .unwrap();
@@ -1209,6 +1214,14 @@ pub(crate) mod tests {
         assert_eq!(diffs[0].city.as_deref(), Some("Skuodas"));
         assert_eq!(diffs[0].club.as_deref(), Some("ŠK Bokštas"));
         assert_eq!(
+            (diffs[0].entry_birth_year, diffs[0].entry_sex),
+            (None, None)
+        );
+        assert_eq!(
+            (diffs[0].birth_year, diffs[0].sex),
+            (Some(2012), Some(Sex::Female))
+        );
+        assert_eq!(
             storage
                 .entry_name_differences(Some(players[1].id), None)
                 .await
@@ -1223,7 +1236,7 @@ pub(crate) mod tests {
             vec![]
         );
 
-        // Syncing takes the name only: rating and start number stay.
+        // Syncing takes who the player is: rating and start number stay.
         let synced = storage
             .sync_entry_names(&[EntryRef {
                 tournament: started.id(),
@@ -1241,7 +1254,9 @@ pub(crate) mod tests {
             (s.city.as_deref(), s.club.as_deref()),
             (Some("Skuodas"), Some("ŠK Bokštas"))
         );
+        assert_eq!((s.birth_year, s.sex), (Some(2012), Some(Sex::Female)));
         assert_eq!(s.ratings, started_before.ratings);
+        assert_eq!(s.k_factor, started_before.k_factor);
         assert_eq!(s.start_number, started_before.start_number);
         assert_eq!(
             storage.tournament(started.id()).await.unwrap().status(),

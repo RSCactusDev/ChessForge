@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,\n                   blitz_rating, title, city, club, birth_year, sex\n            FROM players\n            WHERE id = ?\n            ",
+  "query": "\n        SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,\n               blitz_rating, title, city, club, birth_year, sex\n        FROM players\n        WHERE id = ?\n        ",
   "describe": {
     "columns": [
       {
@@ -154,5 +154,5 @@
       true
     ]
   },
-  "hash": "88246b0f31015e0eb132538852576ccf51738b3fc5797f2ce40e35c7ffb11ce4"
+  "hash": "b507899f06e8e266e3e579cf23b45d47dd841db39d8cc2b6aee9a9267c22f4f2"
 }

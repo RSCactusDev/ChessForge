@@ -3,9 +3,10 @@
 //! numbers and dates in the printout's language.
 
 use chessforge_domain::{
-    AbsenceKind, Color, ColorCell, Date, GameKind, GameResult, PairingSystem, Points, Rating,
-    RoundAbsence, RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl, Title, Tournament,
-    TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment, compare_lt,
+    AbsenceKind, CategoryFilter, Color, ColorCell, Date, GameKind, GameResult, PairingSystem,
+    Points, Rating, RoundAbsence, RoundCell, RoundStatus, Tiebreak, TiebreakValue, TimeControl,
+    Title, Tournament, TournamentError, TournamentPlayer, TournamentPlayerId, WithdrawalTreatment,
+    compare_lt,
 };
 use std::cmp::Ordering;
 
@@ -144,8 +145,11 @@ pub struct ResultSlips {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct StandingLine {
+    /// The place in the tournament, or in the category if the sheet shows one.
     pub place: u16,
     pub place_to: u16,
+    /// In a category: the place in the whole tournament.
+    pub overall: Option<OverallPlace>,
     pub player: PrintPlayer,
     pub points: Points,
     /// In the tournament's tiebreak order; `None` where a tiebreak doesn't apply.
@@ -154,6 +158,15 @@ pub struct StandingLine {
     pub withdrawn: bool,
     /// Rating change estimate (`None` for unrated players).
     pub rating_change: Option<i32>,
+}
+
+/// A place in the whole tournament (`place` to `place_to` if shared).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct OverallPlace {
+    pub place: u16,
+    pub place_to: u16,
 }
 
 /// Standings after a round.
@@ -166,7 +179,9 @@ pub struct StandingsSheet {
     pub round_count: u16,
     pub tiebreaks: Vec<Tiebreak>,
     pub lines: Vec<StandingLine>,
-    /// Withdrawn with games annulled: not ranked.
+    /// Only the players of this category are listed, with their places in it.
+    pub category: Option<CategoryFilter>,
+    /// Withdrawn with games annulled: not ranked. Empty for a category.
     pub annulled: Vec<PrintPlayer>,
 }
 
@@ -487,23 +502,38 @@ fn forfeit_withdrawn(t: &Tournament, id: TournamentPlayerId) -> bool {
         .is_some_and(|w| w.treatment == WithdrawalTreatment::ForfeitRemaining)
 }
 
-/// Standings after a closed round (`None`: after the last closed round).
+/// Standings after a closed round (`None`: after the last closed round), of
+/// everyone or of one category.
 pub fn standings(
     t: &Tournament,
     after_round: Option<u16>,
+    category: Option<CategoryFilter>,
 ) -> Result<StandingsSheet, TournamentError> {
     let standings = match after_round {
         Some(round) => t.standings_after(round)?,
         None => t.standings()?,
     };
     let reports = t.rating_reports_after(standings.after_round)?;
+    let category = category.map(|filter| t.category_standings(&standings, filter));
     let lines = standings
         .ranked
         .iter()
-        .map(|s| {
+        .filter_map(|s| match &category {
+            None => Some((s, None)),
+            Some(c) => c
+                .places
+                .iter()
+                .find(|p| p.player == s.player)
+                .map(|p| (s, Some(p))),
+        })
+        .map(|(s, in_category)| {
             Ok(StandingLine {
-                place: s.place,
-                place_to: s.place_to,
+                place: in_category.map_or(s.place, |p| p.place),
+                place_to: in_category.map_or(s.place_to, |p| p.place_to),
+                overall: in_category.map(|p| OverallPlace {
+                    place: p.overall_place,
+                    place_to: p.overall_place_to,
+                }),
                 player: player(t, s.player)?,
                 points: s.points,
                 tiebreaks: s.tiebreaks.iter().map(|tb| tb.value).collect(),
@@ -521,7 +551,12 @@ pub fn standings(
         round_count: t.round_count(),
         tiebreaks: t.settings().tiebreaks().as_slice().to_vec(),
         lines,
-        annulled: players(t, &standings.annulled)?,
+        annulled: if category.is_some() {
+            Vec::new()
+        } else {
+            players(t, &standings.annulled)?
+        },
+        category: category.map(|c| c.filter),
     })
 }
 

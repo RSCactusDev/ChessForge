@@ -23,6 +23,7 @@ describe("print routes", () => {
       ratingChange: false,
       localRating: false,
       byStartNumber: false,
+      category: null,
       parts: [...REPORT_PARTS],
     };
     const path = printPath(7, "pairings", options);
@@ -40,6 +41,7 @@ describe("print routes", () => {
       ratingChange: true,
       localRating: true,
       byStartNumber: true,
+      category: null,
       parts: [...REPORT_PARTS],
     };
     expect(printPath(1, "standings", options)).toBe(
@@ -52,6 +54,23 @@ describe("print routes", () => {
     expect(parsePrintOptions(new URLSearchParams("order=start"), "lt").byStartNumber).toBe(true);
   });
 
+  it("carries the category for the standings only", () => {
+    const options = {
+      language: "lt" as const,
+      template: "classical" as const,
+      round: null,
+      results: false,
+      ratingChange: false,
+      localRating: false,
+      byStartNumber: false,
+      category: { city: "Šiauliai", under: 16, sex: null },
+      parts: [...REPORT_PARTS],
+    };
+    const search = new URLSearchParams(printPath(1, "standings", options).split("?")[1]);
+    expect(parsePrintOptions(search, "lt")).toEqual(options);
+    expect(printPath(1, "crosstable", options)).toBe("/print/tournaments/1/crosstable?lang=lt");
+  });
+
   it("carries the template, classical when absent or unknown", () => {
     const options = {
       language: "lt" as const,
@@ -61,6 +80,7 @@ describe("print routes", () => {
       ratingChange: false,
       localRating: false,
       byStartNumber: false,
+      category: null,
       parts: [...REPORT_PARTS],
     };
     const path = printPath(2, "standings", options);
@@ -81,6 +101,7 @@ describe("print routes", () => {
       ratingChange: true,
       localRating: false,
       byStartNumber: true,
+      category: null,
       parts: ["standings", "colors"] as const,
     };
     expect(printPath(4, "report", options)).toBe(
@@ -111,6 +132,7 @@ describe("print routes", () => {
       ratingChange: false,
       localRating: false,
       byStartNumber: false,
+      category: null,
       parts: [...REPORT_PARTS],
     });
     expect(parsePrintOptions(new URLSearchParams("round=0"), "en").round).toBeNull();

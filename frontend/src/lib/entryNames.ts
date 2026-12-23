@@ -10,7 +10,7 @@ import {
 const key = ["entryNames"] as const;
 
 /**
- * Tournament names that differ from the player list, for one player, one
+ * Tournament entries whose name, city, club, birth year or sex differ from the player list, for one player, one
  * tournament or all. Mostly started or finished tournaments: drafts follow the
  * list on every player edit.
  */
@@ -35,7 +35,7 @@ export function entryRef(d: EntryNameDifference): EntryRef {
   return { tournament: d.tournament, player: d.player };
 }
 
-/** Takes the player list's names into the chosen entries (name only). */
+/** Takes the player list's details into the chosen entries. */
 export function useSyncEntryNames() {
   const queryClient = useQueryClient();
   return useMutation({

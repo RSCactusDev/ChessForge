@@ -127,8 +127,8 @@ pub struct TournamentSummary {
     pub player_count: u16,
 }
 
-/// A player whose name, city or club in a tournament differs from the shared
-/// player list (e.g. the list was corrected after the tournament started), for "Sync".
+/// A player whose name, city, club, birth year or sex in a tournament differs from
+/// the shared player list (e.g. the list was corrected after the tournament started), for "Sync".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -142,14 +142,18 @@ pub struct EntryNameDifference {
     pub entry_first_name: String,
     pub entry_city: Option<String>,
     pub entry_club: Option<String>,
+    pub entry_birth_year: Option<u16>,
+    pub entry_sex: Option<Sex>,
     /// The name in the player list now.
     pub surname: String,
     pub first_name: String,
     pub city: Option<String>,
     pub club: Option<String>,
+    pub birth_year: Option<u16>,
+    pub sex: Option<Sex>,
 }
 
-/// One player in one tournament, to take the player list's name into.
+/// One player in one tournament, to take the player list's details into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -504,25 +508,23 @@ impl Tournament {
         Ok(true)
     }
 
-    /// Takes a corrected name, city and club into a player's entry, in any status:
-    /// nothing else changes (ratings, start number and results stay as they were).
-    pub fn rename_entry(
-        &mut self,
-        player: PlayerId,
-        surname: &str,
-        first_name: &str,
-        city: Option<&str>,
-        club: Option<&str>,
-    ) -> Result<(), TournamentError> {
+    /// Takes a player's corrected name, city, club, birth year and sex into their
+    /// entry, in any status: nothing else changes (ratings, title, start number,
+    /// a confirmed K and results stay as they were). The birth year can change the
+    /// K suggested where none is confirmed.
+    pub fn correct_entry(&mut self, player: &Player) -> Result<(), TournamentError> {
         let entry = self
             .players
             .iter_mut()
-            .find(|e| e.player_id == player)
+            .find(|e| e.player_id == player.id)
             .ok_or(TournamentError::PlayerNotInTournament)?;
-        surname.clone_into(&mut entry.surname);
-        first_name.clone_into(&mut entry.first_name);
-        entry.city = city.map(str::to_owned);
-        entry.club = club.map(str::to_owned);
+        let d = &player.details;
+        d.surname().clone_into(&mut entry.surname);
+        d.first_name().clone_into(&mut entry.first_name);
+        entry.city = d.city().map(str::to_owned);
+        entry.club = d.club().map(str::to_owned);
+        entry.birth_year = d.birth_year();
+        entry.sex = d.sex();
         Ok(())
     }
 
@@ -770,26 +772,34 @@ mod tests {
     }
 
     #[test]
-    fn a_started_tournament_only_takes_name_corrections() {
+    fn a_started_tournament_only_takes_corrections_of_who_a_player_is() {
         let mut t = started();
         assert_eq!(
             t.refresh_entry(&renamed(1, "Ona", 1520)),
             Err(TournamentError::NotDraft)
         );
         assert_eq!(
-            t.rename_entry(PlayerId(1), "Ona", "Klauda", None, None),
+            t.correct_entry(&renamed(99, "Ona", 1520)),
             Err(TournamentError::PlayerNotInTournament)
         );
 
         let mut t = draft_with(&[(1, "Onaa", 1500), (2, "Petraitis", 1600)]);
-        t.rename_entry(
-            PlayerId(1),
-            "Ona",
-            "Klauda",
-            Some("Skuodas"),
-            Some("ŠK Bokštas"),
-        )
-        .unwrap();
+        let corrected = Player {
+            id: PlayerId(1),
+            details: PlayerDetails::new(PlayerInput {
+                surname: "Ona".into(),
+                first_name: "Klauda".into(),
+                standard_rating: Some(1520),
+                title: Some(crate::Title::CM),
+                city: Some("Skuodas".into()),
+                club: Some("ŠK Bokštas".into()),
+                birth_year: Some(2012),
+                sex: Some(Sex::Female),
+                ..Default::default()
+            })
+            .unwrap(),
+        };
+        t.correct_entry(&corrected).unwrap();
         let e = t
             .players()
             .iter()
@@ -803,7 +813,9 @@ mod tests {
             (e.city.as_deref(), e.club.as_deref()),
             (Some("Skuodas"), Some("ŠK Bokštas"))
         );
-        // Only the name: the rating is the one entered.
+        assert_eq!((e.birth_year, e.sex), (Some(2012), Some(Sex::Female)));
+        assert_eq!(e.title, None);
+        // The rating is the one entered.
         assert_eq!(e.ratings.standard.map(Rating::get), Some(1500));
     }
 

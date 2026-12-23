@@ -8,6 +8,14 @@ import { useLocalRatingReports, useLocalRatingsBefore } from "@/features/local-r
 import { useLanguage, useShowMedals } from "@/features/settings/queries";
 import { TournamentStatisticsView } from "@/features/statistics/components/TournamentStatisticsView";
 import { useTournamentStatistics } from "@/features/statistics/queries";
+import {
+  type Category,
+  isActive,
+  neededDetails,
+  parseCategory,
+  writeCategory,
+} from "@/features/tournaments/category";
+import { CategoryFilterBar } from "@/features/tournaments/components/CategoryFilterBar";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
@@ -16,8 +24,14 @@ import { StandingsTable } from "@/features/tournaments/components/StandingsTable
 import { SwissCrosstable } from "@/features/tournaments/components/SwissCrosstable";
 import { checkersRatingsOf } from "@/features/tournaments/lib";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
-import { useCrosstable, useRatingReports, useTournament } from "@/features/tournaments/queries";
+import {
+  useCategoryStandings,
+  useCrosstable,
+  useRatingReports,
+  useTournament,
+} from "@/features/tournaments/queries";
 import type {
+  CategoryStandings_Serialize as CategoryStandings,
   Crosstable_Serialize as CrosstableData,
   TournamentDetails_Serialize as Tournament,
   TournamentPlayer_Serialize as TournamentPlayer,
@@ -104,6 +118,18 @@ function Standings({ tournament }: { tournament: Tournament }) {
     [showLocal, localAvailable, localReports.data],
   );
   const crosstable = useCrosstable(tournament.id, afterRound, byRound);
+  // The filter lives in the address, so it's still there after printing.
+  const category = parseCategory(search);
+  const filtered = view === "table" && isActive(category);
+  const categoryStandings = useCategoryStandings(tournament.id, afterRound, category, filtered);
+  const setCategory = (next: Category) =>
+    setSearch(
+      (old) => {
+        writeCategory(old, next);
+        return old;
+      },
+      { replace: true },
+    );
   const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");
   const changes = useMemo(
     () =>
@@ -164,6 +190,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
                 localRating: showLocal,
                 byStartNumber: crossOrder === "startNumber",
               }}
+              category={filtered ? category : null}
               localAvailable={localAvailable}
             />
           }
@@ -174,7 +201,10 @@ function Standings({ tournament }: { tournament: Tournament }) {
             value={view}
             onValueChange={(value) => {
               const next = VIEWS.find((v) => v === value);
-              if (next) setSearch(next === "table" ? {} : { view: next }, { replace: true });
+              if (!next) return;
+              const address = new URLSearchParams(next === "table" ? {} : { view: next });
+              writeCategory(address, category);
+              setSearch(address, { replace: true });
             }}
           >
             <ToggleGroupItem value="table" className="px-3">
@@ -266,8 +296,25 @@ function Standings({ tournament }: { tournament: Tournament }) {
               </label>
             )}
           </div>
-          {view === "table" ? (
+          {view === "table" && (
+            <CategoryFilterBar
+              players={tournament.players}
+              value={category}
+              onChange={setCategory}
+            />
+          )}
+          {filtered && categoryStandings.isError && (
+            <p role="alert" className="text-destructive">
+              {errorMessage(t, categoryStandings.error)}
+            </p>
+          )}
+          {view === "table" && filtered && !categoryStandings.data ? (
+            categoryStandings.isPending && (
+              <p className="text-muted-foreground">{t("app.loading")}</p>
+            )
+          ) : view === "table" ? (
             <StandingsTable
+              category={filtered ? categoryStandings.data?.places : undefined}
               crosstable={crosstable.data}
               players={players}
               tiebreaks={tournament.settings.tiebreaks}
@@ -288,7 +335,10 @@ function Standings({ tournament }: { tournament: Tournament }) {
               roundsPerCycle={Math.max(1, Math.round(tournament.roundCount / cycles))}
             />
           )}
-          {crosstable.data.annulled.length > 0 && (
+          {filtered && categoryStandings.data && (
+            <CategoryNotes standings={categoryStandings.data} />
+          )}
+          {!filtered && crosstable.data.annulled.length > 0 && (
             <section className="grid gap-1" aria-labelledby="annulled-title">
               <h2 id="annulled-title" className="font-medium text-sm">
                 {t("standings.annulled")}
@@ -304,6 +354,25 @@ function Standings({ tournament }: { tournament: Tournament }) {
         </>
       )}
     </>
+  );
+}
+
+/** What a filtered table leaves out. */
+function CategoryNotes({ standings }: { standings: CategoryStandings }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid gap-1 text-muted-foreground text-sm">
+      {standings.places.length === 0 && <p>{t("standings.category.none")}</p>}
+      {standings.notFilledIn > 0 && (
+        <p>
+          {t("standings.category.notFilledIn", {
+            count: standings.notFilledIn,
+            details: neededDetails(t, standings.filter),
+          })}
+        </p>
+      )}
+      <p>{t("standings.category.note")}</p>
+    </div>
   );
 }
 

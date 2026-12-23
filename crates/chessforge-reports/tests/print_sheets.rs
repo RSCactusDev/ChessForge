@@ -9,10 +9,10 @@
 use std::fs;
 
 use chessforge_domain::{
-    BoardPairing, ByePoints, GameResult, PairingSystem, Player, PlayerDetails, PlayerId,
-    PlayerInput, Points, RoundPairings, SeededPlayer, SeedingRequest, SettingsInput, StartNumber,
-    Tiebreak, TiebreakValue, TimeControl, Title, Tournament, TournamentId, TournamentPlayerId,
-    TournamentSettings, WithdrawalTreatment,
+    BoardPairing, ByePoints, CategoryFilter, GameResult, PairingSystem, Player, PlayerDetails,
+    PlayerId, PlayerInput, Points, RoundPairings, SeededPlayer, SeedingRequest, SettingsInput, Sex,
+    StartNumber, Tiebreak, TiebreakValue, TimeControl, Title, Tournament, TournamentId,
+    TournamentPlayerId, TournamentSettings, WithdrawalTreatment,
 };
 use chessforge_reports::{CrosstableSheet, PairingsSheet, PrintPlayer, StandingsSheet};
 
@@ -360,7 +360,7 @@ fn candidates_round_14_pairings_show_scores_before_the_round() {
 fn candidates_final_standings() {
     let t = candidates();
     insta::assert_snapshot!(render_standings(
-        &chessforge_reports::standings(&t, None).unwrap()
+        &chessforge_reports::standings(&t, None, None).unwrap()
     ));
 }
 
@@ -488,7 +488,7 @@ fn club_event_printouts() {
         text.push('\n');
     }
     text.push_str(&render_standings(
-        &chessforge_reports::standings(&t, None).unwrap(),
+        &chessforge_reports::standings(&t, None, None).unwrap(),
     ));
     text.push('\n');
     text.push_str(&render_crosstable(
@@ -515,7 +515,7 @@ fn club_event_slips_skip_games_decided_by_withdrawal() {
 fn errors_for_missing_or_open_rounds() {
     let t = club_event();
     assert!(chessforge_reports::pairings(&t, 9).is_err());
-    assert!(chessforge_reports::standings(&t, Some(5)).is_err()); // round 5 is open
+    assert!(chessforge_reports::standings(&t, Some(5), None).is_err()); // round 5 is open
     assert!(chessforge_reports::crosstable(&t, Some(9)).is_err());
 }
 
@@ -777,4 +777,50 @@ fn chess_and_checkers_printouts_mark_the_checkers_games() {
         .filter(|c| c.checkers)
         .count();
     assert_eq!(marked, 2);
+}
+
+#[test]
+fn category_standings_list_only_its_players_with_both_places() {
+    let mut t = club_event();
+    // Two women, not next to each other in the standings.
+    let ranked = t.standings().unwrap().ranked;
+    for s in [&ranked[1], &ranked[3]] {
+        let entry = t.players().iter().find(|p| p.id == s.player).unwrap();
+        let details = PlayerDetails::new(PlayerInput {
+            surname: entry.surname.clone(),
+            first_name: entry.first_name.clone(),
+            sex: Some(Sex::Female),
+            ..Default::default()
+        })
+        .unwrap();
+        let id = entry.player_id;
+        t.correct_entry(&Player { id, details }).unwrap();
+    }
+    let all = chessforge_reports::standings(&t, None, None).unwrap();
+    assert!(all.lines.iter().all(|l| l.overall.is_none()));
+    let women = CategoryFilter {
+        sex: Some(Sex::Female),
+        ..Default::default()
+    };
+    let sheet = chessforge_reports::standings(&t, None, Some(women.clone())).unwrap();
+    assert_eq!(sheet.category, Some(women));
+    assert!(sheet.annulled.is_empty());
+    let places: Vec<u16> = sheet.lines.iter().map(|l| l.place).collect();
+    assert_eq!(places, [1, 2]);
+    for line in &sheet.lines {
+        let full = all
+            .lines
+            .iter()
+            .find(|l| l.player.id == line.player.id)
+            .unwrap();
+        let overall = line.overall.unwrap();
+        assert_eq!(
+            (overall.place, overall.place_to),
+            (full.place, full.place_to)
+        );
+        assert_eq!(
+            (line.points, &line.tiebreaks),
+            (full.points, &full.tiebreaks)
+        );
+    }
 }

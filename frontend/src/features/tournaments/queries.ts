@@ -1,4 +1,10 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   type Absence,
   type Color,
@@ -15,6 +21,7 @@ import {
   type TournamentPlayerId,
   type WithdrawalTreatment,
 } from "@/lib/bindings";
+import type { Category } from "./category";
 
 const listKey = ["tournaments"] as const;
 const tournamentKey = (id: TournamentId) => ["tournaments", id] as const;
@@ -57,6 +64,23 @@ export function useCrosstable(id: TournamentId, afterRound: number | null, enabl
   });
 }
 
+/** Places among the players of one category (city, age, women/men). */
+export function useCategoryStandings(
+  id: TournamentId,
+  afterRound: number | null,
+  category: Category,
+  enabled: boolean,
+) {
+  return useQuery({
+    // Under the rounds key, so result changes refresh it.
+    queryKey: [...roundsKey(id), "category", afterRound, category],
+    queryFn: () => commands.getCategoryStandings(id, afterRound, category),
+    enabled,
+    // No flicker while an age is being typed.
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Each player's colors in every paired round, runs of three or more flagged. */
 export function useColorHistory(id: TournamentId) {
   return useQuery({
@@ -91,10 +115,15 @@ export function usePrintSlips(id: TournamentId, round: number) {
   });
 }
 
-export function usePrintStandings(id: TournamentId, afterRound: number | null, enabled = true) {
+export function usePrintStandings(
+  id: TournamentId,
+  afterRound: number | null,
+  category: Category | null = null,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: [...roundsKey(id), "print", "standings", afterRound],
-    queryFn: () => commands.printStandings(id, afterRound),
+    queryKey: [...roundsKey(id), "print", "standings", afterRound, category],
+    queryFn: () => commands.printStandings(id, afterRound, category),
     enabled,
   });
 }

@@ -1,6 +1,6 @@
 //! Data for the print views. Language-neutral: the frontend prints it in the chosen language.
 
-use chessforge_domain::TournamentId;
+use chessforge_domain::{CategoryFilter, TournamentId};
 use chessforge_reports::{
     ColorsSheet, CrosstableSheet, PairingsSheet, PlayerListSheet, ResultSlips, StandingsSheet,
 };
@@ -58,15 +58,16 @@ pub async fn print_colors(
     Ok(chessforge_reports::colors(&t)?)
 }
 
-/// `after_round`: `null` = after the last closed round.
+/// `after_round`: `null` = after the last closed round. `category`: only those players.
 #[tauri::command]
 pub async fn print_standings(
     state: State<'_, AppState>,
     id: TournamentId,
     after_round: Option<u16>,
+    category: Option<CategoryFilter>,
 ) -> Result<StandingsSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::standings(&t, after_round)?)
+    Ok(chessforge_reports::standings(&t, after_round, category)?)
 }
 
 /// `after_round`: `null` = after the last closed round.

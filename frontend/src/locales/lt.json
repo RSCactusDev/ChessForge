@@ -657,7 +657,40 @@
       "startNumber": "Pagal starto numerį"
     },
     "checkersMark": "š",
-    "checkersLegend": "š – partija žaista šaškėmis (kitos – šachmatais)."
+    "checkersLegend": "š – partija žaista šaškėmis (kitos – šachmatais).",
+    "category": {
+      "label": "Rodyti tik dalį žaidėjų",
+      "city": "Miestas",
+      "allCities": "Visi miestai",
+      "under": "Iki (metų)",
+      "underPlaceholder": "pvz., 16",
+      "underHint": "„Iki 16“ – žaidėjai, kuriems turnyro pabaigos metais sueina 16 ar mažiau metų",
+      "sex": "Lytis",
+      "allSexes": "Visi",
+      "sexOption": {
+        "female": "Moterys",
+        "male": "Vyrai"
+      },
+      "sexes": {
+        "female": "moterys",
+        "male": "vyrai"
+      },
+      "underAge": "iki {{age}} metų",
+      "clear": "Rodyti visus",
+      "overall": "Bendra vt.",
+      "overallHint": "Vieta visame turnyre",
+      "none": "Tokių žaidėjų šiame turnyre nėra.",
+      "detail": {
+        "city": "miestas",
+        "birthYear": "gimimo metai",
+        "sex": "lytis"
+      },
+      "notFilledIn_one": "Nerodomas {{count}} žaidėjas, nes neįrašyta: {{details}}.",
+      "notFilledIn_few": "Nerodomi {{count}} žaidėjai, nes neįrašyta: {{details}}.",
+      "notFilledIn_many": "Nerodoma {{count}} žaidėjo, nes neįrašyta: {{details}}.",
+      "notFilledIn_other": "Nerodoma {{count}} žaidėjų, nes neįrašyta: {{details}}.",
+      "note": "Taškai ir papildomi rodikliai – iš viso turnyro."
+    }
   },
   "ratings": {
     "title": "Reitingo pokyčiai",
@@ -805,7 +838,8 @@
       "modernHint": "Mėlyni akcentai ir tamsi lentelės antraštė; gerai atrodo ir nespalvotai.",
       "charmingHint": "Apvalus šriftas, pasteliniai rėmeliai, taurė, žvaigždutės ir medaliai – vaikų turnyrams."
     },
-    "checkersBoards": "š – šioje lentoje žaidžiamos šaškės (kitose – šachmatai)."
+    "checkersBoards": "š – šioje lentoje žaidžiamos šaškės (kitose – šachmatai).",
+    "onlyCategory": "Tik: {{category}}"
   },
   "about": {
     "open": "Apie „Duelio“",
@@ -967,10 +1001,10 @@
     "playerTitle_few": "Ištaisyti ir {{count}} turnyruose?",
     "playerTitle_many": "Ištaisyti ir {{count}} turnyro?",
     "playerTitle_other": "Ištaisyti ir {{count}} turnyrų?",
-    "playerDescription": "{{name}} dalyvauja pradėtuose ar baigtuose turnyruose su senu vardu, miestu ar klubu. Pažymėkite, kuriuose ištaisyti.",
+    "playerDescription": "{{name}} dalyvauja pradėtuose ar baigtuose turnyruose su senu vardu, miestu, klubu, gimimo metais ar lytimi. Pažymėkite, kuriuose ištaisyti.",
     "tournamentTitle": "Sinchronizuoti su žaidėjų sąrašu",
-    "tournamentDescription": "Šių žaidėjų vardas, miestas ar klubas šiame turnyre skiriasi nuo žaidėjų sąrašo. Pažymėkite, kuriuos ištaisyti.",
-    "onlyName": "Keičiami tik vardas, miestas ir klubas: reitingai, starto numeriai ir rezultatai lieka tokie patys.",
+    "tournamentDescription": "Šių žaidėjų vardas, miestas, klubas, gimimo metai ar lytis šiame turnyre skiriasi nuo žaidėjų sąrašo. Pažymėkite, kuriuos ištaisyti.",
+    "onlyName": "Keičiami tik šie duomenys: turnyro reitingai, starto numeriai ir rezultatai lieka tokie patys.",
     "columns": {
       "tournament": "Turnyras",
       "inTournament": "Turnyre",
@@ -983,7 +1017,8 @@
     "yes_one": "Taip, ištaisyti {{count}}",
     "yes_few": "Taip, ištaisyti {{count}}",
     "yes_many": "Taip, ištaisyti {{count}}",
-    "yes_other": "Taip, ištaisyti {{count}}"
+    "yes_other": "Taip, ištaisyti {{count}}",
+    "birthYearWarning": "Nauji gimimo metai gali pakeisti K koeficientą, taigi ir apskaičiuotus FIDE bei vietinio reitingo pokyčius. Jūsų patvirtinti K koeficientai nesikeičia."
   },
   "groups": {
     "tabs": "Grupės",

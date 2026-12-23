@@ -129,20 +129,7 @@ impl Storage {
 
     /// One player, or `None` if there is no player with that ID.
     pub async fn player(&self, id: PlayerId) -> Result<Option<Player>, StorageError> {
-        sqlx::query_as!(
-            PlayerRow,
-            r#"
-            SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,
-                   blitz_rating, title, city, club, birth_year, sex
-            FROM players
-            WHERE id = ?
-            "#,
-            id.0
-        )
-        .fetch_optional(&self.pool)
-        .await?
-        .map(PlayerRow::into_player)
-        .transpose()
+        load_player(&self.pool, id).await
     }
 
     /// Adds a player. A FIDE ID another player already has is refused.
@@ -217,6 +204,27 @@ impl Storage {
         }
         Ok(())
     }
+}
+
+/// One player, or `None` if there is no player with that ID.
+pub(crate) async fn load_player(
+    db: impl sqlx::SqliteExecutor<'_>,
+    id: PlayerId,
+) -> Result<Option<Player>, StorageError> {
+    sqlx::query_as!(
+        PlayerRow,
+        r#"
+        SELECT id, surname, first_name, fide_id, standard_rating, rapid_rating,
+               blitz_rating, title, city, club, birth_year, sex
+        FROM players
+        WHERE id = ?
+        "#,
+        id.0
+    )
+    .fetch_optional(db)
+    .await?
+    .map(PlayerRow::into_player)
+    .transpose()
 }
 
 async fn update_in(

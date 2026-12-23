@@ -18,7 +18,11 @@ import {
 import { AllPairingsSheet, PairingsSheet } from "@/features/tournaments/print/PairingsSheet";
 import { PlayerListSheet } from "@/features/tournaments/print/PlayerListSheet";
 import { SlipsSheet } from "@/features/tournaments/print/SlipsSheet";
-import { afterRoundTitle, StandingsSheet } from "@/features/tournaments/print/StandingsSheet";
+import {
+  afterRoundTitle,
+  StandingsSheet,
+  standingsTitle,
+} from "@/features/tournaments/print/StandingsSheet";
 import {
   usePrintAllPairings,
   usePrintColors,
@@ -119,7 +123,7 @@ function Slips({ id, options, p }: Props) {
 }
 
 function Standings({ id, options, p }: Props) {
-  const sheetQuery = usePrintStandings(id, options.round);
+  const sheetQuery = usePrintStandings(id, options.round, options.category);
   const local = useLocalRatingReports(id, options.localRating);
   const localRatings = options.localRating && local.data ? localStandings(local.data) : undefined;
   const q = {
@@ -139,10 +143,7 @@ function Standings({ id, options, p }: Props) {
             localRatings={localRatings}
             p={p}
           />,
-          pdfFileName([
-            sheet.header.name,
-            afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p),
-          ]),
+          pdfFileName([sheet.header.name, standingsTitle(sheet, p)]),
           p.t("print.saveDialogTitle"),
         );
       }
@@ -245,7 +246,7 @@ function Report({ id, options, p }: Props) {
   const has = (part: (typeof options.parts)[number]) => options.parts.includes(part);
   const players = usePrintPlayerList(id, has("playerList"));
   const pairingsQ = usePrintAllPairings(id, options.round, has("allPairings"));
-  const standingsQ = usePrintStandings(id, options.round, has("standings"));
+  const standingsQ = usePrintStandings(id, options.round, null, has("standings"));
   const crossQ = usePrintCrosstable(id, options.round, has("crosstable"));
   const colorsQ = usePrintColors(id, has("colors"));
   const withLocal = has("standings") && options.localRating;

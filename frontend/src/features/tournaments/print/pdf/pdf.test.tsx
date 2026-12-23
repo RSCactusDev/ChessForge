@@ -182,13 +182,34 @@ describe("PDF printouts", () => {
           { unit: "points", value: 7 },
         ],
         withdrawn: i === 12,
+        overall: null,
         ratingChange: pl.rating === null ? null : 12 - i * 3,
       })),
+      category: null,
       annulled: [player(14)],
     };
     const pdf = await renderToBuffer(<StandingsPdf sheet={sheet} withRatingChange p={lt} />);
     expectPdf(pdf);
     expect(pages(pdf)).toEqual({ count: 1, landscape: false });
+    // One category, with the overall places; and one without players.
+    const category = { city: "Šiauliai", under: 16, sex: null };
+    const lines = sheet.lines.slice(3, 6).map((l, i) => ({
+      ...l,
+      place: i + 1,
+      placeTo: i + 1,
+      overall: { place: l.place, placeTo: l.placeTo },
+    }));
+    for (const shown of [lines, []]) {
+      const filtered = await renderToBuffer(
+        <StandingsPdf
+          sheet={{ ...sheet, category, lines: shown, annulled: [] }}
+          withRatingChange
+          p={lt}
+        />,
+      );
+      expectPdf(filtered);
+      expect(pages(filtered)).toEqual({ count: 1, landscape: false });
+    }
     // With the local rating columns too (one player without local games).
     const local = new Map(
       sheet.lines
@@ -356,6 +377,7 @@ describe("PDF file names", () => {
       tiebreaks: ["sonnebornBerger"],
       lines: players.slice(0, 13).map((pl, i) => ({
         place: i + 1,
+        overall: null,
         placeTo: i + 1,
         player: pl,
         points: 20 - i,
@@ -363,6 +385,7 @@ describe("PDF file names", () => {
         withdrawn: false,
         ratingChange: null,
       })),
+      category: null,
       annulled: [],
     };
     const wide: CrosstableSheet = {

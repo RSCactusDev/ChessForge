@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { EntryNameDifference } from "@/lib/bindings";
+import type { EntryNameDifference, Sex } from "@/lib/bindings";
 import { entryRef, useSyncEntryNames } from "@/lib/entryNames";
 import { errorMessage } from "@/lib/errors";
 
@@ -28,34 +28,41 @@ type Props = {
 
 const keyOf = (d: EntryNameDifference) => `${d.tournament}-${d.player}`;
 
-/** A name with its city and club below, as a tournament or the player list has them. */
+/** A name with the city, club, birth year and sex below, as a tournament or the player list has them. */
 function Identity({
   surname,
   firstName,
   city,
   club,
+  birthYear,
+  sex,
   old,
 }: {
   surname: string;
   firstName: string;
   city?: string | null;
   club?: string | null;
+  birthYear?: number | null;
+  sex?: Sex | null;
   old?: boolean;
 }) {
-  const place = [city, club].filter(Boolean).join(" · ");
+  const { t } = useTranslation();
+  const details = [city, club, birthYear, sex && t(`players.sex.${sex}`)]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className={old ? "text-muted-foreground line-through" : undefined}>
       <div className={old ? undefined : "font-medium"}>
         {surname}, {firstName}
       </div>
-      <div className="text-muted-foreground text-xs">{place || "—"}</div>
+      <div className="text-muted-foreground text-xs">{details || "—"}</div>
     </div>
   );
 }
 
 /**
  * Asks which started or finished tournaments should take the player list's
- * corrected names, cities and clubs. Ratings and results stay as they were.
+ * corrected details. Ratings and results stay as they were.
  */
 export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }: Props) {
   const { t } = useTranslation();
@@ -159,6 +166,8 @@ export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }:
                         firstName={d.entryFirstName}
                         city={d.entryCity}
                         club={d.entryClub}
+                        birthYear={d.entryBirthYear}
+                        sex={d.entrySex}
                         old
                       />
                     </td>
@@ -168,6 +177,8 @@ export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }:
                         firstName={d.firstName}
                         city={d.city}
                         club={d.club}
+                        birthYear={d.birthYear}
+                        sex={d.sex}
                       />
                     </td>
                   </tr>
@@ -176,6 +187,10 @@ export function SyncNamesDialog({ open, onOpenChange, differences, mode, name }:
             </tbody>
           </table>
         </div>
+
+        {differences.some((d) => chosen.has(keyOf(d)) && d.birthYear !== d.entryBirthYear) && (
+          <p className="text-muted-foreground text-sm">{t("syncNames.birthYearWarning")}</p>
+        )}
 
         {sync.isError && (
           <p role="alert" className="text-destructive text-sm">

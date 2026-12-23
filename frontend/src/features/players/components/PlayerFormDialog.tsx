@@ -78,14 +78,16 @@ export function PlayerFormDialog({ open, player, onOpenChange, onSaved }: Props)
       onOpenChange(false);
       onSaved?.(saved);
       const d = player?.details;
-      const nameChanged =
+      const detailsChanged =
         player !== null &&
         d !== undefined &&
         (d.surname !== input.surname ||
           d.firstName !== input.firstName ||
           d.city !== input.city ||
-          d.club !== input.club);
-      if (nameChanged) {
+          d.club !== input.club ||
+          d.birthYear !== input.birthYear ||
+          d.sex !== input.sex);
+      if (detailsChanged) {
         const differences = await fetchEntryNameDifferences(player.id).catch(() => []);
         if (differences.length > 0) {
           setRenamed({ name: `${input.surname}, ${input.firstName}`, differences });

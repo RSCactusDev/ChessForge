@@ -1,7 +1,7 @@
 use chessforge_domain::{
-    Absence, Color, Crosstable, GameKind, GameResult, KFactor, RatingReport, RoundDetails,
-    Standings, TournamentDetails, TournamentError, TournamentId, TournamentPlayerId,
-    WithdrawalTreatment,
+    Absence, CategoryFilter, CategoryStandings, Color, Crosstable, GameKind, GameResult, KFactor,
+    RatingReport, RoundDetails, Standings, TournamentDetails, TournamentError, TournamentId,
+    TournamentPlayerId, WithdrawalTreatment,
 };
 use chessforge_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
@@ -233,6 +233,23 @@ pub async fn get_crosstable(
         Some(round) => t.crosstable_after(round)?,
         None => t.crosstable()?,
     })
+}
+
+/// Places among the players a filter matches (city, age, women/men), after a closed
+/// round (`null`: after the last closed round).
+#[tauri::command]
+pub async fn get_category_standings(
+    state: State<'_, AppState>,
+    id: TournamentId,
+    after_round: Option<u16>,
+    filter: CategoryFilter,
+) -> Result<CategoryStandings, ErrorCode> {
+    let t = state.storage().tournament(id).await?;
+    let standings = match after_round {
+        Some(round) => t.standings_after(round)?,
+        None => t.standings()?,
+    };
+    Ok(t.category_standings(&standings, filter))
 }
 
 /// Rating calculations after a closed round (`null`: after the last closed round).

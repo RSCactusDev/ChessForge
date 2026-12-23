@@ -1,6 +1,7 @@
 import { isPrintTemplate } from "@/components/print/template";
 import type { Language, PrintTemplate } from "@/lib/bindings";
 import { isLanguage } from "@/lib/language";
+import { type Category, isActive, parseCategory, writeCategory } from "../category";
 
 export const PRINT_KINDS = [
   "pairings",
@@ -37,6 +38,8 @@ export type PrintOptions = {
   localRating: boolean;
   /** Crosstable: rows in start-number order instead of ranking order. */
   byStartNumber: boolean;
+  /** Standings: only the players of this category (`null` = everyone). */
+  category: Category | null;
   /** Report: the parts to include (in REPORT_PARTS order). */
   parts: readonly ReportPart[];
 };
@@ -51,6 +54,7 @@ export function printPath(tournament: number, kind: PrintKind, o: PrintOptions):
   if ((kind === "standings" || report) && o.ratingChange) search.set("rating", "1");
   if ((kind === "standings" || report) && o.localRating) search.set("local", "1");
   if ((kind === "crosstable" || report) && o.byStartNumber) search.set("order", "start");
+  if (kind === "standings" && o.category) writeCategory(search, o.category);
   if (report) search.set("parts", o.parts.join(","));
   return `/print/tournaments/${tournament}/${kind}?${search}`;
 }
@@ -59,6 +63,7 @@ export function printPath(tournament: number, kind: PrintKind, o: PrintOptions):
 export function parsePrintOptions(search: URLSearchParams, appLanguage: Language): PrintOptions {
   const lang = search.get("lang") ?? "";
   const round = Number(search.get("round"));
+  const category = parseCategory(search);
   return {
     language: isLanguage(lang) ? lang : appLanguage,
     template: parseTemplate(search.get("tpl")),
@@ -67,6 +72,7 @@ export function parsePrintOptions(search: URLSearchParams, appLanguage: Language
     ratingChange: search.get("rating") === "1",
     localRating: search.get("local") === "1",
     byStartNumber: search.get("order") === "start",
+    category: isActive(category) ? category : null,
     parts: parseParts(search.get("parts")),
   };
 }

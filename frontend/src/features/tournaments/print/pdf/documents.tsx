@@ -29,7 +29,7 @@ import {
   showsResult,
   startNumberNote,
 } from "../lib";
-import { afterRoundTitle } from "../StandingsSheet";
+import { afterRoundTitle, standingsTitle } from "../StandingsSheet";
 import { PdfHeader, PdfPageNumbers, playerName } from "./PdfParts";
 
 const score = (points: number | null) => (points === null ? "" : formatPoints(points));
@@ -310,6 +310,9 @@ export function StandingsPage({
   const s = pdfStyles(p.template);
   const cols: [string, Col][] = [
     [t("print.columns.place"), { width: placeWidth(p, 30), align: "right" }],
+    ...(sheet.category
+      ? [[t("standings.category.overall"), { width: 48, align: "right" }] as [string, Col]]
+      : []),
     [t("print.columns.startNumber"), { width: 24, align: "right" }],
     [t("print.columns.name"), { flex: 1 }],
     [
@@ -333,7 +336,9 @@ export function StandingsPage({
         ] as [string, Col][])
       : []),
   ];
-  const title = afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p);
+  // Before the points: place, start number, name, rating, and the optional columns.
+  const pointsColumn = 4 + (sheet.category ? 1 : 0) + (sheet.header.mixedGames ? 1 : 0);
+  const title = standingsTitle(sheet, p);
   return (
     <Page size="A4" style={s.page}>
       <PdfHeader header={sheet.header} title={title} p={p} />
@@ -348,6 +353,9 @@ export function StandingsPage({
       {sheet.lines.map((l) => {
         const values = [
           formatPlace(l.place, l.placeTo),
+          ...(sheet.category
+            ? [l.overall ? formatPlace(l.overall.place, l.overall.placeTo) : ""]
+            : []),
           n(l.player.startNumber),
           playerName(l.player) + (l.withdrawn ? ` (${t("print.withdrawn")})` : ""),
           n(l.player.rating),
@@ -372,7 +380,7 @@ export function StandingsPage({
                 />
               ) : (
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-                <Text key={i} style={[s.td, ...cell(col), i === 4 ? s.bold : {}]}>
+                <Text key={i} style={[s.td, ...cell(col), i === pointsColumn ? s.bold : {}]}>
                   {values[i]}
                 </Text>
               ),
@@ -380,6 +388,10 @@ export function StandingsPage({
           </View>
         );
       })}
+      {sheet.category && sheet.lines.length === 0 && (
+        <Text style={s.note}>{t("standings.category.none")}</Text>
+      )}
+      {sheet.category && <Text style={s.note}>{t("standings.category.note")}</Text>}
       {sheet.tiebreaks.length > 0 && <Text style={s.note}>{tiebreakKey(t, sheet.tiebreaks)}</Text>}
       <Annulled players={sheet.annulled} p={p} />
       {localRatings && <Text style={s.note}>{t("localRatings.standingsHint")}</Text>}
@@ -390,7 +402,7 @@ export function StandingsPage({
 
 export function StandingsPdf(props: Parameters<typeof StandingsPage>[0]) {
   const { sheet, p } = props;
-  const title = afterRoundTitle("standings", sheet.afterRound, sheet.roundCount, p);
+  const title = standingsTitle(sheet, p);
   return (
     <Document title={`${sheet.header.name} – ${title}`} language={p.locale}>
       <StandingsPage {...props} />

@@ -623,7 +623,38 @@
       "startNumber": "By start number"
     },
     "checkersMark": "c",
-    "checkersLegend": "c – game played as checkers (the others are chess)."
+    "checkersLegend": "c – game played as checkers (the others are chess).",
+    "category": {
+      "label": "Show only some players",
+      "city": "City",
+      "allCities": "All cities",
+      "under": "Under (age)",
+      "underPlaceholder": "e.g. 16",
+      "underHint": "\"Under 16\": players who turn 16 or less in the year the tournament ends",
+      "sex": "Women/men",
+      "allSexes": "Everyone",
+      "sexOption": {
+        "female": "Women",
+        "male": "Men"
+      },
+      "sexes": {
+        "female": "women",
+        "male": "men"
+      },
+      "underAge": "under {{age}}",
+      "clear": "Show everyone",
+      "overall": "Overall",
+      "overallHint": "Place in the whole tournament",
+      "none": "No such players in this tournament.",
+      "detail": {
+        "city": "city",
+        "birthYear": "birth year",
+        "sex": "sex"
+      },
+      "notFilledIn_one": "{{count}} player isn't shown because this isn't filled in: {{details}}.",
+      "notFilledIn_other": "{{count}} players aren't shown because this isn't filled in: {{details}}.",
+      "note": "Points and tiebreaks are from the whole tournament."
+    }
   },
   "ratings": {
     "title": "Rating changes",
@@ -767,7 +798,8 @@
       "modernHint": "Blue accents and a dark table heading; prints well in black and white too.",
       "charmingHint": "A rounded font, pastel boxes, a trophy, stars and medals – for children's events."
     },
-    "checkersBoards": "c – this board plays checkers (the others play chess)."
+    "checkersBoards": "c – this board plays checkers (the others play chess).",
+    "onlyCategory": "Only: {{category}}"
   },
   "about": {
     "open": "About Duelio",
@@ -925,10 +957,10 @@
     "button": "Sync with player list ({{count}})",
     "playerTitle_one": "Also correct it in {{count}} tournament?",
     "playerTitle_other": "Also correct it in {{count}} tournaments?",
-    "playerDescription": "{{name}} is in started or finished tournaments with the old name, city or club. Tick the ones to correct.",
+    "playerDescription": "{{name}} is in started or finished tournaments with the old name, city, club, birth year or sex. Tick the ones to correct.",
     "tournamentTitle": "Sync with the player list",
-    "tournamentDescription": "These players' name, city or club in this tournament differ from the player list. Tick the ones to correct.",
-    "onlyName": "Only the name, city and club change: ratings, start numbers and results stay as they were.",
+    "tournamentDescription": "These players' name, city, club, birth year or sex in this tournament differ from the player list. Tick the ones to correct.",
+    "onlyName": "Only these details change: the tournament's ratings, start numbers and results stay as they were.",
     "columns": {
       "tournament": "Tournament",
       "inTournament": "In the tournament",
@@ -939,7 +971,8 @@
     "selectPlayer": "Correct {{name}}",
     "no": "No",
     "yes_one": "Yes, correct {{count}}",
-    "yes_other": "Yes, correct {{count}}"
+    "yes_other": "Yes, correct {{count}}",
+    "birthYearWarning": "A new birth year can change the K-factor, and so the calculated FIDE and local rating changes. K-factors you confirmed stay as they are."
   },
   "groups": {
     "tabs": "Groups",

@@ -16,13 +16,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLanguage, usePrintTemplate, useSetPrintTemplate } from "@/features/settings/queries";
 import type { Language, PrintTemplate, TournamentId } from "@/lib/bindings";
 import { LANGUAGES } from "@/lib/language";
+import { type Category, categoryLabel } from "../category";
 import { type PrintKind, type PrintOptions, printPath, REPORT_PARTS, type ReportPart } from "./lib";
 
 type Props = {
   tournament: TournamentId;
   /** The printouts offered here, the first preselected. */
   kinds: readonly PrintKind[];
-  defaults: Omit<PrintOptions, "language" | "parts" | "template">;
+  defaults: Omit<PrintOptions, "language" | "parts" | "template" | "category">;
+  /** The filter shown on the standings page: offered for the standings printout. */
+  category?: Category | null;
   /** Offer the local rating columns (final standings of a tournament rated locally). */
   localAvailable?: boolean;
   /** Show the button as "Report…" (for a dialog that starts on the report). */
@@ -30,7 +33,14 @@ type Props = {
 };
 
 /** "Print…" button: choose the printout and its language, then open the print view. */
-export function PrintButton({ tournament, kinds, defaults, localAvailable, asReport }: Props) {
+export function PrintButton({
+  tournament,
+  kinds,
+  defaults,
+  category,
+  localAvailable,
+  asReport,
+}: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -51,6 +61,7 @@ export function PrintButton({ tournament, kinds, defaults, localAvailable, asRep
               tournament={tournament}
               kinds={kinds}
               defaults={defaults}
+              category={category}
               localAvailable={localAvailable}
             />
           )}
@@ -60,7 +71,7 @@ export function PrintButton({ tournament, kinds, defaults, localAvailable, asRep
   );
 }
 
-function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
+function PrintForm({ tournament, kinds, defaults, category, localAvailable }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: appLanguage = "lt" } = useLanguage();
@@ -74,6 +85,7 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
   const [ratingChange, setRatingChange] = useState(defaults.ratingChange);
   const [localRating, setLocalRating] = useState(defaults.localRating && !!localAvailable);
   const [byStartNumber, setByStartNumber] = useState(defaults.byStartNumber);
+  const [onlyCategory, setOnlyCategory] = useState(true);
   const [parts, setParts] = useState<readonly ReportPart[]>(REPORT_PARTS);
   const report = kind === "report";
   const showsStandings = kind === "standings" || (report && parts.includes("standings"));
@@ -97,6 +109,7 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
             ratingChange,
             localRating: localRating && !!localAvailable,
             byStartNumber,
+            category: onlyCategory && category ? category : null,
             parts,
           }),
         );
@@ -147,6 +160,17 @@ function PrintForm({ tournament, kinds, defaults, localAvailable }: Props) {
             </label>
           ))}
         </fieldset>
+      )}
+      {kind === "standings" && category && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={onlyCategory}
+            onChange={(e) => setOnlyCategory(e.target.checked)}
+          />
+          {t("print.onlyCategory", { category: categoryLabel(t, category) })}
+        </label>
       )}
       {showsStandings && (
         <label className="flex cursor-pointer items-center gap-2 text-sm">

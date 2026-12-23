@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type {
+  CategoryPlace,
   Crosstable_Serialize as Crosstable,
   Tiebreak,
   TimeControl,
@@ -38,6 +39,8 @@ type Props = {
   checkersRatings?: ReadonlyMap<TournamentPlayerId, number>;
   /** Local ratings before the tournament, shown beside the FIDE rating when given. */
   localBefore?: ReadonlyMap<TournamentPlayerId, number>;
+  /** Only these players, with their places among themselves and the overall place beside. */
+  category?: readonly CategoryPlace[];
   locale: string;
 };
 
@@ -54,14 +57,24 @@ export function StandingsTable({
   localBefore,
   locale,
   medals,
+  category,
 }: Props) {
   const { t } = useTranslation();
+  const inCategory = category && new Map(category.map((c) => [c.player, c]));
+  const rows = crosstable.rows.filter(
+    ({ standing }) => !inCategory || inCategory.has(standing.player),
+  );
   return (
     <div>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-14 text-right">{t("standings.columns.place")}</TableHead>
+            {inCategory && (
+              <TableHead className="w-20 text-right" title={t("standings.category.overallHint")}>
+                {t("standings.category.overall")}
+              </TableHead>
+            )}
             <TableHead className="w-12 text-right">{t("standings.columns.startNumber")}</TableHead>
             <TableHead>{t("standings.columns.name")}</TableHead>
             <TableHead className="text-right">
@@ -101,24 +114,26 @@ export function StandingsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {crosstable.rows.map(({ standing }) => {
+          {rows.map(({ standing }) => {
+            const { place, placeTo } = inCategory?.get(standing.player) ?? standing;
             const p = players.get(standing.player);
             const change = ratingChanges?.get(standing.player);
             const local = localRatings?.get(standing.player);
             return (
               <TableRow key={standing.player}>
                 <TableCell className="whitespace-nowrap text-right tabular-nums">
-                  {medals && medalFor(standing.place) && (
-                    <span
-                      className="mr-1"
-                      role="img"
-                      aria-label={t(`settings.medal${standing.place}`)}
-                    >
-                      {medalFor(standing.place)}
+                  {medals && medalFor(place) && (
+                    <span className="mr-1" role="img" aria-label={t(`settings.medal${place}`)}>
+                      {medalFor(place)}
                     </span>
                   )}
-                  {formatPlace(standing.place, standing.placeTo)}
+                  {formatPlace(place, placeTo)}
                 </TableCell>
+                {inCategory && (
+                  <TableCell className="whitespace-nowrap text-right text-muted-foreground tabular-nums">
+                    {formatPlace(standing.place, standing.placeTo)}
+                  </TableCell>
+                )}
                 <TableCell className="text-right tabular-nums">{p?.startNumber}</TableCell>
                 <TableCell className="font-medium">
                   {p && <PlayerName player={p} />}

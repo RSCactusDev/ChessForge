@@ -22,7 +22,7 @@ pub async fn create_player(
     Ok(state.storage().create_player(&details).await?)
 }
 
-/// Players whose name in a tournament differs from the player list (draft
+/// Players whose details in a tournament differ from the player list (draft
 /// tournaments follow the list, so these are started or finished ones), optionally
 /// only for one player or one tournament.
 #[tauri::command]
@@ -37,7 +37,7 @@ pub async fn entry_name_differences(
         .await?)
 }
 
-/// Takes the player list's name into the given tournament entries (name only).
+/// Takes the player list's details into the given tournament entries (name, city, club, birth year and sex).
 /// Returns how many were updated.
 #[tauri::command]
 pub async fn sync_entry_names(

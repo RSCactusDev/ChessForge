@@ -75,13 +75,13 @@ export const commands = {
 	/** Replaces a player's details after checking them (draft tournaments follow). */
 	updatePlayer: (id: PlayerId, input: PlayerInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Player_Serialize>("update_player", { id, input }, options),
 	/**
-	 * Players whose name in a tournament differs from the player list (draft
+	 * Players whose details in a tournament differ from the player list (draft
 	 * tournaments follow the list, so these are started or finished ones), optionally
 	 * only for one player or one tournament.
 	 */
 	entryNameDifferences: (player: PlayerId | null, tournament: TournamentId | null, options?: InvokeOptions) => __TAURI_INVOKE<EntryNameDifference_Serialize[]>("entry_name_differences", { player, tournament }, options),
 	/**
-	 * Takes the player list's name into the given tournament entries (name only).
+	 * Takes the player list's details into the given tournament entries (name, city, club, birth year and sex).
 	 * Returns how many were updated.
 	 */
 	syncEntryNames: (entries: EntryRef[], options?: InvokeOptions) => __TAURI_INVOKE<number>("sync_entry_names", { entries }, options),
@@ -227,6 +227,11 @@ export const commands = {
 	getStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Standings_Serialize>("get_standings", { id, afterRound }, options),
 	/** The crosstable after a closed round (`null`: after the last closed round). */
 	getCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Crosstable_Serialize>("get_crosstable", { id, afterRound }, options),
+	/**
+	 * Places among the players a filter matches (city, age, women/men), after a closed
+	 * round (`null`: after the last closed round).
+	 */
+	getCategoryStandings: (id: TournamentId, afterRound: number | null, filter: CategoryFilter_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CategoryStandings_Serialize>("get_category_standings", { id, afterRound, filter }, options),
 	/** Rating calculations after a closed round (`null`: after the last closed round). */
 	getRatingReports: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RatingReport_Serialize[]>("get_rating_reports", { id, afterRound }, options),
 	/**
@@ -242,8 +247,8 @@ export const commands = {
 	printColors: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<ColorsSheet_Serialize>("print_colors", { id }, options),
 	/** Every published or closed round's pairings; `up_to`: only up to that round. */
 	printAllPairings: (id: TournamentId, upTo: number | null, options?: InvokeOptions) => __TAURI_INVOKE<PairingsSheet_Serialize[]>("print_all_pairings", { id, upTo }, options),
-	/** `after_round`: `null` = after the last closed round. */
-	printStandings: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound }, options),
+	/** `after_round`: `null` = after the last closed round. `category`: only those players. */
+	printStandings: (id: TournamentId, afterRound: number | null, category: CategoryFilter_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<StandingsSheet_Serialize>("print_standings", { id, afterRound, category }, options),
 	/** `after_round`: `null` = after the last closed round. */
 	printCrosstable: (id: TournamentId, afterRound: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CrosstableSheet_Serialize>("print_crosstable", { id, afterRound }, options),
 	/**
@@ -402,6 +407,74 @@ export type ByeLine_Serialize = {
  *  Set per tournament.
  */
 export type ByePoints = "zero" | "half" | "one";
+
+/**  Which players to show. Every given part must match; none given: everyone. */
+export type CategoryFilter = CategoryFilter_Serialize | CategoryFilter_Deserialize;
+
+/**  Which players to show. Every given part must match; none given: everyone. */
+export type CategoryFilter_Deserialize = {
+	/**  Players of this city (upper and lower case count as the same). */
+	city?: string | null,
+	/**
+	 *  "Under 16": players who reach at most this age in the year the tournament
+	 *  ends (as FIDE counts youth categories).
+	 */
+	under?: number | null,
+	sex?: Sex | null,
+};
+
+/**  Which players to show. Every given part must match; none given: everyone. */
+export type CategoryFilter_Serialize = {
+	/**  Players of this city (upper and lower case count as the same). */
+	city: string | null,
+	/**
+	 *  "Under 16": players who reach at most this age in the year the tournament
+	 *  ends (as FIDE counts youth categories).
+	 */
+	under: number | null,
+	sex: Sex | null,
+};
+
+/**  A player's place in a category. */
+export type CategoryPlace = {
+	player: TournamentPlayerId,
+	/**
+	 *  1-based place in the category. Players sharing a place in the tournament
+	 *  share it here too: `place` to `place_to`.
+	 */
+	place: number,
+	placeTo: number,
+	/**  The place in the whole tournament. */
+	overallPlace: number,
+	overallPlaceTo: number,
+};
+
+/**  The standings of one category. */
+export type CategoryStandings = CategoryStandings_Serialize | CategoryStandings_Deserialize;
+
+/**  The standings of one category. */
+export type CategoryStandings_Deserialize = {
+	filter: CategoryFilter_Deserialize,
+	/**  Best first. */
+	places: CategoryPlace[],
+	/**
+	 *  Ranked players left out only because the city, birth year or sex the filter
+	 *  needs isn't filled in, so they might belong here.
+	 */
+	notFilledIn: number,
+};
+
+/**  The standings of one category. */
+export type CategoryStandings_Serialize = {
+	filter: CategoryFilter_Serialize,
+	/**  Best first. */
+	places: CategoryPlace[],
+	/**
+	 *  Ranked players left out only because the city, birth year or sex the filter
+	 *  needs isn't filled in, so they might belong here.
+	 */
+	notFilledIn: number,
+};
 
 /**  The club's statistics. */
 export type ClubStatistics = {
@@ -731,14 +804,14 @@ export type DoubleRoundRobinOrder =
 "plainBerger";
 
 /**
- *  A player whose name, city or club in a tournament differs from the shared
- *  player list (e.g. the list was corrected after the tournament started), for "Sync".
+ *  A player whose name, city, club, birth year or sex in a tournament differs from
+ *  the shared player list (e.g. the list was corrected after the tournament started), for "Sync".
  */
 export type EntryNameDifference = EntryNameDifference_Serialize | EntryNameDifference_Deserialize;
 
 /**
- *  A player whose name, city or club in a tournament differs from the shared
- *  player list (e.g. the list was corrected after the tournament started), for "Sync".
+ *  A player whose name, city, club, birth year or sex in a tournament differs from
+ *  the shared player list (e.g. the list was corrected after the tournament started), for "Sync".
  */
 export type EntryNameDifference_Deserialize = {
 	tournament: TournamentId,
@@ -750,16 +823,20 @@ export type EntryNameDifference_Deserialize = {
 	entryFirstName: string,
 	entryCity?: string | null,
 	entryClub?: string | null,
+	entryBirthYear?: number | null,
+	entrySex?: Sex | null,
 	/**  The name in the player list now. */
 	surname: string,
 	firstName: string,
 	city?: string | null,
 	club?: string | null,
+	birthYear?: number | null,
+	sex?: Sex | null,
 };
 
 /**
- *  A player whose name, city or club in a tournament differs from the shared
- *  player list (e.g. the list was corrected after the tournament started), for "Sync".
+ *  A player whose name, city, club, birth year or sex in a tournament differs from
+ *  the shared player list (e.g. the list was corrected after the tournament started), for "Sync".
  */
 export type EntryNameDifference_Serialize = {
 	tournament: TournamentId,
@@ -771,11 +848,15 @@ export type EntryNameDifference_Serialize = {
 	entryFirstName: string,
 	entryCity: string | null,
 	entryClub: string | null,
+	entryBirthYear: number | null,
+	entrySex: Sex | null,
 	/**  The name in the player list now. */
 	surname: string,
 	firstName: string,
 	city: string | null,
 	club: string | null,
+	birthYear: number | null,
+	sex: Sex | null,
 };
 
 /**  A player's rating in a list. */
@@ -784,7 +865,7 @@ export type EntryRating = {
 	rating: Rating,
 };
 
-/**  One player in one tournament, to take the player list's name into. */
+/**  One player in one tournament, to take the player list's details into. */
 export type EntryRef = {
 	tournament: TournamentId,
 	player: PlayerId,
@@ -1234,6 +1315,12 @@ export type OpponentRecord = {
 	firstName: string,
 	games: number,
 	record: WinDrawLoss,
+};
+
+/**  A place in the whole tournament (`place` to `place_to` if shared). */
+export type OverallPlace = {
+	place: number,
+	placeTo: number,
 };
 
 /**  One board on the pairings sheet. */
@@ -2078,8 +2165,11 @@ export type StandingLine = StandingLine_Serialize | StandingLine_Deserialize;
 
 /**  A line of the standings. */
 export type StandingLine_Deserialize = {
+	/**  The place in the tournament, or in the category if the sheet shows one. */
 	place: number,
 	placeTo: number,
+	/**  In a category: the place in the whole tournament. */
+	overall?: OverallPlace | null,
 	player: PrintPlayer_Deserialize,
 	points: Points,
 	/**  In the tournament's tiebreak order; `None` where a tiebreak doesn't apply. */
@@ -2092,8 +2182,11 @@ export type StandingLine_Deserialize = {
 
 /**  A line of the standings. */
 export type StandingLine_Serialize = {
+	/**  The place in the tournament, or in the category if the sheet shows one. */
 	place: number,
 	placeTo: number,
+	/**  In a category: the place in the whole tournament. */
+	overall: OverallPlace | null,
 	player: PrintPlayer_Serialize,
 	points: Points,
 	/**  In the tournament's tiebreak order; `None` where a tiebreak doesn't apply. */
@@ -2145,7 +2238,9 @@ export type StandingsSheet_Deserialize = {
 	roundCount: number,
 	tiebreaks: Tiebreak[],
 	lines: StandingLine_Deserialize[],
-	/**  Withdrawn with games annulled: not ranked. */
+	/**  Only the players of this category are listed, with their places in it. */
+	category?: CategoryFilter_Deserialize | null,
+	/**  Withdrawn with games annulled: not ranked. Empty for a category. */
 	annulled: PrintPlayer_Deserialize[],
 };
 
@@ -2156,7 +2251,9 @@ export type StandingsSheet_Serialize = {
 	roundCount: number,
 	tiebreaks: Tiebreak[],
 	lines: StandingLine_Serialize[],
-	/**  Withdrawn with games annulled: not ranked. */
+	/**  Only the players of this category are listed, with their places in it. */
+	category: CategoryFilter_Serialize | null,
+	/**  Withdrawn with games annulled: not ranked. Empty for a category. */
 	annulled: PrintPlayer_Serialize[],
 };
 
