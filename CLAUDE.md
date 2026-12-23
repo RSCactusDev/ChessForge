@@ -1,9 +1,10 @@
 # Duelio
 
-Renamed from ChessForge. The old name stays on purpose in the crate names, the binary, the
-app identifier `lt.chessforge.app` (it decides the data folder), `chessforge.db` and
-the MSI upgrade code: changing them would lose users' data or break updates. Exports are
-`.duelio`; importing old `.chessforge` files must keep working.
+Renamed from ChessForge. The old name stays on purpose in the crate names, the app
+identifier `lt.chessforge.app` (it decides the data folder), `chessforge.db`, the MSI
+upgrade code and the Linux packages' `chess-forge` conflicts/replaces/obsoletes: changing
+them would lose users' data or break updates. Exports are `.duelio`; importing old
+`.chessforge` files must keep working.
 
 Desktop app for managing chess tournaments at the ChessForge club.
 Primary user: the tournament arbiter, running it on a laptop, often offline at the venue.

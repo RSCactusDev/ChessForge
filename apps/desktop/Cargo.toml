@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "chessforge"
+name = "duelio"
 path = "src/main.rs"
 
 [build-dependencies]

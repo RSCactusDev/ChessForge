@@ -21,7 +21,7 @@ pub fn app_location(exe: &Path, appimage: Option<&Path>) -> Option<PathBuf> {
         return image.parent().map(Path::to_path_buf);
     }
     let dir = exe.parent()?;
-    // macOS: …/Duelio.app/Contents/MacOS/chessforge → the folder holding Duelio.app.
+    // macOS: …/Duelio.app/Contents/MacOS/duelio → the folder holding Duelio.app.
     let bundle = dir
         .ancestors()
         .find(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")));
@@ -52,13 +52,13 @@ mod tests {
     fn the_app_is_where_the_user_put_it() {
         // Windows / plain executable: its own folder.
         assert_eq!(
-            app_location(Path::new("/usb/Duelio/chessforge.exe"), None),
+            app_location(Path::new("/usb/Duelio/duelio.exe"), None),
             Some(PathBuf::from("/usb/Duelio"))
         );
         // macOS: the folder holding the .app bundle, not the bundle's insides.
         assert_eq!(
             app_location(
-                Path::new("/Volumes/USB/Duelio.app/Contents/MacOS/chessforge"),
+                Path::new("/Volumes/USB/Duelio.app/Contents/MacOS/duelio"),
                 None
             ),
             Some(PathBuf::from("/Volumes/USB"))
@@ -66,7 +66,7 @@ mod tests {
         // Linux AppImage: beside the .AppImage file, not its temporary mount.
         assert_eq!(
             app_location(
-                Path::new("/tmp/.mount_Chess123/usr/bin/chessforge"),
+                Path::new("/tmp/.mount_Duelio123/usr/bin/duelio"),
                 Some(Path::new("/media/usb/Duelio.AppImage"))
             ),
             Some(PathBuf::from("/media/usb"))

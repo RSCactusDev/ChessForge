@@ -117,7 +117,7 @@ jobs:
           $dir = "Duelio-portable"
           $release = "target/${{ matrix.target }}/release"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item "$release/chessforge.exe" "$dir/Duelio.exe"
+          Copy-Item "$release/duelio.exe" "$dir/Duelio.exe"
           Copy-Item "$release/bbpPairings.exe" "$dir/bbpPairings.exe"
           New-Item -ItemType File "$dir/portable" | Out-Null
           Copy-Item "docs/portable.txt" "$dir/README.txt"

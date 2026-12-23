@@ -40,6 +40,15 @@
     "macOS": {
       "signingIdentity": "-"
     },
+    "linux": {
+      "deb": {
+        "conflicts": ["chess-forge"],
+        "replaces": ["chess-forge"]
+      },
+      "rpm": {
+        "obsoletes": ["chess-forge"]
+      }
+    },
     "windows": {
       "wix": {
         "upgradeCode": "549019c6-5ddc-52ba-b5b2-b79b260cc052"
