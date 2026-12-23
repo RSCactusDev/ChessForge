@@ -15,16 +15,23 @@ pub enum HighlightColor {
     #[default]
     Green,
     Blue,
+    /// Black in the light theme, near-white in the dark one (black would not show).
+    Black,
 }
 
 impl HighlightColor {
-    pub const ALL: [HighlightColor; 2] = [HighlightColor::Green, HighlightColor::Blue];
+    pub const ALL: [HighlightColor; 3] = [
+        HighlightColor::Green,
+        HighlightColor::Blue,
+        HighlightColor::Black,
+    ];
 
     /// The code used in settings.
     pub fn code(self) -> &'static str {
         match self {
             HighlightColor::Green => "green",
             HighlightColor::Blue => "blue",
+            HighlightColor::Black => "black",
         }
     }
 }

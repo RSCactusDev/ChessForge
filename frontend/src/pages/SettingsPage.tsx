@@ -14,6 +14,13 @@ import {
 } from "@/features/settings/queries";
 import { errorMessage } from "@/lib/errors";
 
+/** The dot on each selection color button; black has a ring so it shows on dark. */
+const HIGHLIGHT_DOT = {
+  green: "bg-green-600",
+  blue: "bg-blue-600",
+  black: "bg-black ring-1 ring-white/70",
+} as const;
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const showMedals = useShowMedals();
@@ -98,23 +105,17 @@ export function SettingsPage() {
             value={highlight.data ?? "green"}
             disabled={highlight.isPending || setHighlight.isPending}
             onValueChange={(value) => {
-              if (value === "green" || value === "blue") setHighlight.mutate(value);
+              if (value === "green" || value === "blue" || value === "black")
+                setHighlight.mutate(value);
             }}
           >
-            {(["green", "blue"] as const).map((c) => (
+            {(["green", "blue", "black"] as const).map((c) => (
               <ToggleGroupItem
                 key={c}
                 value={c}
                 className="px-4 data-[state=on]:border-success data-[state=on]:bg-success data-[state=on]:font-semibold data-[state=on]:text-success-foreground data-[state=on]:hover:bg-success/90 data-[state=on]:hover:text-success-foreground"
               >
-                <span
-                  aria-hidden
-                  className={
-                    c === "green"
-                      ? "size-3 rounded-full bg-green-600"
-                      : "size-3 rounded-full bg-blue-600"
-                  }
-                />
+                <span aria-hidden className={`size-3 rounded-full ${HIGHLIGHT_DOT[c]}`} />
                 {t(`settings.highlightColor.${c}`)}
               </ToggleGroupItem>
             ))}

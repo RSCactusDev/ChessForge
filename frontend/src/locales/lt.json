@@ -1102,7 +1102,8 @@
     "highlight": "Pasirinkimo spalva",
     "highlightColor": {
       "green": "Žalia",
-      "blue": "Mėlyna"
+      "blue": "Mėlyna",
+      "black": "Juoda"
     },
     "highlightHint": "Pasirinkti mygtukai (rezultatai, žaidimas, šablonas), uždaryti ratai ir panašūs žymėjimai.",
     "language": "Kalba",

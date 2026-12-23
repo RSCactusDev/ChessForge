@@ -931,7 +931,9 @@ export type Game_Serialize = {
 /**  The color of selected buttons, closed rounds and similar marks. */
 export type HighlightColor = 
 /**  The default. */
-"green" | "blue";
+"green" | "blue" | 
+/**  Black in the light theme, near-white in the dark one (black would not show). */
+"black";
 
 /**
  *  A K-factor (the multiplier for a rating change). FIDE uses 40, 20 and 10, and lower

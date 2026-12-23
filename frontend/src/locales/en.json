@@ -1048,7 +1048,8 @@
     "highlight": "Selection color",
     "highlightColor": {
       "green": "Green",
-      "blue": "Blue"
+      "blue": "Blue",
+      "black": "Black"
     },
     "highlightHint": "Selected buttons (results, game, template), closed rounds and similar marks.",
     "language": "Language",
