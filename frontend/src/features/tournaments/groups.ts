@@ -34,6 +34,16 @@ export function suggestGroups(names: readonly string[]): { event: string; groups
   };
 }
 
+/**
+ * Where a group's tab leads from a round page: the same round of that group; its
+ * latest round if it isn't that far yet; its tournament page if it has no rounds
+ * (or they aren't loaded yet).
+ */
+export function groupRoundPath(id: TournamentId, round: number, pairedRounds: number): string {
+  const target = Math.min(round, pairedRounds);
+  return target >= 1 ? `/tournaments/${id}/rounds/${target}` : `/tournaments/${id}`;
+}
+
 /** A row of the tournament list: a tournament, or a tournament with groups. */
 export type TournamentRow =
   | { kind: "tournament"; tournament: TournamentSummary }

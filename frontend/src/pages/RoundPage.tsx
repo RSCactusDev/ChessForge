@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLanguage } from "@/features/settings/queries";
 import { ConfirmDialog } from "@/features/tournaments/components/ConfirmDialog";
 import { CorrectionDialog } from "@/features/tournaments/components/CorrectionDialog";
-import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
+import { RoundGroupTabs } from "@/features/tournaments/components/GroupTabs";
 import { PairRoundButton } from "@/features/tournaments/components/PairRoundButton";
 import { RoundBoards } from "@/features/tournaments/components/RoundBoards";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
@@ -49,7 +49,7 @@ export function RoundPage() {
       <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
       </BackLink>
-      <TournamentGroupTabs id={id} to={(other) => `/tournaments/${other}`} />
+      <RoundGroupTabs id={id} round={number} />
       {(tournament.isPending || round.isPending) && !error && (
         <p className="text-muted-foreground">{t("app.loading")}</p>
       )}
@@ -59,8 +59,9 @@ export function RoundPage() {
         </p>
       )}
       {tournament.data && round.data && (
-        // Keyed by round, so dialogs and errors don't carry over between rounds.
-        <RoundView key={number} tournament={tournament.data} details={round.data} />
+        // Keyed by tournament and round, so dialogs and errors don't carry over
+        // between rounds, or between groups.
+        <RoundView key={`${id}-${number}`} tournament={tournament.data} details={round.data} />
       )}
     </section>
   );

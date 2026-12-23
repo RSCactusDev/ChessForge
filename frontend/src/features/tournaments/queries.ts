@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type Absence,
   type Color,
@@ -27,6 +27,17 @@ export function useTournaments() {
 
 export function useTournament(id: TournamentId) {
   return useQuery({ queryKey: tournamentKey(id), queryFn: () => commands.getTournament(id) });
+}
+
+/** How many rounds each tournament has paired, once loaded. */
+export function usePairedRounds(ids: readonly TournamentId[]): Map<TournamentId, number> {
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: tournamentKey(id),
+      queryFn: () => commands.getTournament(id),
+    })),
+  });
+  return new Map(results.flatMap(({ data }) => (data ? [[data.id, data.rounds.length]] : [])));
 }
 
 export function useRound(id: TournamentId, round: number) {

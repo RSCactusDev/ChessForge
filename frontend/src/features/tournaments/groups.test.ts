@@ -1,8 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { TournamentSummary_Serialize as TournamentSummary } from "@/lib/bindings";
-import { eventStatus, filterRows, NO_FILTER, suggestGroups, tournamentRows } from "./groups";
+import {
+  eventStatus,
+  filterRows,
+  groupRoundPath,
+  NO_FILTER,
+  suggestGroups,
+  tournamentRows,
+} from "./groups";
 
 const CUP = "Kalėdinis šaškių turnyras R. Granausko taurei laimėti";
+
+describe("switching groups on a round page", () => {
+  it("opens the same round of the other group", () => {
+    expect(groupRoundPath(7, 2, 2)).toBe("/tournaments/7/rounds/2");
+    expect(groupRoundPath(7, 2, 5)).toBe("/tournaments/7/rounds/2");
+  });
+
+  it("opens the latest round when the other group isn't that far", () => {
+    expect(groupRoundPath(7, 4, 2)).toBe("/tournaments/7/rounds/2");
+  });
+
+  it("opens the tournament page when the other group has no rounds", () => {
+    expect(groupRoundPath(7, 1, 0)).toBe("/tournaments/7");
+  });
+});
 
 describe("suggested names for joining", () => {
   it("takes the shared name and the text in brackets", () => {

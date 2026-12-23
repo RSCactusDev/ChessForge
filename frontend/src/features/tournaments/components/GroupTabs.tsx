@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Event, TournamentId } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
-import { useTournamentEvent } from "../queries";
+import { groupRoundPath } from "../groups";
+import { usePairedRounds, useTournamentEvent } from "../queries";
 
 type Props = {
   event: Event;
@@ -48,4 +49,17 @@ export function TournamentGroupTabs({
 }) {
   const event = useTournamentEvent(id).data;
   return event ? <GroupTabs event={event} current={id} to={to} /> : null;
+}
+
+/** The group tabs for a round page: each leads to the same round of its group. */
+export function RoundGroupTabs({ id, round }: { id: TournamentId; round: number }) {
+  const event = useTournamentEvent(id).data;
+  const paired = usePairedRounds(event?.groups.map((g) => g.tournament) ?? []);
+  return event ? (
+    <GroupTabs
+      event={event}
+      current={id}
+      to={(other) => groupRoundPath(other, round, paired.get(other) ?? 0)}
+    />
+  ) : null;
 }
