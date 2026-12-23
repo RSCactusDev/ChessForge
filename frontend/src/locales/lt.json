@@ -579,7 +579,8 @@
       "label": "Rodinys",
       "table": "Turnyrinė lentelė",
       "crosstable": "Kryžminė lentelė",
-      "colors": "Spalvos"
+      "colors": "Spalvos",
+      "statistics": "Statistika"
     },
     "columns": {
       "place": "Vt.",
@@ -1160,6 +1161,39 @@
     "tournament": "Turnyras",
     "place": "Vieta",
     "points": "Taškai",
-    "running": "vyksta"
+    "running": "vyksta",
+    "tournamentIntro": "Skaičiuojamos tik uždarytų ratų sužaistos partijos: pralaimėjimai be žaidimo, laisvi ratai ir anuliuotos partijos neįtraukiami.",
+    "closedRounds": "Uždaryti ratai",
+    "byRound": "Rezultatai pagal ratus",
+    "round": "Ratas",
+    "highlights": "Įdomiausi faktai",
+    "upset": "Didžiausias netikėtumas",
+    "upsetNone": "Žemesnio reitingo žaidėjas dar nėra laimėjęs.",
+    "upsetOver": "įveikė: {{player}} ({{rating}}), {{round}} ratas",
+    "streak": "Ilgiausia pergalių serija",
+    "streakNone": "Dar niekas nelaimėjo dviejų partijų iš eilės.",
+    "streakRounds": "{{from}}–{{to}} ratai",
+    "performance": "Geriausias rezultatas pagal reitingą",
+    "performanceNone": "Reikia bent {{min}} partijų su reitinguotais varžovais.",
+    "whoPlayed": "Kas dalyvavo",
+    "cities": "Miestai",
+    "clubs": "Klubai",
+    "ages": "Amžius",
+    "agesHint": "Kiek metų sueina turnyro metais.",
+    "sexes": "Moterys ir vyrai",
+    "notFilled": "Nenurodyta",
+    "noneFilled": "Nenurodyta nė vienam žaidėjui.",
+    "age": {
+      "upTo10": "Iki 10 metų",
+      "from11To14": "11–14 metų",
+      "from15To18": "15–18 metų",
+      "from19To49": "19–49 metų",
+      "from50To64": "50–64 metų",
+      "from65": "65 metų ir vyresni"
+    },
+    "sex": {
+      "female": "Moterys",
+      "male": "Vyrai"
+    }
   }
 }

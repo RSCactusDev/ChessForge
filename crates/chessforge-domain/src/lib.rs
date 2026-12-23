@@ -84,8 +84,10 @@ pub use settings::{
 };
 pub use standings::{Standing, Standings, TiebreakScore, TiebreakValue};
 pub use statistics::{
-    ClubStatistics, MIN_GAMES_FOR_BEST_SCORE, OpponentRecord, PlayedTournament, PlayerStatistics,
-    PlayerTotals, StatisticsFilter, TopLists, WinDrawLoss, club_statistics, player_statistics,
+    AgeGroup, ClubStatistics, MIN_GAMES_FOR_BEST_PERFORMANCE, MIN_GAMES_FOR_BEST_SCORE,
+    OpponentRecord, Performance, PlayedTournament, PlayerCount, PlayerStatistics, PlayerTotals,
+    ResultTotals, RoundTotals, StatisticsFilter, TopLists, TournamentStatistics, Upset,
+    WinDrawLoss, WinningStreak, club_statistics, player_statistics, tournament_statistics,
 };
 pub use theme::{Theme, UnknownTheme};
 pub use timestamp::{InvalidTimestamp, UtcTimestamp};

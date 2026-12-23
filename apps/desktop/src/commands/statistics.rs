@@ -1,8 +1,8 @@
 //! Club statistics (spec §8c): always computed from the tournaments' results.
 
 use chessforge_domain::{
-    ClubStatistics, GameKind, PlayerId, PlayerStatistics, StatisticsFilter, club_statistics,
-    player_statistics,
+    ClubStatistics, GameKind, PlayerId, PlayerStatistics, StatisticsFilter, TournamentId,
+    TournamentStatistics, club_statistics, player_statistics, tournament_statistics,
 };
 use tauri::State;
 
@@ -34,4 +34,14 @@ pub async fn get_player_statistics(
     let players = state.storage().players().await?;
     let filter = StatisticsFilter { year, game };
     Ok(player_statistics(&tournaments, &players, player, filter)?)
+}
+
+/// One tournament's results, highlights and players by city, club, age and sex.
+#[tauri::command]
+pub async fn get_tournament_statistics(
+    state: State<'_, AppState>,
+    id: TournamentId,
+) -> Result<TournamentStatistics, ErrorCode> {
+    let tournament = state.storage().tournament(id).await?;
+    Ok(tournament_statistics(&tournament)?)
 }

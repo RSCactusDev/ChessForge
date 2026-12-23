@@ -7,6 +7,7 @@ into the GitHub release, under "What's Changed".
 
 ### Added
 - **Statistics.** A new page in the main menu adds up all tournaments: totals, how games ended, top lists, and for each player their results by color, medals, local rating over time and record against every opponent. Filter by year and by chess or checkers.
+- **Tournament statistics.** A new view beside the standings: results by round, the biggest upset, the longest winning streak, the best performance rating, and players by city, club, age and sex.
 
 ### Changed
 - **New name: ChessForge is now Duelio.** Your tournaments, players and settings are

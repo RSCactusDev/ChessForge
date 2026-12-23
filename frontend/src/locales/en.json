@@ -547,7 +547,8 @@
       "label": "View",
       "table": "Standings",
       "crosstable": "Crosstable",
-      "colors": "Colors"
+      "colors": "Colors",
+      "statistics": "Statistics"
     },
     "columns": {
       "place": "Pl.",
@@ -1106,6 +1107,39 @@
     "tournament": "Tournament",
     "place": "Place",
     "points": "Points",
-    "running": "running"
+    "running": "running",
+    "tournamentIntro": "Only games played in closed rounds count: forfeits, byes and annulled games are left out.",
+    "closedRounds": "Closed rounds",
+    "byRound": "Results by round",
+    "round": "Round",
+    "highlights": "Highlights",
+    "upset": "Biggest upset",
+    "upsetNone": "No lower-rated player has won yet.",
+    "upsetOver": "beat {{player}} ({{rating}}), round {{round}}",
+    "streak": "Longest winning streak",
+    "streakNone": "Nobody has won two games in a row yet.",
+    "streakRounds": "rounds {{from}}–{{to}}",
+    "performance": "Best performance rating",
+    "performanceNone": "Needs at least {{min}} games against rated opponents.",
+    "whoPlayed": "Who took part",
+    "cities": "Cities",
+    "clubs": "Clubs",
+    "ages": "Age",
+    "agesHint": "Age reached in the year of the tournament.",
+    "sexes": "Women and men",
+    "notFilled": "Not filled in",
+    "noneFilled": "Not filled in for any player.",
+    "age": {
+      "upTo10": "Up to 10",
+      "from11To14": "11–14",
+      "from15To18": "15–18",
+      "from19To49": "19–49",
+      "from50To64": "50–64",
+      "from65": "65 and over"
+    },
+    "sex": {
+      "female": "Women",
+      "male": "Men"
+    }
   }
 }

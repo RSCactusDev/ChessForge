@@ -39,6 +39,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         settings::set_print_template,
         statistics::get_club_statistics,
         statistics::get_player_statistics,
+        statistics::get_tournament_statistics,
         events::list_events,
         events::tournament_event,
         events::join_tournaments,

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { commands, type PlayerId } from "@/lib/bindings";
+import { commands, type PlayerId, type TournamentId } from "@/lib/bindings";
 import type { StatisticsFilter } from "./lib";
 
 const key = ["statistics"] as const;
@@ -19,6 +19,15 @@ export function usePlayerStatistics(player: PlayerId, { year, game }: Statistics
   return useQuery({
     queryKey: [...key, "player", player, year, game],
     queryFn: () => commands.getPlayerStatistics(player, year, game),
+    refetchOnMount: "always",
+  });
+}
+
+/** One tournament's statistics. */
+export function useTournamentStatistics(tournament: TournamentId) {
+  return useQuery({
+    queryKey: [...key, "tournament", tournament],
+    queryFn: () => commands.getTournamentStatistics(tournament),
     refetchOnMount: "always",
   });
 }

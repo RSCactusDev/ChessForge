@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ClubStatistics } from "@/lib/bindings";
+import type { ResultTotals } from "@/lib/bindings";
 import { formatShare } from "../lib";
 
 /** White is white and Black is black, so both need an edge to show on any theme. */
@@ -10,7 +10,13 @@ const PARTS = [
 ] as const;
 
 /** How the games ended: White wins, draws and Black wins as parts of one bar. */
-export function ResultsBar({ statistics, locale }: { statistics: ClubStatistics; locale: string }) {
+export function ResultsBar({
+  statistics,
+  locale,
+}: {
+  statistics: Omit<ResultTotals, "forfeits">;
+  locale: string;
+}) {
   const { t } = useTranslation();
   const { games } = statistics;
   return (

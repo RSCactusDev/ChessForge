@@ -35,6 +35,8 @@ export const commands = {
 	getClubStatistics: (year: number | null, game: GameKind | null, options?: InvokeOptions) => __TAURI_INVOKE<ClubStatistics>("get_club_statistics", { year, game }, options),
 	/** One player's statistics; `None` if none of their games count. */
 	getPlayerStatistics: (player: PlayerId, year: number | null, game: GameKind | null, options?: InvokeOptions) => __TAURI_INVOKE<PlayerStatistics_Serialize | null>("get_player_statistics", { player, year, game }, options),
+	/** One tournament's results, highlights and players by city, club, age and sex. */
+	getTournamentStatistics: (id: TournamentId, options?: InvokeOptions) => __TAURI_INVOKE<TournamentStatistics_Serialize>("get_tournament_statistics", { id }, options),
 	/** Every tournament with groups, with its groups in tab order. */
 	listEvents: (options?: InvokeOptions) => __TAURI_INVOKE<Event[]>("list_events", undefined, options),
 	/** The tournament with groups that `tournament` is a group of, if any. */
@@ -325,6 +327,12 @@ export type AbsenceLine_Serialize = {
 	pointsBefore: Points | null,
 	kind: AbsenceKind,
 };
+
+/**
+ *  Players by the age they reach in the year the tournament ends (as FIDE's youth and
+ *  senior categories count it).
+ */
+export type AgeGroup = "upTo10" | "from11To14" | "from15To18" | "from19To49" | "from50To64" | "from65";
 
 /**  Errors from the app itself and storage. */
 export type AppError = "database" | "invalidStoredData" | "duplicateFideId" | "playerNotFound" | "playerInUse" | "tournamentNotFound" | "marathonNotFound" | "eventNotFound" | "eventChanged" | "invalidKFactor" | "notPdfFile" | "notTrfFile" | "fileNotSaved" | "notDataFile" | "dataFromNewerVersion" | 
@@ -1303,6 +1311,12 @@ export type PairingsSheet_Serialize = {
 	absences: AbsenceLine_Serialize[],
 };
 
+/**  A player's performance rating. */
+export type Performance = {
+	player: TournamentPlayerId,
+	performance: number,
+};
+
 /**  A player's result in one tournament. */
 export type PlayedTournament = PlayedTournament_Serialize | PlayedTournament_Deserialize;
 
@@ -1334,6 +1348,21 @@ export type PlayedTournament_Serialize = {
 
 /**  A player in the shared player database. */
 export type Player = Player_Serialize | Player_Deserialize;
+
+/**  How many players share a value; `None`: not filled in. */
+export type PlayerCount<T> = PlayerCount_Serialize<T> | PlayerCount_Deserialize<T>;
+
+/**  How many players share a value; `None`: not filled in. */
+export type PlayerCount_Deserialize<T> = {
+	value?: T | null,
+	players: number,
+};
+
+/**  How many players share a value; `None`: not filled in. */
+export type PlayerCount_Serialize<T> = {
+	value: T | null,
+	players: number,
+};
 
 /**  Validated player details. Only constructed through [`PlayerDetails::new`]. */
 export type PlayerDetails = PlayerDetails_Serialize | PlayerDetails_Deserialize;
@@ -1797,6 +1826,17 @@ export type ResultSlips_Serialize = {
 	slips: ResultSlip_Serialize[],
 };
 
+/**  How a tournament's (or a round's) games ended. */
+export type ResultTotals = {
+	/**  Played over the board: White wins + draws + Black wins. */
+	games: number,
+	whiteWins: number,
+	draws: number,
+	blackWins: number,
+	/**  Not among `games`. */
+	forfeits: number,
+};
+
 /**  One round of a tournament. */
 export type Round = Round_Serialize | Round_Deserialize;
 
@@ -1915,6 +1955,12 @@ export type RoundStatus =
 "published" | 
 /**  Closed: results are final. Changes only through corrections. */
 "closed";
+
+/**  How one closed round's games ended. */
+export type RoundTotals = {
+	round: number,
+	totals: ResultTotals,
+};
 
 /**  One round of a tournament. */
 export type Round_Deserialize = {
@@ -2397,6 +2443,47 @@ export type TournamentSettings_Serialize = {
 	mixedGames: boolean,
 };
 
+/**  One tournament's statistics. The highlights list everyone who shares the best. */
+export type TournamentStatistics = TournamentStatistics_Serialize | TournamentStatistics_Deserialize;
+
+/**  One tournament's statistics. The highlights list everyone who shares the best. */
+export type TournamentStatistics_Deserialize = {
+	totals: ResultTotals,
+	/**  The closed rounds, in order. */
+	rounds: RoundTotals[],
+	upsets: Upset[],
+	streaks: WinningStreak[],
+	/**  Always empty with checkers games: FIDE performance is for chess. */
+	performances: Performance[],
+	minGamesForPerformance: number,
+	/**  Everyone entered, also withdrawn players. Most players first, not filled in last. */
+	cities: PlayerCount_Deserialize<string>[],
+	clubs: PlayerCount_Deserialize<string>[],
+	/**  Youngest first, not filled in last. */
+	ages: PlayerCount_Deserialize<AgeGroup>[],
+	/**  Women, men, not filled in. */
+	sexes: PlayerCount_Deserialize<Sex>[],
+};
+
+/**  One tournament's statistics. The highlights list everyone who shares the best. */
+export type TournamentStatistics_Serialize = {
+	totals: ResultTotals,
+	/**  The closed rounds, in order. */
+	rounds: RoundTotals[],
+	upsets: Upset[],
+	streaks: WinningStreak[],
+	/**  Always empty with checkers games: FIDE performance is for chess. */
+	performances: Performance[],
+	minGamesForPerformance: number,
+	/**  Everyone entered, also withdrawn players. Most players first, not filled in last. */
+	cities: PlayerCount_Serialize<string>[],
+	clubs: PlayerCount_Serialize<string>[],
+	/**  Youngest first, not filled in last. */
+	ages: PlayerCount_Serialize<AgeGroup>[],
+	/**  Women, men, not filled in. */
+	sexes: PlayerCount_Serialize<Sex>[],
+};
+
 export type TournamentStatus = 
 /**  Settings and players can be changed. */
 "draft" | 
@@ -2466,6 +2553,16 @@ export type Tournament_Serialize = {
 	firstColor: Color | null,
 };
 
+/**  A game the lower-rated player won, by the rating for the game that was played. */
+export type Upset = {
+	round: number,
+	game: GameKind,
+	winner: TournamentPlayerId,
+	winnerRating: Rating,
+	loser: TournamentPlayerId,
+	loserRating: Rating,
+};
+
 /**
  *  A moment in UTC, as ISO 8601 text: `YYYY-MM-DDTHH:MM:SS[.fraction]Z`.
  * 
@@ -2479,6 +2576,14 @@ export type WinDrawLoss = {
 	wins: number,
 	draws: number,
 	losses: number,
+};
+
+/**  Games won in a row. A bye or a forfeit neither counts nor ends a streak. */
+export type WinningStreak = {
+	player: TournamentPlayerId,
+	wins: number,
+	fromRound: number,
+	toRound: number,
 };
 
 /**  A player who left the tournament. */

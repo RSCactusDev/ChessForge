@@ -356,6 +356,20 @@ Decided 2026-12-23. A main-menu page over all tournaments, always computed from 
   local rating (§8a) after each tournament.
 - **Names** come from the player list.
 
+**In a tournament** (a view beside the standings, crosstable and colors), by the same rules:
+
+- **Results** in total and per closed round, with forfeits.
+- **Highlights**, listing everyone who shares the best:
+  - Biggest upset: the largest rating gap in a game the lower-rated player won. Chess games
+    use the FIDE rating shown in the tournament, checkers games the local checkers rating
+    before it. Games with an unrated player are skipped.
+  - Longest winning streak, from two wins; byes and forfeits neither count nor end it.
+  - Best performance rating (as on the rating changes page), from 3 rated games; only for
+    chess tournaments.
+- **Players** by city, club, age and sex, everyone entered, with those not filled in. Age is
+  what the player reaches in the year the tournament ends: up to 10, 11–14, 15–18, 19–49,
+  50–64, 65 and over (FIDE's youth and senior limits).
+
 ## 9. Printouts
 
 All printouts are HTML print views + `window.print()` (save as PDF from the print dialog).

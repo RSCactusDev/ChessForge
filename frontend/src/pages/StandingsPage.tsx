@@ -6,6 +6,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localRatingShown, localStandings } from "@/features/local-ratings/lib";
 import { useLocalRatingReports, useLocalRatingsBefore } from "@/features/local-ratings/queries";
 import { useLanguage, useShowMedals } from "@/features/settings/queries";
+import { TournamentStatisticsView } from "@/features/statistics/components/TournamentStatisticsView";
+import { useTournamentStatistics } from "@/features/statistics/queries";
 import { ColorsTable } from "@/features/tournaments/components/ColorsTable";
 import { CrosstableGrid } from "@/features/tournaments/components/CrosstableGrid";
 import { TournamentGroupTabs } from "@/features/tournaments/components/GroupTabs";
@@ -31,13 +33,17 @@ export function StandingsPage() {
   const { t } = useTranslation();
   const id = Number(useParams().id);
   const tournament = useTournament(id);
+  const view = useSearchParams()[0].get("view");
 
   return (
     <section className="grid gap-5">
       <BackLink to={`/tournaments/${id}`}>
         {tournament.data?.settings.name ?? t("rounds.back")}
       </BackLink>
-      <TournamentGroupTabs id={id} to={(other) => `/tournaments/${other}/standings`} />
+      <TournamentGroupTabs
+        id={id}
+        to={(other) => `/tournaments/${other}/standings${viewSearch(view)}`}
+      />
       {tournament.isPending && <p className="text-muted-foreground">{t("app.loading")}</p>}
       {tournament.isError && (
         <p role="alert" className="text-destructive">
@@ -49,12 +55,20 @@ export function StandingsPage() {
   );
 }
 
-const VIEWS = ["table", "crosstable", "colors"] as const;
+const VIEWS = ["table", "crosstable", "colors", "statistics"] as const;
+
+/** The address part that keeps a view (the table needs none), e.g. in another group. */
+function viewSearch(view: string | null): string {
+  const known = VIEWS.find((v) => v === view);
+  return known && known !== "table" ? `?view=${known}` : "";
+}
 
 function Standings({ tournament }: { tournament: Tournament }) {
   const { t } = useTranslation();
   const [search, setSearch] = useSearchParams();
   const view = VIEWS.find((v) => v === search.get("view")) ?? "table";
+  /** The table and the crosstable show the standings after a chosen round. */
+  const byRound = view === "table" || view === "crosstable";
   const { data: language = "lt" } = useLanguage();
   // `?round=n` opens the table after that closed round (e.g. from a round page); else the latest.
   const [afterRound, setAfterRound] = useState<number | null>(() => {
@@ -89,7 +103,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
         : undefined,
     [showLocal, localAvailable, localReports.data],
   );
-  const crosstable = useCrosstable(tournament.id, afterRound, view !== "colors");
+  const crosstable = useCrosstable(tournament.id, afterRound, byRound);
   const reports = useRatingReports(tournament.id, afterRound, showChange && view === "table");
   const changes = useMemo(
     () =>
@@ -126,7 +140,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-semibold text-2xl">{t("standings.title")}</h1>
         <div className="flex flex-wrap items-end gap-4">
-          {view !== "colors" && (
+          {byRound && (
             <RoundPicker tournament={tournament} value={afterRound} onChange={setAfterRound} />
           )}
           {
@@ -135,7 +149,7 @@ function Standings({ tournament }: { tournament: Tournament }) {
               key={view}
               tournament={tournament.id}
               kinds={[
-                ...(view === "table"
+                ...(view === "table" || view === "statistics"
                   ? (["standings", "crosstable", "colors"] as const)
                   : view === "colors"
                     ? (["colors", "standings", "crosstable"] as const)
@@ -172,20 +186,30 @@ function Standings({ tournament }: { tournament: Tournament }) {
             <ToggleGroupItem value="colors" className="px-3">
               {t("standings.view.colors")}
             </ToggleGroupItem>
+            <ToggleGroupItem value="statistics" className="px-3">
+              {t("standings.view.statistics")}
+            </ToggleGroupItem>
           </ToggleGroup>
         </div>
       </header>
 
       {view === "colors" && <ColorsTable tournament={tournament} players={players} />}
-      {view !== "colors" && crosstable.isPending && (
+      {view === "statistics" && (
+        <StatisticsSection
+          tournament={tournament}
+          players={players}
+          locale={INTL_LOCALE[language]}
+        />
+      )}
+      {byRound && crosstable.isPending && (
         <p className="text-muted-foreground">{t("app.loading")}</p>
       )}
-      {view !== "colors" && crosstable.isError && (
+      {byRound && crosstable.isError && (
         <p role="alert" className="text-destructive">
           {errorMessage(t, crosstable.error)}
         </p>
       )}
-      {view !== "colors" && crosstable.data && (
+      {byRound && crosstable.data && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CountedRounds afterRound={counted} />
@@ -280,6 +304,35 @@ function Standings({ tournament }: { tournament: Tournament }) {
         </>
       )}
     </>
+  );
+}
+
+function StatisticsSection({
+  tournament,
+  players,
+  locale,
+}: {
+  tournament: Tournament;
+  players: ReadonlyMap<TournamentPlayerId, TournamentPlayer>;
+  locale: string;
+}) {
+  const { t } = useTranslation();
+  const statistics = useTournamentStatistics(tournament.id);
+  if (statistics.isPending) return <p className="text-muted-foreground">{t("app.loading")}</p>;
+  if (statistics.isError)
+    return (
+      <p role="alert" className="text-destructive">
+        {errorMessage(t, statistics.error)}
+      </p>
+    );
+  return (
+    <TournamentStatisticsView
+      statistics={statistics.data}
+      players={players}
+      performance={isFideRated(tournament.settings)}
+      mixedGames={tournament.settings.mixedGames}
+      locale={locale}
+    />
   );
 }
 
