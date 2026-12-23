@@ -1,4 +1,4 @@
-use chessforge_domain::{HighlightColor, Language, MenuLayout, PrintTemplate, Theme};
+use duelio_domain::{HighlightColor, Language, MenuLayout, PrintTemplate, Theme};
 use tauri::State;
 
 use crate::error::ErrorCode;

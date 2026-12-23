@@ -6,7 +6,7 @@ import type {
   TournamentPlayer_Serialize as TournamentPlayer,
 } from "@/lib/bindings";
 
-// Mirrors the Swiss rules in chessforge-domain (lifecycle.rs) so the byes dialog
+// Mirrors the Swiss rules in duelio-domain (lifecycle.rs) so the byes dialog
 // can explain what isn't allowed. Rust has the final say.
 
 /** A color drawn by lot, for round 1 of a Swiss (the domain has no randomness). */

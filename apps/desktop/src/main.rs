@@ -9,7 +9,7 @@ mod events;
 mod menu;
 mod state;
 
-use chessforge_storage::Storage;
+use duelio_storage::Storage;
 use tauri::Manager;
 
 use crate::state::AppState;

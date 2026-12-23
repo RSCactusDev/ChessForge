@@ -2,11 +2,11 @@
 resolver = "3"
 members = [
     "apps/desktop",
-    "crates/chessforge-domain",
-    "crates/chessforge-pairing",
-    "crates/chessforge-trf",
-    "crates/chessforge-storage",
-    "crates/chessforge-reports",
+    "crates/duelio-domain",
+    "crates/duelio-pairing",
+    "crates/duelio-trf",
+    "crates/duelio-storage",
+    "crates/duelio-reports",
 ]
 
 [workspace.package]
@@ -17,11 +17,11 @@ publish = false
 
 [workspace.dependencies]
 # Workspace crates (add the others here when something depends on them)
-chessforge-domain = { path = "crates/chessforge-domain" }
-chessforge-trf = { path = "crates/chessforge-trf" }
-chessforge-pairing = { path = "crates/chessforge-pairing" }
-chessforge-reports = { path = "crates/chessforge-reports" }
-chessforge-storage = { path = "crates/chessforge-storage" }
+duelio-domain = { path = "crates/duelio-domain" }
+duelio-trf = { path = "crates/duelio-trf" }
+duelio-pairing = { path = "crates/duelio-pairing" }
+duelio-reports = { path = "crates/duelio-reports" }
+duelio-storage = { path = "crates/duelio-storage" }
 
 # External
 serde = { version = "1", features = ["derive"] }

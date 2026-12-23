@@ -1,0 +1,22 @@
+[package]
+name = "duelio-reports"
+description = "Data for print views and reports."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Derives `specta::Type` so the desktop app can expose report types to the frontend.
+specta = ["dep:specta", "duelio-domain/specta"]
+
+[dependencies]
+duelio-domain.workspace = true
+serde.workspace = true
+specta = { workspace = true, optional = true }
+
+[dev-dependencies]
+insta.workspace = true
+
+[lints]
+workspace = true

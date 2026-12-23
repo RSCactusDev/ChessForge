@@ -1,0 +1,13 @@
+---
+source: crates/duelio-pairing/tests/candidates_2026.rs
+expression: text
+---
+Pl  No  Name                    Pts    DE     SB   WIN  KS
+1   1   Sindarov, Javokhir      10      -    64¾    6   4
+2   6   Giri, Anish             8½      -    56½    4  3½
+3   4   Caruana, Fabiano        7½      -     48    4  2½
+4   7   Wei, Yi                 7       -    44¾    2   2
+5   5   Nakamura, Hikaru        6½      -    44½    1  3½
+6   2   Bluebaum, Matthias      6       ½     42    0   3
+7   3   Praggnanandhaa, R       6       ½     40    1   3
+8   8   Esipenko, Andrey        4½      -    31½    0  1½

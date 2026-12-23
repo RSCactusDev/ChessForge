@@ -1,6 +1,6 @@
 //! Club statistics (spec §8c): always computed from the tournaments' results.
 
-use chessforge_domain::{
+use duelio_domain::{
     ClubStatistics, GameKind, PlayerId, PlayerStatistics, StatisticsFilter, TournamentId,
     TournamentStatistics, club_statistics, player_statistics, tournament_statistics,
 };

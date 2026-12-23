@@ -1,0 +1,14 @@
+---
+source: crates/duelio-pairing/src/round_robin.rs
+expression: text
+---
+Rd  1: 1 bye, 2-5, 3-4
+Rd  2: 4 bye, 5-3, 1-2
+Rd  3: 2 bye, 3-1, 4-5
+Rd  4: 3 bye, 4-2, 5-1
+Rd  5: 5 bye, 1-4, 2-3
+Rd  6: 1 bye, 5-2, 4-3
+Rd  7: 4 bye, 3-5, 2-1
+Rd  8: 2 bye, 1-3, 5-4
+Rd  9: 3 bye, 2-4, 1-5
+Rd 10: 5 bye, 4-1, 3-2

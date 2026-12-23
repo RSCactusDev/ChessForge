@@ -1,6 +1,6 @@
 use std::sync::RwLock;
 
-use chessforge_storage::Storage;
+use duelio_storage::Storage;
 
 /// State shared by all commands.
 pub struct AppState {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ErrorCode, MarathonInput, MarathonSettings } from "@/lib/bindings";
 import { formatPlacePoints, parsePlacePoints, SCORINGS } from "./lib";
 
-// Mirrors the Rust rules in chessforge-domain (marathon.rs). Rust has the final
+// Mirrors the Rust rules in duelio-domain (marathon.rs). Rust has the final
 // say; these only give feedback while typing. Messages are i18n keys.
 export const MAX_NAME_LEN = 200;
 const errorKey = (code: ErrorCode) => `errors.${code}`;

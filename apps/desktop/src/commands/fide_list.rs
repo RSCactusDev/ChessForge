@@ -4,12 +4,12 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use chessforge_domain::{
+use duelio_domain::{
     FideListInfo, FideListPlayer, PlayerId, RatingUpdates, name_matches, rating_updates,
     unlinked_name_keys,
 };
-use chessforge_storage::FideListImport;
-use chessforge_trf::FideListLayout;
+use duelio_storage::FideListImport;
+use duelio_trf::FideListLayout;
 use serde::Serialize;
 use tauri::State;
 use tauri::ipc::Channel;
@@ -255,7 +255,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use std::io::Write;
 
-    use chessforge_storage::Storage;
+    use duelio_storage::Storage;
 
     use super::*;
 
@@ -377,7 +377,7 @@ mod tests {
     }
 
     /// The real list, timed: `FIDE_LIST=/path/players_list.zip cargo test --release
-    /// -p chessforge-desktop real_fide_list -- --ignored --nocapture`.
+    /// -p duelio-desktop real_fide_list -- --ignored --nocapture`.
     #[test]
     #[ignore = "needs the real FIDE list"]
     fn real_fide_list() {

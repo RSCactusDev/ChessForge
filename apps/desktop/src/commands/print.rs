@@ -1,7 +1,7 @@
 //! Data for the print views. Language-neutral: the frontend prints it in the chosen language.
 
-use chessforge_domain::{CategoryFilter, TournamentId};
-use chessforge_reports::{
+use duelio_domain::{CategoryFilter, TournamentId};
+use duelio_reports::{
     ColorsSheet, CrosstableSheet, PairingsSheet, PlayerListSheet, ResultSlips, StandingsSheet,
 };
 use tauri::State;
@@ -16,7 +16,7 @@ pub async fn print_pairings(
     round: u16,
 ) -> Result<PairingsSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::pairings(&t, round)?)
+    Ok(duelio_reports::pairings(&t, round)?)
 }
 
 /// Every published or closed round's pairings; `up_to`: only up to that round.
@@ -27,7 +27,7 @@ pub async fn print_all_pairings(
     up_to: Option<u16>,
 ) -> Result<Vec<PairingsSheet>, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::all_pairings(&t, up_to)?)
+    Ok(duelio_reports::all_pairings(&t, up_to)?)
 }
 
 #[tauri::command]
@@ -37,7 +37,7 @@ pub async fn print_result_slips(
     round: u16,
 ) -> Result<ResultSlips, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::result_slips(&t, round)?)
+    Ok(duelio_reports::result_slips(&t, round)?)
 }
 
 #[tauri::command]
@@ -46,7 +46,7 @@ pub async fn print_player_list(
     id: TournamentId,
 ) -> Result<PlayerListSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::player_list(&t))
+    Ok(duelio_reports::player_list(&t))
 }
 
 #[tauri::command]
@@ -55,7 +55,7 @@ pub async fn print_colors(
     id: TournamentId,
 ) -> Result<ColorsSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::colors(&t)?)
+    Ok(duelio_reports::colors(&t)?)
 }
 
 /// `after_round`: `null` = after the last closed round. `category`: only those players.
@@ -67,7 +67,7 @@ pub async fn print_standings(
     category: Option<CategoryFilter>,
 ) -> Result<StandingsSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::standings(&t, after_round, category)?)
+    Ok(duelio_reports::standings(&t, after_round, category)?)
 }
 
 /// `after_round`: `null` = after the last closed round.
@@ -78,7 +78,7 @@ pub async fn print_crosstable(
     after_round: Option<u16>,
 ) -> Result<CrosstableSheet, ErrorCode> {
     let t = state.storage().tournament(id).await?;
-    Ok(chessforge_reports::crosstable(&t, after_round)?)
+    Ok(duelio_reports::crosstable(&t, after_round)?)
 }
 
 /// Writes a PDF made by the frontend to the path the arbiter chose in the save

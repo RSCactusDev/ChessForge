@@ -7,5 +7,5 @@ renamed from `.input` / `.output.expected`:
 - `dutch_2025_C5.trf` / `.expected`: Dutch system (2025 rules), round 3 with a player absent.
 - `dutch_2025_C9.trf` / `.expected`: Dutch system (2025 rules).
 
-`crates/chessforge-pairing/tests/bbp.rs` pairs each one through `BbpPairer` and compares
+`crates/duelio-pairing/tests/bbp.rs` pairs each one through `BbpPairer` and compares
 with the expected pairings.

@@ -1,0 +1,10 @@
+---
+source: crates/duelio-reports/tests/print_sheets.rs
+expression: "render_colors(&duelio_reports::colors(&club_event()).unwrap())"
+---
+Vilniaus žiemos taurė – ąčęėįšųūž — colors, 5 rounds
+ 1 WFM Žemaitytė, Ūla (2105)     + W B W Bf  W2 B1
+ 2 Čiurlionis, Ąžuolas (1987)    W B W + B  W2 B2
+ 3 Šėmė, Įeva (1840)             W + - B W  W2 B1
+ 4 Ėrikas, Jonas                 B W + - Wf  W1 B1
+ 5 Petraitis, Petras (1650)      B B - - +  W0 B2

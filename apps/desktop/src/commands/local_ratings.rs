@@ -1,6 +1,6 @@
 //! The club's local ratings (spec §8a): always recalculated from the tournaments.
 
-use chessforge_domain::{
+use duelio_domain::{
     EntryRating, LocalRatingReport, LocalRatings, LocalStart, Rating, TimeControl, TournamentId,
     local_rating_reports, local_ratings, local_ratings_before,
 };
@@ -27,7 +27,7 @@ pub async fn get_local_rating_reports(
     let target = tournaments
         .iter()
         .find(|t| t.id() == id)
-        .ok_or(chessforge_storage::StorageError::TournamentNotFound)?;
+        .ok_or(duelio_storage::StorageError::TournamentNotFound)?;
     let start = local_start(&state).await?;
     Ok(local_rating_reports(&tournaments, target, &start)?)
 }
@@ -43,7 +43,7 @@ pub async fn get_local_ratings_before(
     let target = tournaments
         .iter()
         .find(|t| t.id() == id)
-        .ok_or(chessforge_storage::StorageError::TournamentNotFound)?;
+        .ok_or(duelio_storage::StorageError::TournamentNotFound)?;
     let start = local_start(&state).await?;
     let time_control: TimeControl = target.settings().time_control();
     let before = local_ratings_before(&tournaments, target, &start, time_control)?;

@@ -8,7 +8,7 @@ import type {
   Title,
 } from "@/lib/bindings";
 
-// Mirrors the Rust rules in chessforge-domain (player.rs). Rust has the final say;
+// Mirrors the Rust rules in duelio-domain (player.rs). Rust has the final say;
 // these only give feedback while typing. Messages are i18n keys.
 export const MAX_TEXT_LEN = 100;
 export const FIDE_ID_RANGE = [1, 999_999_999] as const;

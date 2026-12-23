@@ -7,8 +7,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use chessforge_domain::DataSummary;
-use chessforge_storage::Storage;
+use duelio_domain::DataSummary;
+use duelio_storage::Storage;
 use tauri::State;
 
 use crate::commands::print::has_extension;
@@ -141,7 +141,7 @@ pub async fn swap_in_import(data_dir: &Path, db: &Path, stamp: &str) {
         && (!db.exists() || {
             let backups = data_dir.join(BACKUPS);
             let _ = std::fs::create_dir_all(&backups);
-            chessforge_storage::copy_file(db, &backups.join(format!("chessforge-{stamp}.db")))
+            duelio_storage::copy_file(db, &backups.join(format!("chessforge-{stamp}.db")))
                 .await
                 .is_ok()
         });
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn an_import_replaces_the_data_at_startup_after_a_safety_copy() {
-        use chessforge_domain::{PlayerDetails, PlayerInput};
+        use duelio_domain::{PlayerDetails, PlayerInput};
         tauri::async_runtime::block_on(async {
             let dir = std::env::temp_dir().join(format!("chessforge-swap-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
@@ -390,7 +390,7 @@ mod tests {
     }
 
     async fn storage_with(path: &Path, surname: &str) -> Storage {
-        use chessforge_domain::{PlayerDetails, PlayerInput};
+        use duelio_domain::{PlayerDetails, PlayerInput};
         let storage = Storage::open(path).await.unwrap();
         let details = PlayerDetails::new(PlayerInput {
             surname: surname.into(),

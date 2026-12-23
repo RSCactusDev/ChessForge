@@ -1,9 +1,9 @@
-use chessforge_domain::{
+use duelio_domain::{
     Absence, CategoryFilter, CategoryStandings, Color, Crosstable, GameKind, GameResult, KFactor,
     RatingReport, RoundDetails, Standings, TournamentDetails, TournamentError, TournamentId,
     TournamentPlayerId, WithdrawalTreatment,
 };
-use chessforge_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
+use duelio_pairing::{BbpPairer, Pairer, PairingRequest, RoundRobinPairer};
 use tauri::State;
 
 use crate::error::ErrorCode;
@@ -52,7 +52,7 @@ pub async fn pair_next_round(
             t.add_round_with_absences(pairings, absences)?
         } else {
             let first_color = t.decide_first_color(lot)?;
-            let trf = chessforge_trf::pairing_input(t, round, &absences, first_color)?;
+            let trf = duelio_trf::pairing_input(t, round, &absences, first_color)?;
             let pairings = BbpPairer::new(&program, t.round_count())
                 .pair_round(&PairingRequest {
                     round,
@@ -284,6 +284,6 @@ pub async fn set_k_factor(
 pub async fn get_color_history(
     state: State<'_, AppState>,
     id: TournamentId,
-) -> Result<chessforge_domain::ColorHistory, ErrorCode> {
+) -> Result<duelio_domain::ColorHistory, ErrorCode> {
     Ok(state.storage().tournament(id).await?.color_history())
 }

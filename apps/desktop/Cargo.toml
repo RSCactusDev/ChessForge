@@ -1,5 +1,5 @@
 [package]
-name = "chessforge-desktop"
+name = "duelio-desktop"
 description = "Duelio desktop app (Tauri). Thin layer: validate input, call crates, return results."
 version.workspace = true
 edition.workspace = true
@@ -14,11 +14,11 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
-chessforge-domain = { workspace = true, features = ["specta"] }
-chessforge-pairing.workspace = true
-chessforge-reports = { workspace = true, features = ["specta"] }
-chessforge-storage.workspace = true
-chessforge-trf.workspace = true
+duelio-domain = { workspace = true, features = ["specta"] }
+duelio-pairing.workspace = true
+duelio-reports = { workspace = true, features = ["specta"] }
+duelio-storage.workspace = true
+duelio-trf.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tauri.workspace = true

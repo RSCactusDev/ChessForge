@@ -514,80 +514,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chessforge-desktop"
-version = "2.0.4"
-dependencies = [
- "chessforge-domain",
- "chessforge-pairing",
- "chessforge-reports",
- "chessforge-storage",
- "chessforge-trf",
- "serde",
- "serde_json",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-specta",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "chessforge-domain"
-version = "2.0.4"
-dependencies = [
- "proptest",
- "serde",
- "serde_json",
- "specta",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "chessforge-pairing"
-version = "2.0.4"
-dependencies = [
- "chessforge-domain",
- "insta",
- "proptest",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "chessforge-reports"
-version = "2.0.4"
-dependencies = [
- "chessforge-domain",
- "insta",
- "serde",
- "specta",
-]
-
-[[package]]
-name = "chessforge-storage"
-version = "2.0.4"
-dependencies = [
- "chessforge-domain",
- "serde",
- "serde_json",
- "sqlx",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "chessforge-trf"
-version = "2.0.4"
-dependencies = [
- "chessforge-domain",
- "insta",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "chrono"
 version = "0.4.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1010,6 +936,80 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87"
 dependencies = [
  "dtoa",
+]
+
+[[package]]
+name = "duelio-desktop"
+version = "2.0.4"
+dependencies = [
+ "duelio-domain",
+ "duelio-pairing",
+ "duelio-reports",
+ "duelio-storage",
+ "duelio-trf",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-specta",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "duelio-domain"
+version = "2.0.4"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "specta",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "duelio-pairing"
+version = "2.0.4"
+dependencies = [
+ "duelio-domain",
+ "insta",
+ "proptest",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "duelio-reports"
+version = "2.0.4"
+dependencies = [
+ "duelio-domain",
+ "insta",
+ "serde",
+ "specta",
+]
+
+[[package]]
+name = "duelio-storage"
+version = "2.0.4"
+dependencies = [
+ "duelio-domain",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "duelio-trf"
+version = "2.0.4"
+dependencies = [
+ "duelio-domain",
+ "insta",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

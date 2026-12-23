@@ -1,4 +1,4 @@
-use chessforge_domain::{
+use duelio_domain::{
     PlayerId, SeedingRequest, SettingsInput, TournamentDetails, TournamentId, TournamentPlayerId,
     TournamentSettings, TournamentSummary,
 };

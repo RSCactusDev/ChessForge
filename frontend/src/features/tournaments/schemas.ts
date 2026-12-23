@@ -7,7 +7,7 @@ import type {
 } from "@/lib/bindings";
 import { DEFAULT_TIEBREAKS, isSwissOnlyTiebreak, TIEBREAKS, TIME_CONTROLS, today } from "./lib";
 
-// Mirrors the Rust rules in chessforge-domain (settings.rs). Rust has the final say;
+// Mirrors the Rust rules in duelio-domain (settings.rs). Rust has the final say;
 // these only give feedback while typing. Messages are i18n keys.
 export const MAX_TEXT_LEN = 200;
 
@@ -159,7 +159,7 @@ export function settingsFieldOfError(code: ErrorCode): SettingsFormField | null 
   }
 }
 
-/** Mirrors `MAX_CORRECTION_REASON_LEN` in chessforge-domain (lifecycle.rs). */
+/** Mirrors `MAX_CORRECTION_REASON_LEN` in duelio-domain (lifecycle.rs). */
 export const MAX_CORRECTION_REASON_LEN = 500;
 
 /**

@@ -156,11 +156,11 @@ Full requirements and chess rules: [docs/spec.md](docs/spec.md).
 | Folder | What's in it |
 |---|---|
 | `apps/desktop` | The Tauri app: commands the frontend calls |
-| `crates/chessforge-domain` | Chess rules: tournaments, rounds, results, standings, tiebreaks, ratings |
-| `crates/chessforge-pairing` | Round-robin pairing, and Swiss through bbpPairings |
-| `crates/chessforge-trf` | FIDE TRF import and export |
-| `crates/chessforge-storage` | SQLite database |
-| `crates/chessforge-reports` | Data for printouts |
+| `crates/duelio-domain` | Chess rules: tournaments, rounds, results, standings, tiebreaks, ratings |
+| `crates/duelio-pairing` | Round-robin pairing, and Swiss through bbpPairings |
+| `crates/duelio-trf` | FIDE TRF import and export |
+| `crates/duelio-storage` | SQLite database |
+| `crates/duelio-reports` | Data for printouts |
 | `frontend` | React + TypeScript user interface |
 | `migrations` | Database schema |
 

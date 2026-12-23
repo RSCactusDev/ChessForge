@@ -1,0 +1,21 @@
+---
+source: crates/duelio-trf/tests/export.rs
+assertion_line: 243
+expression: "trf.to_string().replace(\"\\r\\n\", \"\\n\")"
+---
+012 FIDE Candidates Tournament 2026
+022 Paphos
+042 2026/03/29
+052 2026/04/15
+062 8
+072 8
+092 Double round robin
+122 120 min / 40 moves + 30 min + 30 s
+001    1 m GM Sindarov, Javokhir                2745        14205483            10.0    1  0008 w 1  0002 w =  0003 b 1  0004 w 1  0005 b 1  0006 w =  0007 b 1  0008 b =  0002 b =  0003 w 1  0004 b =  0005 w =  0006 b =  0007 w =
+001    2 m GM Bluebaum, Matthias                2698        24651516             6.0    6  0007 w =  0001 b =  0008 w =  0003 w =  0004 b 0  0005 w =  0006 b =  0007 b =  0001 w =  0008 b =  0003 b =  0004 w =  0005 b =  0006 w 0
+001    3 m GM Praggnanandhaa, R                 2741        25059530             6.0    7  0006 w 1  0007 b =  0001 w 0  0002 b =  0008 w =  0004 w =  0005 b =  0006 b 0  0007 w =  0001 b 0  0002 w =  0008 b =  0004 b =  0005 w =
+001    4 m GM Caruana, Fabiano                  2795         2020009             7.5    3  0005 w 1  0006 b =  0007 w 1  0001 b 0  0002 w 1  0003 b =  0008 w =  0005 b 0  0006 w 0  0007 b =  0001 w =  0002 b =  0003 w =  0008 b 1
+001    5 m GM Nakamura, Hikaru                  2810         2016192             6.5    5  0004 b 0  0008 b =  0006 w =  0007 b =  0001 w 0  0002 b =  0003 w =  0004 w 1  0008 w =  0006 b =  0007 w =  0001 b =  0002 w =  0003 b =
+001    6 m GM Giri, Anish                       2753        24116068             8.5    2  0003 b 0  0004 w =  0005 b =  0008 b 1  0007 w =  0001 b =  0002 w =  0003 w 1  0004 b 1  0005 w =  0008 w =  0007 b =  0001 w =  0002 b 1
+001    7 m GM Wei, Yi                           2754         8603405             7.0    4  0002 b =  0003 w =  0004 b 0  0005 w =  0006 b =  0008 b 1  0001 w 0  0002 w =  0003 b =  0004 w =  0005 b =  0006 w =  0008 w 1  0001 b =
+001    8 m GM Esipenko, Andrey                  2698        24175439             4.5    8  0001 b 0  0005 w =  0002 b =  0006 w 0  0003 b =  0007 w 0  0004 b =  0001 w =  0005 b =  0002 w =  0006 b =  0003 w =  0007 b 0  0004 w 0

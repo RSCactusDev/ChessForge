@@ -1,7 +1,7 @@
 //! Tournaments with groups (spec §4a): join tournaments as groups of one event,
 //! rename and reorder them, add a group, or separate them again.
 
-use chessforge_domain::{
+use duelio_domain::{
     Event, EventGroup, EventId, TournamentId, check_event_name, check_groups, check_join,
 };
 use tauri::State;

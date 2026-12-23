@@ -1,6 +1,6 @@
 //! Marathons: series of tournaments with one combined standings table.
 
-use chessforge_domain::{
+use duelio_domain::{
     Marathon, MarathonId, MarathonInput, MarathonSettings, MarathonStandings, TournamentId,
     marathon_standings,
 };

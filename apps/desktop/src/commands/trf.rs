@@ -1,6 +1,6 @@
 //! TRF (FIDE Tournament Report File) export.
 
-use chessforge_domain::TournamentId;
+use duelio_domain::TournamentId;
 use tauri::State;
 
 use crate::commands::print::{has_extension, write_file};
@@ -20,7 +20,7 @@ pub async fn export_trf(
         return Err(AppError::NotTrfFile.into());
     }
     let t = state.storage().tournament(id).await?;
-    let trf = chessforge_trf::export(&t)?;
+    let trf = duelio_trf::export(&t)?;
     write_file(path, trf.to_string().into_bytes()).await
 }
 

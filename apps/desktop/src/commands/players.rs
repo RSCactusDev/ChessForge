@@ -1,4 +1,4 @@
-use chessforge_domain::{
+use duelio_domain::{
     EntryNameDifference, EntryRef, Player, PlayerDetails, PlayerId, PlayerInput, TournamentId,
 };
 use tauri::State;

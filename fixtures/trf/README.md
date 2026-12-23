@@ -1,7 +1,7 @@
 # TRF fixtures
 
 Tournament Report Files in the FIDE TRF16 layout, read and written back byte for byte
-by `crates/chessforge-trf/tests/export.rs` (lines end with CR LF).
+by `crates/duelio-trf/tests/export.rs` (lines end with CR LF).
 
 - `candidates-2026.trf`: the 2026 Candidates as exported by Duelio (see `../candidates-2026/`).
 - `club-event.trf`: a 5-player round-robin exported by Duelio: byes, a correction,

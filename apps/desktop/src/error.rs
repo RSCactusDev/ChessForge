@@ -1,7 +1,7 @@
-use chessforge_domain::{
+use duelio_domain::{
     EventError, InvalidKFactor, MarathonError, PlayerError, SettingsError, TournamentError,
 };
-use chessforge_storage::StorageError;
+use duelio_storage::StorageError;
 use serde::Serialize;
 
 /// Error codes sent to the frontend. Never user-facing text: the frontend translates
@@ -111,26 +111,26 @@ impl From<StorageError> for ErrorCode {
     }
 }
 
-impl From<chessforge_trf::ExportError> for ErrorCode {
-    fn from(err: chessforge_trf::ExportError) -> Self {
+impl From<duelio_trf::ExportError> for ErrorCode {
+    fn from(err: duelio_trf::ExportError) -> Self {
         match err {
-            chessforge_trf::ExportError::NotStarted => {
+            duelio_trf::ExportError::NotStarted => {
                 ErrorCode::Tournament(TournamentError::NotStarted)
             }
             // Every player of a started tournament has a start number.
-            chessforge_trf::ExportError::MissingStartNumber => {
+            duelio_trf::ExportError::MissingStartNumber => {
                 ErrorCode::App(AppError::InvalidStoredData)
             }
-            chessforge_trf::ExportError::NotNextRound => {
+            duelio_trf::ExportError::NotNextRound => {
                 ErrorCode::Tournament(TournamentError::PreviousRoundNotClosed)
             }
         }
     }
 }
 
-impl From<chessforge_pairing::PairingError> for ErrorCode {
-    fn from(err: chessforge_pairing::PairingError) -> Self {
-        use chessforge_pairing::PairingError as E;
+impl From<duelio_pairing::PairingError> for ErrorCode {
+    fn from(err: duelio_pairing::PairingError) -> Self {
+        use duelio_pairing::PairingError as E;
         match err {
             E::TooFewPlayers => TournamentError::TooFewPlayers.into(),
             E::InvalidStartNumbers => TournamentError::InconsistentStartNumbers.into(),

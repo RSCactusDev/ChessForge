@@ -17,14 +17,14 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use chessforge_domain::{
+use duelio_domain::{
     BoardPairing, ByePoints, Color, DoubleRoundRobinOrder, FirstColor, GameResult, PairingSystem,
     Player, PlayerDetails, PlayerId, PlayerInput, RoundPairings, SeededPlayer, SeedingRequest,
     SettingsInput, StartNumber, SwissSettings, TimeControl, Tournament, TournamentId,
     TournamentPlayerId, TournamentSettings, TournamentStatus,
 };
-use chessforge_pairing::{BbpPairer, Pairer, PairingRequest};
-use chessforge_trf::{TrfColor, TrfFile, TrfPlayer, TrfResult, pairing_input};
+use duelio_pairing::{BbpPairer, Pairer, PairingRequest};
+use duelio_trf::{TrfColor, TrfFile, TrfPlayer, TrfResult, pairing_input};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -271,7 +271,7 @@ fn replays_larger_generated_swiss_events() {
 
 #[test]
 fn leaves_out_byes_absences_and_withdrawn_players() {
-    use chessforge_domain::{Absence, AbsenceKind, WithdrawalTreatment};
+    use duelio_domain::{Absence, AbsenceKind, WithdrawalTreatment};
 
     let file = generate(12, 6, 21);
     let generated: Vec<&TrfPlayer> = file.players().collect();

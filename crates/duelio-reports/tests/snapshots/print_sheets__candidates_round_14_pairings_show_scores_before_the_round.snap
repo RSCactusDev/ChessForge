@@ -1,0 +1,10 @@
+---
+source: crates/duelio-reports/tests/print_sheets.rs
+expression: "render_pairings(&duelio_reports::pairings(&t, 14).unwrap())"
+---
+FIDE Candidates Tournament 2026 | Paphos | 2026-03-29 to 2026-04-15 | 120 min / 40 moves + 30 min + 30 s
+Round 14 of 14 (Closed)
+ 1.  8 GM Esipenko, Andrey (2698)        [4½]     0-1      [6½]  4 GM Caruana, Fabiano (2795)
+ 2.  3 GM Praggnanandhaa, R (2741)       [5½]     ½-½      [6]  5 GM Nakamura, Hikaru (2810)
+ 3.  2 GM Bluebaum, Matthias (2698)      [6]     0-1      [7½]  6 GM Giri, Anish (2753)
+ 4.  1 GM Sindarov, Javokhir (2745)      [9½]     ½-½      [6½]  7 GM Wei, Yi (2754)

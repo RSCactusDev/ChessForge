@@ -1,10 +1,11 @@
 # Duelio
 
-Renamed from ChessForge. The old name stays on purpose in the crate names, the app
+Renamed from ChessForge. The old name stays on purpose in the app
 identifier `lt.chessforge.app` (it decides the data folder), `chessforge.db`, the MSI
 upgrade code and the Linux packages' `chess-forge` conflicts/replaces/obsoletes: changing
 them would lose users' data or break updates. Exports are `.duelio`; importing old
-`.chessforge` files must keep working.
+`.chessforge` files must keep working. The crates were renamed to `duelio-*` on 2026-12-24; a
+comment in an old migration keeps the old crate name, because migrations are never edited.
 
 Desktop app for managing chess tournaments at the ChessForge club.
 Primary user: the tournament arbiter, running it on a laptop, often offline at the venue.
@@ -41,12 +42,12 @@ chessforge/
 │       ├── capabilities/       # Tauri permissions
 │       └── tauri.conf.json
 ├── crates/
-│   ├── chessforge-domain/      # PURE domain: players, tournaments, rounds, results,
+│   ├── duelio-domain/      # PURE domain: players, tournaments, rounds, results,
 │   │                           # standings, tiebreaks, invariants
-│   ├── chessforge-pairing/     # Pairer trait, RoundRobinPairer, BbpPairer (sidecar wrapper)
-│   ├── chessforge-trf/         # TRF (FIDE) import/export
-│   ├── chessforge-storage/     # SQLx/SQLite, maps DB rows <-> domain types
-│   └── chessforge-reports/     # data for print views / reports
+│   ├── duelio-pairing/     # Pairer trait, RoundRobinPairer, BbpPairer (sidecar wrapper)
+│   ├── duelio-trf/         # TRF (FIDE) import/export
+│   ├── duelio-storage/     # SQLx/SQLite, maps DB rows <-> domain types
+│   └── duelio-reports/     # data for print views / reports
 ├── frontend/
 │   ├── src/
 │   │   ├── features/           # players/, tournaments/, rounds/, standings/, settings/
@@ -57,7 +58,7 @@ chessforge/
 │   │   ├── lib/                # helpers; bindings.ts (GENERATED)
 │   │   └── locales/            # lt.json, en.json
 │   └── package.json
-├── migrations/                 # SQLx migrations (used by chessforge-storage)
+├── migrations/                 # SQLx migrations (used by duelio-storage)
 ├── fixtures/                   # shared test data: TRF files, expected pairings/standings
 ├── docs/                       # spec.md, decisions/ (short ADRs)
 ├── Cargo.toml                  # workspace
@@ -67,18 +68,18 @@ chessforge/
 ### Dependency rules (strict)
 
 ```
-chessforge-domain    → depends on nothing in this workspace
-chessforge-pairing   → domain
-chessforge-trf       → domain
-chessforge-reports   → domain
-chessforge-storage   → domain
+duelio-domain    → depends on nothing in this workspace
+duelio-pairing   → domain
+duelio-trf       → domain
+duelio-reports   → domain
+duelio-storage   → domain
 apps/desktop         → all crates
 ```
 
 - Crates never depend on each other sideways (e.g. pairing must not depend on storage or trf).
   If two crates need the same thing, it belongs in `domain`.
 - No crate except `apps/desktop` depends on Tauri.
-- `chessforge-domain` has no I/O: no database, filesystem, clock, randomness or network.
+- `duelio-domain` has no I/O: no database, filesystem, clock, randomness or network.
   Pass these in as arguments.
 - Frontend `features/` must not import from each other's internals; shared code goes to
   `components/` or `lib/`.
@@ -119,7 +120,7 @@ cargo sqlx prepare --workspace # refresh offline query data after changing SQL
 
 ## Architecture rules
 
-1. **Domain logic lives in `chessforge-domain`.** Tauri commands only validate input, call crates, and return results. No business logic in commands or React.
+1. **Domain logic lives in `duelio-domain`.** Tauri commands only validate input, call crates, and return results. No business logic in commands or React.
 2. **Pairing goes through the `Pairer` trait.** Do not implement FIDE Dutch Swiss pairing ourselves unless explicitly asked; use bbpPairings.
 3. **Types come from Rust.** After changing a type exposed to the frontend, regenerate bindings. Never edit `frontend/src/lib/bindings.ts` by hand.
 4. **Errors:** `thiserror` in crates, typed error enums sent to the frontend. No `unwrap()`/`expect()` outside tests.
