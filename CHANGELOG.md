@@ -3,22 +3,26 @@
 Each release's notes. The release build copies the section for its tag (`## v…`)
 into the GitHub release, under "What's Changed".
 
-## Unreleased
+## v2.1.0
 
 ### Added
 - **Chess960 tournaments.** Choose *Chess960* when creating a tournament. The starting position is drawn anew for each round, or stays the same all tournament, and a small board shows it in the form, on the round page and on the printed pairings. A position used all tournament is also on the tournament page, where the board can be hidden. **How to castle** beside the board plays an animation of short and long castling from that exact position. Chess960 has its own local rating.
-- **Statistics.** A new page in the main menu adds up all tournaments: totals, how games ended, top lists, and for each player their results by color, medals, local rating over time and record against every opponent. Filter by year and by chess or checkers.
+- **Statistics.** A new page in the main menu adds up all tournaments: totals, how games ended, top lists, and for each player their results by color, medals, local rating over time and record against every opponent. Filter by year and by chess, checkers or Chess960.
 - **Tournament statistics.** A new view beside the standings: results by round, the biggest upset, the longest winning streak, the best performance rating, and players by city, club, age and sex.
 - **Best of a city or age group.** Filter the standings by city, age (type any limit, such as under 16) and women/men. Places are counted among the players shown, with the overall place beside them, and the list can be printed or saved as PDF.
 - **Sync takes birth year and sex too,** so they can be filled in after a tournament has started.
+- **Black selection color** in Settings, next to green and blue.
 
 ### Changed
 - **New name: ChessForge is now Duelio.** Your tournaments, players and settings are
   kept. Exported data files now end in `.duelio`; old `.chessforge` files can still be
   imported.
 - **If ChessForge is already installed,** you may see both apps after updating. Open
-  Duelio and check that your data is there, then remove ChessForge. On Windows, leave
+  Duelio and check that your data is there, then remove ChessForge. Once Duelio has
+  opened your data, ChessForge can no longer open it. On Windows, leave
   "Delete the application data" unticked when uninstalling: both use the same data.
+- **Switching groups keeps your place:** from round 2 of one group you go to round 2 of
+  the other, and the standings keep the view you were on.
 - **Portable version:** copy the "data" folder from the old folder into the new one.
 
 ## v2.0.4

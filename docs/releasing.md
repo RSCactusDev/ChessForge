@@ -16,16 +16,16 @@ and puts the files on a **draft** release. Nothing is public until you publish i
 4. Tag and push the tag:
 
    ```bash
-   git tag v2.0.4
-   git push origin v2.0.4
+   git tag v2.1.0
+   git push origin v2.1.0
    ```
 
 5. Wait for the **Release** workflow on GitHub (Actions tab, about 15–25 minutes).
-6. On GitHub → Releases, open the draft **Duelio v2.0.4**, check the files
+6. On GitHub → Releases, open the draft **Duelio v2.1.0**, check the files
    and the notes, and click **Publish release**.
 
 If a build fails, fix it, delete the draft release and the tag
-(`git push --delete origin v2.0.4`, `git tag -d v2.0.4`), and tag again.
+(`git push --delete origin v2.1.0`, `git tag -d v2.1.0`), and tag again.
 
 ## What the release contains
 

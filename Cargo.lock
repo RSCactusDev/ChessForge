@@ -940,7 +940,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-desktop"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "duelio-domain",
  "duelio-pairing",
@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-domain"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "proptest",
  "serde",
@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-pairing"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "duelio-domain",
  "insta",
@@ -983,7 +983,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-reports"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "duelio-domain",
  "insta",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-storage"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "duelio-domain",
  "serde",
@@ -1005,7 +1005,7 @@ dependencies = [
 
 [[package]]
 name = "duelio-trf"
-version = "2.0.4"
+version = "2.1.0"
 dependencies = [
  "duelio-domain",
  "insta",
