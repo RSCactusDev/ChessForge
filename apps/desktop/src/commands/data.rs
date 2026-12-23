@@ -16,10 +16,12 @@ use crate::error::{AppError, ErrorCode};
 use crate::state::AppState;
 
 /// The export file's extension.
-pub const EXTENSION: &str = "chessforge";
+pub const EXTENSION: &str = "duelio";
+/// What can be imported: also exports made when the app was called ChessForge.
+const IMPORT_EXTENSIONS: [&str; 2] = [EXTENSION, "chessforge"];
 /// The database file in the data folder.
 pub const DB_FILE: &str = "chessforge.db";
-/// The database's name inside an export.
+/// The database's name inside an export (the same in old and new exports).
 const ENTRY: &str = "chessforge.db";
 /// An import waiting for the user's confirmation.
 const PENDING: &str = "chessforge.db.pending";
@@ -34,7 +36,7 @@ pub async fn data_summary(state: State<'_, AppState>) -> Result<DataSummary, Err
     Ok(state.storage().summary().await?)
 }
 
-/// Writes all data to `path` (a `.chessforge` file); the FIDE list only if
+/// Writes all data to `path` (a `.duelio` file); the FIDE list only if
 /// `include_fide_list`. Returns what the file holds.
 #[tauri::command]
 pub async fn export_data(
@@ -72,7 +74,7 @@ pub async fn prepare_import(
     path: String,
 ) -> Result<DataSummary, ErrorCode> {
     let path = PathBuf::from(path);
-    if !has_extension(&path, &[EXTENSION]) {
+    if !has_extension(&path, &IMPORT_EXTENSIONS) {
         return Err(AppError::NotDataFile.into());
     }
     let pending = state.data_dir.join(PENDING);
@@ -294,6 +296,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn imports_accept_new_and_old_exports() {
+        let dir = std::env::temp_dir();
+        for name in ["a.duelio", "a.chessforge"] {
+            assert!(has_extension(&dir.join(name), &IMPORT_EXTENSIONS), "{name}");
+        }
+        assert!(!has_extension(&dir.join("a.zip"), &IMPORT_EXTENSIONS));
+    }
+
+    #[test]
     fn a_zipped_file_comes_back_unchanged() {
         let dir = std::env::temp_dir().join(format!("chessforge-data-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -302,13 +313,13 @@ mod tests {
             .flat_map(|i| (i % 251).to_le_bytes())
             .collect();
         std::fs::write(&file, &bytes).unwrap();
-        let zipped = dir.join("export.chessforge");
+        let zipped = dir.join("export.duelio");
         zip_file(&file, &zipped).unwrap();
         let back = dir.join("back.db");
         unzip_file(&zipped, &back).unwrap();
         assert_eq!(std::fs::read(&back).unwrap(), bytes);
 
-        let not_zip = dir.join("other.chessforge");
+        let not_zip = dir.join("other.duelio");
         std::fs::write(&not_zip, "hello").unwrap();
         assert!(matches!(
             unzip_file(&not_zip, &back),

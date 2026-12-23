@@ -93,7 +93,7 @@
     "alreadyInEvent": "Turnyras jau yra kito turnyro grupė.",
     "eventNotFound": "Šio turnyro su grupėmis nebėra.",
     "eventChanged": "Grupės buvo pakeistos. Uždarykite ir vėl atidarykite langą.",
-    "notDataFile": "Tai ne „Duelio“ duomenų failas (.chessforge).",
+    "notDataFile": "Tai ne „Duelio“ duomenų failas (.duelio).",
     "dataFromNewerVersion": "Šis failas sukurtas naujesne „Duelio“ versija. Pirma atnaujinkite programą.",
     "startCannotBeUndone": "Ratas jau uždarytas, todėl pradžios atšaukti negalima.",
     "notMixedGames": "Žaidimą kiekvienai lentai galima rinktis tik turnyre „Šachmatai + šaškės“.",

@@ -93,7 +93,7 @@
     "alreadyInEvent": "A tournament is already a group of another tournament.",
     "eventNotFound": "This tournament with groups no longer exists.",
     "eventChanged": "The groups were changed meanwhile. Close and open the dialog again.",
-    "notDataFile": "This isn't a Duelio data file (.chessforge).",
+    "notDataFile": "This isn't a Duelio data file (.duelio).",
     "dataFromNewerVersion": "This file comes from a newer version of Duelio. Update the app first.",
     "startCannotBeUndone": "A round is closed, so the start can no longer be undone.",
     "notMixedGames": "Only a chess + checkers tournament chooses the game per board.",

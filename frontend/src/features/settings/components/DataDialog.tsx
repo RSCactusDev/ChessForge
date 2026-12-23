@@ -16,7 +16,9 @@ import { commands, type DataSummary_Serialize as DataSummary } from "@/lib/bindi
 import { errorMessage } from "@/lib/errors";
 import { today } from "@/lib/today";
 
-const EXTENSION = "chessforge";
+const EXTENSION = "duelio";
+/** Also exports made when the app was called ChessForge. */
+const IMPORT_EXTENSIONS = [EXTENSION, "chessforge"];
 
 /**
  * Header button opening "Data": export all data to one file, or import such a
@@ -72,7 +74,7 @@ export function DataDialog() {
       title: t("data.import.dialogTitle"),
       multiple: false,
       directory: false,
-      filters: [{ name: "Duelio", extensions: [EXTENSION] }],
+      filters: [{ name: "Duelio", extensions: IMPORT_EXTENSIONS }],
     });
     if (typeof path !== "string") return;
     try {

@@ -7,7 +7,8 @@ into the GitHub release, under "What's Changed".
 
 ### Changed
 - **New name: ChessForge is now Duelio.** Your tournaments, players and settings are
-  kept, and `.chessforge` export files still open.
+  kept. Exported data files now end in `.duelio`; old `.chessforge` files can still be
+  imported.
 - **If ChessForge is already installed,** you may see both apps after updating. Open
   Duelio and check that your data is there, then remove ChessForge. On Windows, leave
   "Delete the application data" unticked when uninstalling: both use the same data.

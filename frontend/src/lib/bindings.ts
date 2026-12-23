@@ -108,7 +108,7 @@ export const commands = {
 	/** What this computer's data holds. */
 	dataSummary: (options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("data_summary", undefined, options),
 	/**
-	 * Writes all data to `path` (a `.chessforge` file); the FIDE list only if
+	 * Writes all data to `path` (a `.duelio` file); the FIDE list only if
 	 * `include_fide_list`. Returns what the file holds.
 	 */
 	exportData: (path: string, includeFideList: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DataSummary_Serialize>("export_data", { path, includeFideList }, options),
