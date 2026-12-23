@@ -1257,6 +1257,9 @@
       "rook": "B",
       "bishop": "R",
       "knight": "Ž"
-    }
+    },
+    "allRoundsHint": "Visuose ratuose žaidžiama iš šios pozicijos.",
+    "hideBoard": "Slėpti lentą",
+    "showBoard": "Rodyti lentą"
   }
 }

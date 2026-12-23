@@ -6,7 +6,7 @@ into the GitHub release, under "What's Changed".
 ## Unreleased
 
 ### Added
-- **Chess960 tournaments.** Choose *Chess960* when creating a tournament. The starting position is drawn anew for each round, or stays the same all tournament, and a small board shows it in the form, on the round page and on the printed pairings. Chess960 has its own local rating.
+- **Chess960 tournaments.** Choose *Chess960* when creating a tournament. The starting position is drawn anew for each round, or stays the same all tournament, and a small board shows it in the form, on the round page and on the printed pairings. A position used all tournament is also on the tournament page, where the board can be hidden. Chess960 has its own local rating.
 - **Statistics.** A new page in the main menu adds up all tournaments: totals, how games ended, top lists, and for each player their results by color, medals, local rating over time and record against every opponent. Filter by year and by chess or checkers.
 - **Tournament statistics.** A new view beside the standings: results by round, the biggest upset, the longest winning streak, the best performance rating, and players by city, club, age and sex.
 - **Best of a city or age group.** Filter the standings by city, age (type any limit, such as under 16) and women/men. Places are counted among the players shown, with the overall place beside them, and the list can be printed or saved as PDF.

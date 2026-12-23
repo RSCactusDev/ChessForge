@@ -21,6 +21,7 @@ import { SeedingSection } from "@/features/tournaments/components/SeedingSection
 import { SplitIntoGroupsDialog } from "@/features/tournaments/components/SplitIntoGroupsDialog";
 import { StatusBadge } from "@/features/tournaments/components/StatusBadge";
 import { TournamentSettingsDialog } from "@/features/tournaments/components/TournamentSettingsDialog";
+import { TournamentStartPosition } from "@/features/tournaments/components/TournamentStartPosition";
 import { WithdrawDialog } from "@/features/tournaments/components/WithdrawDialog";
 import { checkersRatingsOf, formatDateRange } from "@/features/tournaments/lib";
 import { PrintButton } from "@/features/tournaments/print/PrintDialog";
@@ -177,6 +178,14 @@ function TournamentDetails({ tournament }: { tournament: Tournament }) {
       </header>
       {event && (
         <GroupTabs event={event} current={tournament.id} to={(id) => `/tournaments/${id}`} />
+      )}
+
+      {settings.chess960 && settings.chess960.samePosition !== null && (
+        <TournamentStartPosition
+          key={tournament.id}
+          tournament={tournament.id}
+          number={settings.chess960.samePosition}
+        />
       )}
 
       {draft && roundsWarning && (

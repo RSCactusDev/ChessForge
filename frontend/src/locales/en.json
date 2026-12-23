@@ -1201,6 +1201,9 @@
       "rook": "R",
       "bishop": "B",
       "knight": "N"
-    }
+    },
+    "allRoundsHint": "Every round is played from this position.",
+    "hideBoard": "Hide board",
+    "showBoard": "Show board"
   }
 }

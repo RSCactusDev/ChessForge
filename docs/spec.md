@@ -368,7 +368,8 @@ Decided 2026-12-24. A tournament whose games all start from Chess960 positions.
   its own (§8a), whatever the time control; it starts from the FIDE rating for the time
   control of the player's first Chess960 tournament, else the club's starting rating.
   Seeding and tables use the FIDE rating.
-- **Display:** a small board on the round page and the pairings printout; the number and
+- **Display:** a small board on the round page and the pairings printout, and on the
+  tournament page when one position is used all tournament (it can be hidden there); the number and
   the piece letters on result slips and in the report's round headings.
 
 ## 8c. Statistics
